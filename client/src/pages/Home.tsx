@@ -51,7 +51,7 @@ export default function Home() {
       {/* Full-Bleed Responsive Hero with Properly Fitted Background Image & Parallax */}
       <section
         ref={heroRef}
-        className="relative w-full min-h-[calc(100svh-64px)] sm:min-h-[calc(100svh-72px)] overflow-hidden flex items-start bg-[#00298f] text-white"
+        className="relative w-full min-h-[calc(100svh-64px)] sm:min-h-[calc(100svh-72px)] overflow-hidden flex items-center justify-center bg-[#00298f] text-white"
         aria-label="主人公"
       >
         <motion.div
@@ -65,21 +65,21 @@ export default function Home() {
           />
         </motion.div>
 
-        {/* Subtle Electric Blue Directional Scrim */}
+        {/* Subtle Electric Blue Scrim */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#06183d]/45 via-[#0057ff]/12 to-transparent sm:bg-gradient-to-r sm:from-[#06183d]/40 sm:via-[#0057ff]/10 sm:to-transparent"
+          className="absolute inset-0 bg-gradient-to-b from-[#06183d]/25 via-[#0057ff]/12 to-[#06183d]/45"
         />
 
         {/* Hero Foreground Content */}
-        <div className="relative z-10 w-full px-5 sm:px-8 md:px-10 lg:px-12 xl:px-14 pt-6 sm:pt-8 md:pt-10 lg:pt-10 pb-10">
+        <div className="relative z-10 w-full px-5 sm:px-8 md:px-10 lg:px-12 py-10 flex items-center justify-center">
           <motion.div
             initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, ease: EASE_CURVE }}
-            className="flex sm:inline-flex flex-col items-center text-center mt-8 sm:mt-16 md:mt-[120px]"
+            className="flex flex-col items-center justify-center text-center"
           >
-            <div className="w-36 h-36 sm:w-48 sm:h-48 md:w-56 md:h-56 lg:w-64 lg:h-64 mb-6 sm:mb-8 md:mb-10 lg:mb-10 cursor-grab active:cursor-grabbing drop-shadow-[0_20px_36px_rgba(0,40,140,0.45)]">
+            <div className="w-40 h-40 sm:w-48 sm:h-48 md:w-56 md:h-56 lg:w-64 lg:h-64 mb-5 sm:mb-7 md:mb-8 cursor-grab active:cursor-grabbing drop-shadow-[0_20px_36px_rgba(0,40,140,0.45)]">
               <ModelViewer
                 className="w-full h-full bg-transparent"
                 src="/models/maincharacter_coin_final.glb"
@@ -100,11 +100,11 @@ export default function Home() {
               />
             </div>
 
-            <div className="flex flex-col items-center gap-3 sm:gap-4">
+            <div className="flex flex-col items-center gap-2.5 sm:gap-4">
               <h1 lang="ja" className="hero-wordmark m-0 leading-[0.92]">
                 主人公<span>。</span>
               </h1>
-              <p className="m-0 pl-[0.26em] sm:pl-[0.3em] font-display text-lg sm:text-2xl md:text-3xl lg:text-[34px] font-extrabold leading-[1.6] tracking-[0.26em] sm:tracking-[0.3em] uppercase text-[#0033b3] drop-shadow-[0_2px_14px_rgba(0,28,110,0.3)]">
+              <p className="m-0 pl-[0.26em] sm:pl-[0.3em] font-display text-base sm:text-2xl md:text-3xl lg:text-[34px] font-extrabold leading-[1.6] tracking-[0.26em] sm:tracking-[0.3em] uppercase text-[#0033b3] drop-shadow-[0_2px_14px_rgba(0,28,110,0.3)]">
                 Main Character
               </p>
             </div>
