@@ -15,7 +15,18 @@ import { AnimatePresence, motion } from "framer-motion";
 import TiltedCard from "@/components/TiltedCard";
 import { ScrollProgressBar, ScrollReveal, StaggerGrid, StaggerItem } from "@/components/MotionPrimitives";
 import { Navbar } from "@/components/layout/Navbar";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { devProducts } from "./devProducts";
+import {
+  DEFAULT_CARE_INSTRUCTIONS,
+  DEFAULT_REPLACEMENT_POLICY,
+  DEFAULT_RETURN_POLICY,
+} from "./policies";
 
 export type Product = {
   id: string;
@@ -30,6 +41,9 @@ export type Product = {
   tone: string;
   tag?: string;
   description: string;
+  careInstructions?: string[];
+  replacementPolicy?: string;
+  returnPolicy?: string;
 };
 
 export type BagLine = {
@@ -146,6 +160,9 @@ type StoreContextValue = {
   addToBag: (id: string, size: string, quantity?: number, color?: string) => void;
   setQuantity: (id: string, size: string, quantity: number, color?: string) => void;
   removeFromBag: (id: string, size: string, color?: string) => void;
+  clearBag: () => void;
+  selectedSizes: Record<string, string>;
+  setSelectedSize: (id: string, size: string) => void;
   count: number;
   theme: "light" | "dark";
   toggleTheme: () => void;
@@ -164,6 +181,7 @@ export function useStore() {
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [bag, setBag] = usePersistedState<BagLine[]>(CART_KEY, [], normalizeBag);
+  const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
   const [theme, setTheme] = usePersistedState<"light" | "dark">(THEME_KEY, "light", normalizeTheme);
   const [favorites, setFavorites] = usePersistedState<string[]>(WISH_KEY, [], normalizeFavorites);
   const [notice, setNotice] = useState<{
@@ -261,6 +279,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  const clearBag = () => {
+    setBag([]);
+  };
+
+  const setSelectedSize = (productId: string, size: string) => {
+    const trimmed = size.trim();
+    setSelectedSizes((current) =>
+      trimmed
+        ? { ...current, [productId]: trimmed }
+        : Object.fromEntries(
+            Object.entries(current).filter(([key]) => key !== productId)
+          )
+    );
+  };
+
   const count = useMemo(
     () =>
       bag.reduce(
@@ -279,6 +312,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addToBag,
       setQuantity,
       removeFromBag,
+      clearBag,
+      selectedSizes,
+      setSelectedSize,
       count,
       theme,
       toggleTheme: () => setTheme((current) => (current === "light" ? "dark" : "light")),
@@ -289,7 +325,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ),
       toast,
     }),
-    [bag, count, theme, favorites]
+    [bag, count, theme, favorites, selectedSizes]
   );
 
   return (
@@ -320,11 +356,18 @@ export function formatPrice(price: number) {
 }
 
 export function ProductCard({ product }: { product: Product }) {
-  const { bag, addToBag, favorites, toggleFavorite, toast } = useStore();
+  const [, navigate] = useLocation();
+  const { bag, addToBag, favorites, toggleFavorite, toast, selectedSizes } = useStore();
   const isSaved = favorites.includes(product.id);
-  const quickSize = product.sizes.includes("M")
-    ? "M"
-    : product.sizes[0] ?? "";
+  const savedSize =
+    selectedSizes[product.id] && product.sizes.includes(selectedSizes[product.id])
+      ? selectedSizes[product.id]
+      : "";
+  const quickSize =
+    savedSize ||
+    (product.sizes.includes("M") ? "M" : product.sizes[0] ?? "");
+  const buyNowSize =
+    savedSize || (product.sizes.length === 1 ? product.sizes[0] : "");
   const [justAdded, setJustAdded] = useState(false);
   const [cardNotice, setCardNotice] = useState("");
   const addedTimerRef = useRef<number | null>(null);
@@ -388,9 +431,37 @@ export function ProductCard({ product }: { product: Product }) {
         >
           <Heart size={16} fill={isSaved ? "currentColor" : "none"} aria-hidden="true" />
         </motion.button>
+      </div>
+      <div className="product-info">
+        <div className="min-w-0">
+          <Link href={`/product/${product.id}`} className="product-name truncate group-hover:text-[#0057ff] dark:group-hover:text-[#6cb8ff] transition-colors">
+            {product.name}
+          </Link>
+          <span className="product-category">{product.category}</span>
+        </div>
+        <div className="text-right shrink-0">
+          <strong>{formatPrice(product.price)}</strong>
+          {product.compareAtPrice && product.compareAtPrice > product.price && (
+            <span className="block text-[10px] line-through text-[var(--muted)]">
+              {formatPrice(product.compareAtPrice)}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="swatch-line">
+        <span className="color-swatch" style={{ backgroundColor: product.colorHex }} />
+        <span className="truncate">{product.color}</span>
+        <span className="product-sizes">
+          {product.sizes.length === 1 ? "One size" : product.sizes.join(" · ")}
+        </span>
+      </div>
+      <div
+        className="product-card-actions"
+        onClick={(event) => event.stopPropagation()}
+      >
         <button
           type="button"
-          className="quick-add z-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+          className="quick-add focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
           aria-label={`Add ${product.name} to bag`}
           onClick={(event) => {
             event.preventDefault();
@@ -415,7 +486,7 @@ export function ProductCard({ product }: { product: Product }) {
             }, 1200);
           }}
         >
-          <span>
+          <span className="truncate">
             {justAdded
               ? "Added to bag"
               : inBagCount > 0
@@ -425,10 +496,27 @@ export function ProductCard({ product }: { product: Product }) {
               : "Add to bag"}
           </span>
           {justAdded ? (
-            <Check size={14} aria-hidden="true" />
+            <Check size={14} className="shrink-0" aria-hidden="true" />
           ) : (
-            <span className="quick-add-plus" aria-hidden="true">+</span>
+            <span className="quick-add-plus shrink-0" aria-hidden="true">+</span>
           )}
+        </button>
+        <button
+          type="button"
+          className="buy-now focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+          aria-label={`Buy ${product.name} now`}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (product.sizes.length > 0 && !buyNowSize) {
+              navigate(`/product/${product.id}?focus=size`);
+              return;
+            }
+            addToBag(product.id, buyNowSize || "One size", 1, product.color);
+            navigate("/address");
+          }}
+        >
+          Buy now
         </button>
       </div>
       {cardNotice && (
@@ -439,28 +527,59 @@ export function ProductCard({ product }: { product: Product }) {
           {cardNotice}
         </p>
       )}
-      <div className="product-info">
-        <div className="min-w-0">
-          <Link href={`/product/${product.id}`} className="product-name truncate group-hover:text-[#0057ff] dark:group-hover:text-[#6cb8ff] transition-colors">
-            {product.name}
-          </Link>
-          <span className="product-category">{product.category}</span>
-        </div>
-        <div className="text-right shrink-0">
-          <strong>{formatPrice(product.price)}</strong>
-          {product.compareAtPrice && product.compareAtPrice > product.price && (
-            <span className="block text-[10px] line-through text-[var(--muted)]">
-              {formatPrice(product.compareAtPrice)}
-            </span>
-          )}
-        </div>
-      </div>
-      <div className="swatch-line">
-        <span className="color-swatch" style={{ backgroundColor: product.colorHex }} />
-        <span className="truncate">{product.color}</span>
-        <span className="product-sizes">
-          {product.sizes.length === 1 ? "One size" : product.sizes.join(" · ")}
-        </span>
+      <div
+        className="product-card-accordion"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <Accordion type="single" collapsible className="accordion w-full flex flex-col">
+          <AccordionItem value="description">
+            <AccordionTrigger>
+              Product description
+            </AccordionTrigger>
+            <AccordionContent>
+              <p className="m-0 break-words">{product.description}</p>
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="care">
+            <AccordionTrigger>
+              Product care
+            </AccordionTrigger>
+            <AccordionContent>
+              {product.careInstructions && product.careInstructions.length > 0 ? (
+                <ul className="m-0 list-disc pl-4 space-y-0.5 break-words">
+                  {product.careInstructions.map((instruction, index) => (
+                    <li key={index}>{instruction}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="m-0 break-words">{DEFAULT_CARE_INSTRUCTIONS}</p>
+              )}
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="replacement">
+            <AccordionTrigger>
+              Replacement policy
+            </AccordionTrigger>
+            <AccordionContent>
+              <p className="m-0 break-words">
+                {product.replacementPolicy || DEFAULT_REPLACEMENT_POLICY}
+              </p>
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="return">
+            <AccordionTrigger>
+              Return policy
+            </AccordionTrigger>
+            <AccordionContent>
+              <p className="m-0 break-words">
+                {product.returnPolicy || DEFAULT_RETURN_POLICY}
+              </p>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </div>
     </motion.article>
   );

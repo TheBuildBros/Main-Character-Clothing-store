@@ -10,6 +10,9 @@ import AdminCustomers from "./pages/admin/AdminCustomers";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminPlaceholder from "./pages/admin/AdminPlaceholder";
 import Bag from "./pages/Bag";
+import AddressPage from "./pages/buy/AddressPage";
+import ConfirmPage from "./pages/buy/ConfirmPage";
+import PaymentsPage from "./pages/buy/PaymentsPage";
 import Collections from "./pages/Collections";
 import Contact from "./pages/Contact";
 import Home from "./pages/Home";
@@ -62,6 +65,9 @@ function Router() {
         <Route path="/limited/:tag" component={Collections} />
         <Route path="/contact" component={Contact} />
         <Route path="/bag" component={Bag} />
+        <Route path="/address" component={AddressPage} />
+        <Route path="/confirm" component={ConfirmPage} />
+        <Route path="/payments" component={PaymentsPage} />
         <Route path="/wishlist" component={Wishlist} />
         <Route path="/account" component={Account} />
         <Route path="/product/:id" component={Product} />

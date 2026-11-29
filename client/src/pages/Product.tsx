@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Heart, Minus, Plus } from "lucide-react";
-import { Link, useRoute } from "wouter";
+import { Link, useLocation, useRoute, useSearch } from "wouter";
 import { motion } from "framer-motion";
 import {
   formatPrice,
@@ -10,33 +10,89 @@ import {
   products,
   useStore,
 } from "@/store/Storefront";
+import {
+  DEFAULT_CARE_INSTRUCTIONS,
+  DEFAULT_REPLACEMENT_POLICY,
+  DEFAULT_RETURN_POLICY,
+} from "@/store/policies";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { ScrollReveal, StaggerGrid, StaggerItem } from "@/components/MotionPrimitives";
 
 export default function Product() {
+  const [, navigate] = useLocation();
   const [, params] = useRoute("/product/:id");
+  const search = useSearch();
   const product = products.find((item) => item.id === params?.id);
-  const { bag, addToBag, favorites, toggleFavorite, toast } = useStore();
-  const [size, setSize] = useState(() =>
-    product?.sizes.length === 1 ? product.sizes[0] : ""
-  );
+  const {
+    bag,
+    addToBag,
+    favorites,
+    toggleFavorite,
+    toast,
+    selectedSizes,
+    setSelectedSize,
+  } = useStore();
+  const [size, setSize] = useState(() => {
+    if (!product) return "";
+    const saved = selectedSizes[product.id];
+    if (saved && product.sizes.includes(saved)) return saved;
+    return product.sizes.length === 1 ? product.sizes[0] : "";
+  });
   const [selectedColor, setSelectedColor] = useState(() => product?.color ?? "");
   const [added, setAdded] = useState(false);
   const [quantity, setQuantity] = useState(MIN_BAG_QUANTITY);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
+  const [sizeFocusRequested, setSizeFocusRequested] = useState(false);
+  const [buyNowNotice, setBuyNowNotice] = useState("");
   const addedTimerRef = useRef<number | null>(null);
+  const sizeGroupRef = useRef<HTMLDivElement | null>(null);
+  const firstSizeButtonRef = useRef<HTMLButtonElement | null>(null);
 
   // Reset product selection state cleanly when navigating to a different product
   useEffect(() => {
-    setSize(product?.sizes.length === 1 ? product.sizes[0] : "");
+    const saved = product ? selectedSizes[product.id] : undefined;
+    const nextSize =
+      saved && product?.sizes.includes(saved)
+        ? saved
+        : product?.sizes.length === 1
+        ? product.sizes[0]
+        : "";
+    setSize(nextSize);
     setSelectedColor(product?.color ?? "");
     setAdded(false);
     setQuantity(MIN_BAG_QUANTITY);
     setShowSizeGuide(false);
+    setSizeFocusRequested(false);
+    setBuyNowNotice("");
     if (addedTimerRef.current !== null) {
       window.clearTimeout(addedTimerRef.current);
       addedTimerRef.current = null;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params?.id, product?.color, product?.sizes]);
+
+  useEffect(() => {
+    if (!product) return;
+    const query = new URLSearchParams(search);
+    if (query.get("focus") !== "size") {
+      setSizeFocusRequested(false);
+      return;
+    }
+    setSizeFocusRequested(true);
+    const timer = window.setTimeout(() => {
+      const target = firstSizeButtonRef.current ?? sizeGroupRef.current;
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.focus();
+      }
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [search, params?.id, product]);
 
   useEffect(() => {
     return () => {
@@ -89,6 +145,7 @@ export default function Product() {
 
   const onAdd = () => {
     if (isAddDisabled) return;
+    setBuyNowNotice("");
     addToBag(product.id, size, quantity, selectedColor);
     setAdded(true);
     if (addedTimerRef.current !== null) {
@@ -98,6 +155,26 @@ export default function Product() {
       setAdded(false);
       addedTimerRef.current = null;
     }, 1500);
+  };
+
+  const onBuyNow = () => {
+    if (product.sizes.length > 0 && !size) {
+      setBuyNowNotice("Please select a size first");
+      setSizeFocusRequested(true);
+      const target = sizeGroupRef.current ?? firstSizeButtonRef.current;
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.focus();
+      }
+      return;
+    }
+    if (missingColor) {
+      setBuyNowNotice("Please select a color first");
+      return;
+    }
+    setBuyNowNotice("");
+    addToBag(product.id, size || "One size", quantity, selectedColor);
+    navigate("/address");
   };
 
   return (
@@ -185,16 +262,32 @@ export default function Product() {
             </button>
           </div>
 
-          <div className="size-selectors" role="group" aria-label="Available sizes">
-            {product.sizes.map((item) => (
+          <div
+            ref={sizeGroupRef}
+            tabIndex={-1}
+            className={`size-selectors ${
+              sizeFocusRequested && !size
+                ? "ring-2 ring-[var(--blue)] ring-offset-2 rounded-xl p-1.5 -m-1.5"
+                : ""
+            }`}
+            role="group"
+            aria-label="Available sizes"
+          >
+            {product.sizes.map((item, index) => (
               <motion.button
                 key={item}
+                ref={index === 0 ? firstSizeButtonRef : undefined}
                 type="button"
                 whileTap={{ scale: 0.94 }}
                 aria-pressed={size === item}
                 aria-label={`Size ${item}`}
                 className={`${size === item ? "selected" : ""} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]`}
-                onClick={() => setSize(item)}
+                onClick={() => {
+                  setSize(item);
+                  setSelectedSize(product.id, item);
+                  setSizeFocusRequested(false);
+                  setBuyNowNotice("");
+                }}
               >
                 {item}
               </motion.button>
@@ -206,13 +299,14 @@ export default function Product() {
             or size down for a closer fit.
           </div>
 
-          {isAddDisabled && (
+          {(buyNowNotice || isAddDisabled) && (
             <p
               id="add-to-bag-reason"
               role="status"
+              aria-live="polite"
               className="select-size-note !text-[var(--blue)] font-medium"
             >
-              {disabledReason}
+              {buyNowNotice || disabledReason}
             </p>
           )}
 
@@ -259,6 +353,15 @@ export default function Product() {
             </motion.button>
             <motion.button
               type="button"
+              whileTap={{ scale: 0.98 }}
+              className="buy-now detail-buy-now focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+              aria-label={`Buy ${product.name} now`}
+              onClick={onBuyNow}
+            >
+              Buy now
+            </motion.button>
+            <motion.button
+              type="button"
               whileTap={{ scale: 0.86 }}
               className={`detail-favorite ${isSaved ? "is-favorite" : ""} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]`}
               aria-pressed={isSaved}
@@ -287,6 +390,50 @@ export default function Product() {
               </Link>
             </div>
           )}
+
+          <div className="detail-accordion">
+            <Accordion type="single" collapsible className="accordion w-full flex flex-col">
+              <AccordionItem value="description">
+                <AccordionTrigger>Product description</AccordionTrigger>
+                <AccordionContent>
+                  <p className="m-0 break-words">{product.description}</p>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="care">
+                <AccordionTrigger>Product care</AccordionTrigger>
+                <AccordionContent>
+                  {product.careInstructions && product.careInstructions.length > 0 ? (
+                    <ul className="m-0 list-disc pl-4 space-y-1 break-words">
+                      {product.careInstructions.map((instruction, index) => (
+                        <li key={index}>{instruction}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="m-0 break-words">{DEFAULT_CARE_INSTRUCTIONS}</p>
+                  )}
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="replacement">
+                <AccordionTrigger>Replacement policy</AccordionTrigger>
+                <AccordionContent>
+                  <p className="m-0 break-words">
+                    {product.replacementPolicy || DEFAULT_REPLACEMENT_POLICY}
+                  </p>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="return">
+                <AccordionTrigger>Return policy</AccordionTrigger>
+                <AccordionContent>
+                  <p className="m-0 break-words">
+                    {product.returnPolicy || DEFAULT_RETURN_POLICY}
+                  </p>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </div>
 
           <div className="detail-promise">
             <span>01</span> Easy returns within 14 days
