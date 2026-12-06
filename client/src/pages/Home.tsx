@@ -34,6 +34,63 @@ const edits = [
   },
 ];
 
+const storeGalleryPhotos = [
+  {
+    src: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&h=900&q=80",
+    width: 1200,
+    height: 900,
+    alt: "Minimalist clothing store interior with hanging apparel racks, shelving, and open floor space",
+    caption: "Main studio floor & seasonal racks",
+    creditName: "Clark Street Mercantile (Unsplash)",
+    creditUrl: "https://unsplash.com/@mercantile",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1200&h=900&q=80",
+    width: 1200,
+    height: 900,
+    alt: "Neutral tailored garments hanging neatly on a minimalist boutique rack against a bright wall",
+    caption: "Curated neutral essentials rail",
+    creditName: "Alyssa Strohmann (Unsplash)",
+    creditUrl: "https://unsplash.com/s/photos/clothing-rack",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?auto=format&fit=crop&w=1200&h=900&q=80",
+    width: 1200,
+    height: 900,
+    alt: "Bright modern clothing boutique interior with spaced garment racks and clean lighting",
+    caption: "Gallery lighting & open browsing",
+    creditName: "Unsplash Boutique Collection",
+    creditUrl: "https://unsplash.com/s/photos/clothing-store-interior",
+  },
+  {
+    src: "https://images.pexels.com/photos/9558711/pexels-photo-9558711.jpeg?auto=compress&cs=tinysrgb&w=1200&h=900&fit=crop",
+    width: 1200,
+    height: 900,
+    alt: "Minimal white clothing rack displaying pressed garments in a bright studio space",
+    caption: "Minimal white studio rail",
+    creditName: "MART PRODUCTION (Pexels)",
+    creditUrl: "https://www.pexels.com/photo/9558711/",
+  },
+  {
+    src: "https://images.pexels.com/photos/14534753/pexels-photo-14534753.jpeg?auto=compress&cs=tinysrgb&w=1200&h=900&q=80&fit=crop",
+    width: 1200,
+    height: 900,
+    alt: "Clothing boutique window and interior display with neatly hung garments on hangers",
+    caption: "Window edit & fitting lounge",
+    creditName: "Noora (Pexels)",
+    creditUrl: "https://www.pexels.com/photo/14534753/",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=1200&h=900&q=80",
+    width: 1200,
+    height: 900,
+    alt: "Row of outerwear and structured pieces hanging along a retail garment rack",
+    caption: "Outerwear & heavy rotation rail",
+    creditName: "freestocks (Unsplash)",
+    creditUrl: "https://unsplash.com/@freestocks",
+  },
+] as const;
+
 export default function Home() {
   const heroRef = useRef<HTMLElement>(null);
   const shouldReduceMotion = useReducedMotion();
@@ -116,7 +173,7 @@ export default function Home() {
       <ProductRail items={undefined} />
 
       {/* Flagship Studio Feature Card */}
-      <section className="px-4 sm:px-8 lg:px-16 py-6" id="flagship">
+      {/* <section className="px-4 sm:px-8 lg:px-16 py-6" id="flagship">
         <ScrollReveal>
           <div className="max-w-7xl mx-auto rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 bg-gradient-to-br from-[#002b99] via-[#0057ff] to-[#0094ff] text-white shadow-[0_24px_64px_rgba(0,87,255,0.24)] border border-white/20 group">
             <div className="relative min-h-[300px] sm:min-h-[380px] lg:min-h-[520px] overflow-hidden">
@@ -165,7 +222,7 @@ export default function Home() {
             </div>
           </div>
         </ScrollReveal>
-      </section>
+      </section> */}
 
       {/* Find Your Edit — Editorial Grid */}
       <section className="section-shell">
@@ -249,6 +306,73 @@ export default function Home() {
             </Link>
           </div>
         </ScrollReveal>
+      </section>
+
+      {/* Visit Our Store — Offline Interior Gallery (directly above Footer) */}
+      <section
+        className="section-shell"
+        aria-labelledby="visit-our-store-heading"
+      >
+        <div className="max-w-7xl mx-auto">
+          <ScrollReveal>
+            <div className="section-heading flex-wrap">
+              <div>
+                <span className="eyebrow">Offline store</span>
+                <h2 id="visit-our-store-heading">Visit our store</h2>
+                <p className="text-sm text-muted-foreground mt-2 mb-0 max-w-xl">
+                  Step inside our bright studio to feel the fabric weights, explore the racks, and try every silhouette in person.
+                </p>
+              </div>
+              <Link
+                href="/contact"
+                className="button-primary shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
+              >
+                <span>Find a store near you</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          </ScrollReveal>
+
+          <div className="store-gallery">
+            {storeGalleryPhotos.map((photo, index) => (
+              <figure
+                key={photo.src}
+                className={`store-gallery-item${
+                  index === 0 ? " store-gallery-item--featured" : ""
+                }`}
+              >
+                <img
+                  src={photo.src}
+                  alt={photo.alt}
+                  width={photo.width}
+                  height={photo.height}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption className="store-gallery-caption">
+                  {photo.caption}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <p className="mt-4 text-xs text-muted-foreground leading-relaxed">
+            Photo credits:{" "}
+            {storeGalleryPhotos.map((photo, index) => (
+              <span key={photo.src}>
+                {index > 0 ? " · " : ""}
+                <a
+                  href={photo.creditUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline underline-offset-2 hover:text-[#0057ff] dark:hover:text-[#6cb8ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] rounded"
+                >
+                  {photo.creditName}
+                </a>
+              </span>
+            ))}
+          </p>
+        </div>
       </section>
     </>
   );

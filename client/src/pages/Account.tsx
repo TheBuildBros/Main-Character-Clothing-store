@@ -1,8 +1,15 @@
-import { useState, useEffect, type FormEvent } from "react";
-import { ArrowRight, Check, Eye, EyeOff, UserRound } from "lucide-react";
+import { lazy, Suspense, useState, useEffect, type FormEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, Check, Eye, EyeOff, UserRound, X } from "lucide-react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import AccountDashboard from "@/components/account/AccountDashboard";
+
+const LazyAdminLoginForm = lazy(() =>
+  import("@/pages/admin/AdminLogin").then((m) => ({
+    default: m.AdminLoginForm,
+  }))
+);
 
 function getCleanErrorMessage(err: unknown, fallback: string): string {
   const raw =
@@ -25,6 +32,8 @@ export default function Account() {
   const [signupStep, setSignupStep] = useState<"form" | "otp">("form");
   const [forgotStep, setForgotStep] = useState<"request" | "verify" | "success">("request");
   const [showResetFromAccount, setShowResetFromAccount] = useState(false);
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -119,6 +128,18 @@ export default function Account() {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, []);
+
+  // Close admin slide-in panel on Escape
+  useEffect(() => {
+    if (!showAdminPanel) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowAdminPanel(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showAdminPanel]);
 
   // Resend OTP 60s countdown
   useEffect(() => {
@@ -849,6 +870,18 @@ export default function Account() {
                   </button>
                 </div>
               </form>
+            )}
+
+            {mode === "signin" && (
+              <div className="mt-4 text-center">
+                <button
+                  type="button"
+                  className="text-link text-xs"
+                  onClick={() => setShowAdminPanel(true)}
+                >
+                  Admin sign in
+                </button>
+              </div>
             )}
 
             {/* 4. CREATE ACCOUNT MODE */}
@@ -1647,6 +1680,81 @@ export default function Account() {
           </Link>
         </div>
       </section>
+
+      <AnimatePresence>
+        {showAdminPanel && (
+          <motion.div
+            key="admin-signin-backdrop"
+            className="fixed inset-0 z-50 flex justify-end bg-[#071430]/25 backdrop-blur-[2px]"
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.25 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setShowAdminPanel(false);
+              }
+            }}
+          >
+            <motion.div
+              key="admin-signin-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="account-admin-panel-title"
+              className="w-full max-w-md h-full overflow-y-auto bg-[var(--page)] border-l border-[var(--line)] shadow-[var(--shadow-lg)] px-6 py-8 sm:px-8 flex flex-col justify-center relative"
+              initial={shouldReduceMotion ? false : { x: "100%" }}
+              animate={{ x: 0 }}
+              exit={shouldReduceMotion ? undefined : { x: "100%" }}
+              transition={{
+                duration: shouldReduceMotion ? 0 : 0.35,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+              <div className="flex items-center justify-between gap-4 mb-6">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="brand-wordmark text-base font-extrabold"
+                    lang="ja"
+                  >
+                    主人公
+                  </span>
+                  <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-muted-foreground">
+                    STUDIO
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close admin sign in panel"
+                  onClick={() => setShowAdminPanel(false)}
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[var(--line)] text-[var(--muted)] hover:text-[var(--blue)] hover:border-[var(--blue)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] bg-transparent cursor-pointer"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mb-6">
+                <span className="eyebrow">ADMIN ACCESS</span>
+                <h2
+                  id="account-admin-panel-title"
+                  className="font-display text-2xl font-bold tracking-tight text-foreground mt-1 mb-1"
+                >
+                  Admin sign in
+                </h2>
+                <p className="text-sm text-muted-foreground m-0">
+                  Sign in with your admin username, email address, and password.
+                </p>
+              </div>
+
+              <Suspense fallback={null}>
+                <LazyAdminLoginForm
+                  idPrefix="account-admin"
+                  onSuccess={() => setShowAdminPanel(false)}
+                />
+              </Suspense>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

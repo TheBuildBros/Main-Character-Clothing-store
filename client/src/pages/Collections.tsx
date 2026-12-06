@@ -2,7 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
-import { ProductCard, products, type Product } from "@/store/Storefront";
+import { trpc } from "@/lib/trpc";
+import {
+  formatSizeLabel,
+  mapCatalogListItemToProduct,
+  ProductCard,
+  type CatalogCategorySlug,
+  type CatalogTagSlug,
+  type Product,
+} from "@/store/Storefront";
 import {
   categories as defaultCategories,
   colors as defaultColors,
@@ -25,13 +33,68 @@ const CATEGORY_BAR_LINKS = [
   { label: "Accessories", href: "/shop/accessories", slug: "accessories" },
 ];
 
+function routeSlugToCatalogCategory(slug?: string): CatalogCategorySlug | undefined {
+  if (!slug) return undefined;
+  switch (slug.toLowerCase()) {
+    case "jeans":
+      return "jeans";
+    case "other-bottoms":
+      return "other-bottoms";
+    case "shirts":
+    case "shirt":
+      return "shirt";
+    case "t-shirts":
+    case "tshirts":
+    case "tees":
+    case "t-shirt":
+      return "t-shirt";
+    case "jerseys":
+    case "jersey":
+      return "jersey";
+    case "jackets":
+    case "jacket":
+    case "outerwear":
+      return "jacket";
+    case "knitwear":
+      return "knitwear";
+    case "accessories":
+      return "accessories";
+    default:
+      return undefined;
+  }
+}
+
+function routeSlugToCatalogTag(slug?: string): CatalogTagSlug | undefined {
+  if (!slug) return undefined;
+  switch (slug.toLowerCase()) {
+    case "new-drops":
+    case "new-drop":
+      return "new-drop";
+    case "editions":
+    case "limited-edition":
+      return "limited-edition";
+    case "flash-sale":
+      return "flash-sale";
+    case "bestseller":
+      return "bestseller";
+    default:
+      return undefined;
+  }
+}
+
 function matchCategorySlug(slug: string, product: Product): boolean {
   const s = slug.toLowerCase();
   switch (s) {
     case "jeans":
-      return product.category.toLowerCase() === "bottoms" && /denim|jean/i.test(product.name);
+      return (
+        product.categorySlug === "jeans" ||
+        (product.category.toLowerCase() === "bottoms" && /denim|jean/i.test(product.name))
+      );
     case "other-bottoms":
-      return product.category.toLowerCase() === "bottoms" && !/denim|jean/i.test(product.name);
+      return (
+        product.categorySlug === "other-bottoms" ||
+        (product.category.toLowerCase() === "bottoms" && !/denim|jean/i.test(product.name))
+      );
     case "bottoms":
       return product.category.toLowerCase() === "bottoms";
     case "shirts":
@@ -60,11 +123,18 @@ function matchTagSlug(tagSlug: string, product: Product): boolean {
     case "all":
       return true;
     case "new-drops":
-      return product.tag?.toLowerCase() === "new arrival";
+      return (
+        Boolean(product.tags?.includes("new-drop")) ||
+        product.tag?.toLowerCase() === "new arrival"
+      );
     case "editions":
-      return product.tag?.toLowerCase() === "limited";
+      return (
+        Boolean(product.tags?.includes("limited-edition")) ||
+        product.tag?.toLowerCase() === "limited"
+      );
     case "flash-sale":
       return (
+        Boolean(product.tags?.includes("flash-sale")) ||
         product.tag?.toLowerCase() === "flash sale" ||
         Boolean(product.compareAtPrice && product.compareAtPrice > product.price)
       );
@@ -84,6 +154,18 @@ export default function Collections() {
   const routeParams = useParams<{ category?: string; tag?: string }>();
   const routeCategorySlug = routeParams?.category;
   const routeTagSlug = routeParams?.tag;
+
+  const queryCategory = routeSlugToCatalogCategory(routeCategorySlug);
+  const queryTag = routeSlugToCatalogTag(routeTagSlug);
+  const catalogQuery = trpc.catalog.listProducts.useQuery(
+    { category: queryCategory, tag: queryTag, limit: 100 },
+    { retry: false, refetchOnWindowFocus: false }
+  );
+
+  const products = useMemo(
+    () => (catalogQuery.data ?? []).map(mapCatalogListItemToProduct),
+    [catalogQuery.data]
+  );
 
   const initialParams = new URLSearchParams(searchString || "");
   const [category, setCategory] = useState(initialParams.get("category") || "");
@@ -139,7 +221,7 @@ export default function Collections() {
       }
       return true;
     });
-  }, [routeCategorySlug, routeTagSlug, category]);
+  }, [products, routeCategorySlug, routeTagSlug, category]);
 
   // Dynamic context-aware options derived from active category/collection
   const availableCategories = useMemo(() => {
@@ -150,11 +232,13 @@ export default function Collections() {
     const present = new Set(scope.map((p) => p.category));
     const ordered = defaultCategories.filter((c) => present.has(c));
     return ordered.length ? ordered : defaultCategories;
-  }, [routeTagSlug]);
+  }, [products, routeTagSlug]);
 
   const availableSizes = useMemo(() => {
     const present = new Set<string>();
-    categoryScopedProducts.forEach((p) => p.sizes.forEach((s) => present.add(s)));
+    categoryScopedProducts.forEach((p) =>
+      p.sizes.forEach((s) => present.add(formatSizeLabel(s)))
+    );
     const ordered = defaultSizes.filter((s) => present.has(s));
     return ordered.length ? ordered : defaultSizes;
   }, [categoryScopedProducts]);
@@ -187,7 +271,10 @@ export default function Collections() {
 
   const filtered = useMemo(() => {
     let list = categoryScopedProducts.filter((product) => {
-      if (size && !product.sizes.includes(size)) {
+      if (
+        size &&
+        !product.sizes.some((s) => s === size || formatSizeLabel(s) === size)
+      ) {
         return false;
       }
       if (color && product.color.toLowerCase() !== color.toLowerCase()) {
@@ -409,7 +496,7 @@ export default function Collections() {
         )}
       </div>
 
-      {pending ? (
+      {catalogQuery.isPending || pending ? (
         <div
           className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 pt-4"
           aria-live="polite"

@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
-import { ArrowLeft, ShieldAlert } from "lucide-react";
-import { Link, Redirect } from "wouter";
+import { Redirect } from "wouter";
 import { trpc } from "@/lib/trpc";
 
 export function AdminGuard({ children }: { children: ReactNode }) {
-  const meQuery = trpc.auth.me.useQuery();
-  const user = meQuery.data;
+  const adminMeQuery = trpc.adminAuth.me.useQuery(undefined, {
+    retry: false,
+  });
 
-  if (meQuery.isLoading) {
+  if (adminMeQuery.isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 py-12">
         <div
@@ -27,36 +27,8 @@ export function AdminGuard({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!user) {
-    return <Redirect to="/account" />;
-  }
-
-  if (user.role !== "admin") {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="glass-card px-6 sm:px-10 py-10 text-center max-w-md w-full space-y-4">
-          <div className="w-14 h-14 mx-auto rounded-full bg-[#0057ff]/10 text-[#0057ff] dark:text-[#6cb8ff] flex items-center justify-center">
-            <ShieldAlert size={26} />
-          </div>
-          <span className="eyebrow">RESTRICTED AREA</span>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight m-0">
-            Admin access required
-          </h1>
-          <p className="text-sm text-muted-foreground leading-relaxed m-0">
-            Your account does not have permission to view the admin panel.
-          </p>
-          <div className="pt-2">
-            <Link
-              href="/"
-              className="button-primary inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
-            >
-              <ArrowLeft size={15} />
-              <span>Back to store</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+  if (adminMeQuery.isError || !adminMeQuery.data) {
+    return <Redirect to="/admin/login" />;
   }
 
   return <>{children}</>;

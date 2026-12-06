@@ -11,7 +11,18 @@ import { setSessionCookie } from "./_core/session";
 import { COOKIE_NAME } from "../shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
+import { addressesRouter } from "./addresses";
 import { adminRouter } from "./admin";
+import { adminAnalyticsRouter } from "./admin-analytics";
+import { adminAuthRouter } from "./admin-auth";
+import { adminCustomersRouter } from "./admin-customers";
+import { adminInventoryRouter } from "./admin-inventory";
+import { adminOrdersRouter } from "./admin-orders";
+import { adminProductsRouter } from "./admin-products";
+import { cartRouter } from "./cart";
+import { catalogRouter } from "./catalog";
+import { checkoutRouter } from "./checkout";
+import { wishlistRouter } from "./wishlist";
 
 const email = z.string().trim().toLowerCase().email();
 
@@ -120,6 +131,17 @@ export const appRouter = router({
   system: systemRouter,
   auth: authRouter,
   admin: adminRouter,
+  adminAuth: adminAuthRouter,
+  adminAnalytics: adminAnalyticsRouter,
+  adminOrders: adminOrdersRouter,
+  adminProducts: adminProductsRouter,
+  adminCustomers: adminCustomersRouter,
+  adminInventory: adminInventoryRouter,
+  addresses: addressesRouter,
+  cart: cartRouter,
+  catalog: catalogRouter,
+  checkout: checkoutRouter,
+  wishlist: wishlistRouter,
 });
 
 export type AppRouter = typeof appRouter;

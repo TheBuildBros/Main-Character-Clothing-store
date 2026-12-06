@@ -1,0 +1,1698 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  ImagePlus,
+  Star,
+  Trash2,
+} from "lucide-react";
+import { useLocation, useRoute } from "wouter";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DEFAULT_CARE_INSTRUCTIONS,
+  DEFAULT_REPLACEMENT_POLICY,
+  DEFAULT_RETURN_POLICY,
+} from "@/store/policies";
+import { trpc } from "@/lib/trpc";
+
+type CategoryValue =
+  | "jeans"
+  | "other-bottoms"
+  | "shirt"
+  | "t-shirt"
+  | "jersey"
+  | "jacket"
+  | "accessories"
+  | "knitwear";
+
+type SizeValue = "XS" | "S" | "M" | "L" | "XL" | "XXL" | "ONE";
+type TagValue = "new-drop" | "flash-sale" | "limited-edition" | "bestseller";
+type AllowedMime = "image/jpeg" | "image/png" | "image/webp";
+
+const CATEGORY_OPTIONS: { value: CategoryValue; label: string }[] = [
+  { value: "jeans", label: "Jeans" },
+  { value: "other-bottoms", label: "Other bottoms" },
+  { value: "shirt", label: "Shirt" },
+  { value: "t-shirt", label: "T-shirt" },
+  { value: "jersey", label: "Jersey" },
+  { value: "jacket", label: "Jacket" },
+  { value: "accessories", label: "Accessories" },
+  { value: "knitwear", label: "Knitwear" },
+];
+
+const ALL_SIZES: SizeValue[] = ["XS", "S", "M", "L", "XL", "XXL", "ONE"];
+
+const TAG_OPTIONS: { value: TagValue; label: string }[] = [
+  { value: "new-drop", label: "New drop" },
+  { value: "flash-sale", label: "Flash sale" },
+  { value: "limited-edition", label: "Limited edition" },
+  { value: "bestseller", label: "Bestseller" },
+];
+
+const ALLOWED_MIMES: readonly AllowedMime[] = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGES = 10;
+
+type SizeFormRow = {
+  size: SizeValue;
+  stock: string;
+  lowStockThreshold: string;
+};
+
+type FormState = {
+  name: string;
+  slug: string;
+  category: CategoryValue;
+  color: string;
+  colorHex: string;
+  description: string;
+  isPublished: boolean;
+  priceRupees: string;
+  compareAtPriceRupees: string;
+  sizes: SizeFormRow[];
+  careText: string;
+  replacementPolicy: string;
+  returnPolicy: string;
+  sizeGuide: string;
+  tags: TagValue[];
+};
+
+const FIELD_TO_TAB: Record<string, string> = {
+  name: "details",
+  slug: "details",
+  category: "details",
+  color: "details",
+  colorHex: "details",
+  description: "details",
+  isPublished: "details",
+  priceRupees: "pricing",
+  compareAtPriceRupees: "pricing",
+  sizes: "stock",
+  careInstructions: "policies",
+  replacementPolicy: "policies",
+  returnPolicy: "policies",
+  sizeGuide: "policies",
+  tags: "tags",
+};
+
+function makeEmptyForm(): FormState {
+  return {
+    name: "",
+    slug: "",
+    category: "t-shirt",
+    color: "",
+    colorHex: "",
+    description: "",
+    isPublished: false,
+    priceRupees: "",
+    compareAtPriceRupees: "",
+    sizes: ALL_SIZES.map((size) => ({
+      size,
+      stock: "",
+      lowStockThreshold: "5",
+    })),
+    careText: "",
+    replacementPolicy: "",
+    returnPolicy: "",
+    sizeGuide: "",
+    tags: [],
+  };
+}
+
+function slugifyName(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 120);
+}
+
+function extractServerFieldErrors(err: unknown): Record<string, string> {
+  const mapped: Record<string, string> = {};
+  if (!err || typeof err !== "object") return mapped;
+
+  const maybeData = (
+    err as { data?: { zodError?: { fieldErrors?: Record<string, string[]> } } }
+  ).data;
+  if (maybeData?.zodError?.fieldErrors) {
+    for (const [k, msgs] of Object.entries(maybeData.zodError.fieldErrors)) {
+      if (Array.isArray(msgs) && msgs.length > 0 && typeof msgs[0] === "string") {
+        mapped[k] = msgs[0];
+      }
+    }
+    return mapped;
+  }
+
+  const msg = (err as { message?: unknown }).message;
+  if (typeof msg === "string" && msg.trim().startsWith("[")) {
+    try {
+      const parsed = JSON.parse(msg) as Array<{
+        path?: Array<string | number>;
+        message?: string;
+      }>;
+      if (Array.isArray(parsed)) {
+        for (const issue of parsed) {
+          const field = issue.path?.[0];
+          if (typeof field === "string" && issue.message && !mapped[field]) {
+            mapped[field] = issue.message;
+          }
+        }
+      }
+    } catch {
+      // Ignore non-JSON error message
+    }
+  }
+  return mapped;
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Could not read file."));
+      }
+    };
+    reader.onerror = () => reject(new Error("Could not read file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function AdminProductForm() {
+  const [, setLocation] = useLocation();
+  const [isNewRoute] = useRoute("/admin/products/new");
+  const [isEditRoute, editParams] = useRoute("/admin/products/:id");
+
+  const productId =
+    !isNewRoute && isEditRoute && editParams?.id
+      ? Number(editParams.id)
+      : null;
+  const isEditing =
+    productId !== null && Number.isInteger(productId) && productId > 0;
+
+  const utils = trpc.useUtils();
+  const productQuery = trpc.adminProducts.get.useQuery(
+    { id: productId ?? 0 },
+    { enabled: isEditing }
+  );
+
+  const createMutation = trpc.adminProducts.create.useMutation();
+  const updateMutation = trpc.adminProducts.update.useMutation();
+  const deleteMutation = trpc.adminProducts.delete.useMutation();
+  const uploadImageMutation = trpc.adminProducts.uploadImage.useMutation();
+  const setImageAltMutation = trpc.adminProducts.setImageAlt.useMutation();
+  const reorderImagesMutation = trpc.adminProducts.reorderImages.useMutation();
+  const deleteImageMutation = trpc.adminProducts.deleteImage.useMutation();
+
+  const [activeTab, setActiveTab] = useState("details");
+  const [form, setForm] = useState<FormState>(() => makeEmptyForm());
+  const [baselineJson, setBaselineJson] = useState(() =>
+    JSON.stringify(makeEmptyForm())
+  );
+  const [slugEditedManually, setSlugEditedManually] = useState(false);
+
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState("");
+  const [formSuccess, setFormSuccess] = useState("");
+
+  const [imageError, setImageError] = useState("");
+  const [imageAlts, setImageAlts] = useState<Record<number, string>>({});
+  const [deleteImageTarget, setDeleteImageTarget] = useState<{
+    id: number;
+    url: string;
+  } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleteConfirmSlug, setDeleteConfirmSlug] = useState("");
+  const [showLeaveDialog, setShowLeaveDialog] = useState(false);
+
+  // Sync loaded product into form state
+  useEffect(() => {
+    if (!isEditing) {
+      const fresh = makeEmptyForm();
+      setForm(fresh);
+      setBaselineJson(JSON.stringify(fresh));
+      setSlugEditedManually(false);
+      setFieldErrors({});
+      setFormError("");
+      setFormSuccess("");
+      return;
+    }
+
+    const data = productQuery.data;
+    if (!data) return;
+
+    const loaded: FormState = {
+      name: data.name,
+      slug: data.slug,
+      category: data.category as CategoryValue,
+      color: data.color,
+      colorHex: data.colorHex ?? "",
+      description: data.description ?? "",
+      isPublished: data.isPublished,
+      priceRupees: String(data.priceRupees),
+      compareAtPriceRupees:
+        data.compareAtPriceRupees != null ? String(data.compareAtPriceRupees) : "",
+      sizes: ALL_SIZES.map((size) => {
+        const found = data.sizes.find((s) => s.size === size);
+        return {
+          size,
+          stock: found && found.stock !== null ? String(found.stock) : "",
+          lowStockThreshold: found ? String(found.lowStockThreshold) : "5",
+        };
+      }),
+      careText: data.careInstructions.join("\n"),
+      replacementPolicy: data.replacementPolicy ?? "",
+      returnPolicy: data.returnPolicy ?? "",
+      sizeGuide: data.sizeGuide ?? "",
+      tags: data.tags as TagValue[],
+    };
+
+    setForm(loaded);
+    setBaselineJson(JSON.stringify(loaded));
+    setSlugEditedManually(true);
+    setImageAlts(
+      Object.fromEntries(data.images.map((img) => [img.id, img.alt]))
+    );
+  }, [isEditing, productQuery.data]);
+
+  const isDirty = useMemo(
+    () => JSON.stringify(form) !== baselineJson,
+    [form, baselineJson]
+  );
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
+
+  const navigateBack = () => {
+    if (isDirty) {
+      setShowLeaveDialog(true);
+    } else {
+      setLocation("/admin/products");
+    }
+  };
+
+  const validateClient = (): Record<string, string> => {
+    const errs: Record<string, string> = {};
+    const nameTrim = form.name.trim();
+    const slugTrim = form.slug.trim().toLowerCase();
+    const colorTrim = form.color.trim();
+    const colorHexTrim = form.colorHex.trim();
+
+    if (nameTrim.length < 2 || nameTrim.length > 200) {
+      errs.name = "Name must be between 2 and 200 characters.";
+    }
+    if (!/^[a-z0-9-]{2,120}$/.test(slugTrim)) {
+      errs.slug =
+        "Slug must be 2–120 characters using lowercase letters, digits, and hyphens.";
+    }
+    if (colorTrim.length < 1 || colorTrim.length > 60) {
+      errs.color = "Color is required (1–60 characters).";
+    }
+    if (colorHexTrim && !/^#[0-9a-fA-F]{6}$/.test(colorHexTrim)) {
+      errs.colorHex = "Color hex must be #RRGGBB or blank.";
+    }
+    if (form.description.length > 2000) {
+      errs.description = "Description cannot exceed 2000 characters.";
+    }
+
+    const priceNum = Number(form.priceRupees);
+    if (
+      !form.priceRupees.trim() ||
+      Number.isNaN(priceNum) ||
+      priceNum < 1 ||
+      priceNum > 1_000_000
+    ) {
+      errs.priceRupees = "Enter a price between ₹1 and ₹10,00,000.";
+    } else if (Math.abs(priceNum * 100 - Math.round(priceNum * 100)) >= 1e-6) {
+      errs.priceRupees = "Price can have at most two decimal places.";
+    }
+
+    if (form.compareAtPriceRupees.trim()) {
+      const compareNum = Number(form.compareAtPriceRupees);
+      if (
+        Number.isNaN(compareNum) ||
+        compareNum < 1 ||
+        compareNum > 1_000_000
+      ) {
+        errs.compareAtPriceRupees =
+          "Compare-at price must be between ₹1 and ₹10,00,000.";
+      } else if (
+        Math.abs(compareNum * 100 - Math.round(compareNum * 100)) >= 1e-6
+      ) {
+        errs.compareAtPriceRupees =
+          "Compare-at price can have at most two decimal places.";
+      } else if (!Number.isNaN(priceNum) && compareNum <= priceNum) {
+        errs.compareAtPriceRupees =
+          "Compare-at price must be greater than price.";
+      }
+    }
+
+    for (const row of form.sizes) {
+      if (row.stock.trim() !== "") {
+        const n = Number(row.stock);
+        if (!Number.isInteger(n) || n < 0 || n > 100_000) {
+          errs.sizes = `Invalid stock for size ${row.size} (0–100,000 whole number).`;
+          break;
+        }
+      }
+      const th = Number(row.lowStockThreshold || "5");
+      if (!Number.isInteger(th) || th < 0 || th > 1000) {
+        errs.sizes = `Invalid threshold for size ${row.size} (0–1,000 whole number).`;
+        break;
+      }
+    }
+
+    const careLines = form.careText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+    if (careLines.length > 10) {
+      errs.careInstructions = "Enter at most 10 care instruction lines.";
+    } else if (careLines.some((l) => l.length > 200)) {
+      errs.careInstructions = "Each care instruction line must be 200 characters or fewer.";
+    }
+
+    if (form.replacementPolicy.length > 1000) {
+      errs.replacementPolicy = "Replacement policy cannot exceed 1000 characters.";
+    }
+    if (form.returnPolicy.length > 1000) {
+      errs.returnPolicy = "Return policy cannot exceed 1000 characters.";
+    }
+    if (form.sizeGuide.length > 2000) {
+      errs.sizeGuide = "Size guide cannot exceed 2000 characters.";
+    }
+
+    return errs;
+  };
+
+  const handleSave = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setFormError("");
+    setFormSuccess("");
+
+    const clientErrs = validateClient();
+    setFieldErrors(clientErrs);
+    const firstField = Object.keys(clientErrs)[0];
+    if (firstField) {
+      const targetTab = FIELD_TO_TAB[firstField];
+      if (targetTab) setActiveTab(targetTab);
+      return;
+    }
+
+    const careInstructions = form.careText
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+
+    const payload = {
+      name: form.name.trim(),
+      slug: form.slug.trim().toLowerCase(),
+      category: form.category,
+      color: form.color.trim(),
+      colorHex: form.colorHex.trim() || null,
+      description: form.description.trim() || null,
+      careInstructions,
+      replacementPolicy: form.replacementPolicy.trim() || null,
+      returnPolicy: form.returnPolicy.trim() || null,
+      sizeGuide: form.sizeGuide.trim() || null,
+      priceRupees: Number(form.priceRupees),
+      compareAtPriceRupees: form.compareAtPriceRupees.trim()
+        ? Number(form.compareAtPriceRupees)
+        : null,
+      isPublished: form.isPublished,
+      tags: form.tags,
+      sizes: form.sizes.map((row) => ({
+        size: row.size,
+        stock: row.stock.trim() === "" ? null : Number(row.stock),
+        lowStockThreshold: Number(row.lowStockThreshold.trim() || "5"),
+      })),
+    };
+
+    try {
+      if (isEditing && productId) {
+        await updateMutation.mutateAsync({ id: productId, ...payload });
+        setBaselineJson(JSON.stringify(form));
+        setFormSuccess("Product saved.");
+        await Promise.all([
+          utils.adminProducts.get.invalidate({ id: productId }),
+          utils.adminProducts.list.invalidate(),
+        ]);
+      } else {
+        const created = await createMutation.mutateAsync(payload);
+        setBaselineJson(JSON.stringify(form));
+        await utils.adminProducts.list.invalidate();
+        setLocation(`/admin/products/${created.id}`);
+      }
+    } catch (err: unknown) {
+      const mapped = extractServerFieldErrors(err);
+      if (Object.keys(mapped).length > 0) {
+        setFieldErrors(mapped);
+        const firstServerField = Object.keys(mapped)[0];
+        const targetTab = FIELD_TO_TAB[firstServerField];
+        if (targetTab) setActiveTab(targetTab);
+      } else {
+        const msg =
+          err &&
+          typeof err === "object" &&
+          "message" in err &&
+          typeof (err as { message?: unknown }).message === "string"
+            ? (err as { message: string }).message
+            : "Unable to save product.";
+        setFormError(msg);
+      }
+    }
+  };
+
+  const handleImageFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (!file || !productId) return;
+
+    setImageError("");
+    const currentImages = productQuery.data?.images ?? [];
+    if (currentImages.length >= MAX_IMAGES) {
+      setImageError(`You can upload up to ${MAX_IMAGES} images per product.`);
+      return;
+    }
+    if (!(ALLOWED_MIMES as readonly string[]).includes(file.type)) {
+      setImageError("Only JPEG, PNG, and WebP images are supported.");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setImageError("Image must be 5MB or smaller.");
+      return;
+    }
+
+    try {
+      const base64 = await fileToBase64(file);
+      await uploadImageMutation.mutateAsync({
+        productId,
+        fileName: file.name,
+        mimeType: file.type as AllowedMime,
+        base64,
+      });
+      await Promise.all([
+        utils.adminProducts.get.invalidate({ id: productId }),
+        utils.adminProducts.list.invalidate(),
+      ]);
+    } catch (err: unknown) {
+      const msg =
+        err &&
+        typeof err === "object" &&
+        "message" in err &&
+        typeof (err as { message?: unknown }).message === "string"
+          ? (err as { message: string }).message
+          : "Image upload failed.";
+      setImageError(msg);
+    }
+  };
+
+  const handleSaveAlt = async (imageId: number) => {
+    setImageError("");
+    try {
+      await setImageAltMutation.mutateAsync({
+        imageId,
+        alt: (imageAlts[imageId] ?? "").trim(),
+      });
+      if (productId) {
+        await utils.adminProducts.get.invalidate({ id: productId });
+      }
+    } catch (err: unknown) {
+      const msg =
+        err &&
+        typeof err === "object" &&
+        "message" in err &&
+        typeof (err as { message?: unknown }).message === "string"
+          ? (err as { message: string }).message
+          : "Unable to save alt text.";
+      setImageError(msg);
+    }
+  };
+
+  const handleReorder = async (nextIds: number[]) => {
+    if (!productId) return;
+    setImageError("");
+    try {
+      await reorderImagesMutation.mutateAsync({
+        productId,
+        imageIds: nextIds,
+      });
+      await Promise.all([
+        utils.adminProducts.get.invalidate({ id: productId }),
+        utils.adminProducts.list.invalidate(),
+      ]);
+    } catch (err: unknown) {
+      const msg =
+        err &&
+        typeof err === "object" &&
+        "message" in err &&
+        typeof (err as { message?: unknown }).message === "string"
+          ? (err as { message: string }).message
+          : "Unable to reorder images.";
+      setImageError(msg);
+    }
+  };
+
+  const handleDeleteImageConfirm = async () => {
+    if (!deleteImageTarget || !productId) return;
+    setImageError("");
+    try {
+      await deleteImageMutation.mutateAsync({ imageId: deleteImageTarget.id });
+      setDeleteImageTarget(null);
+      await Promise.all([
+        utils.adminProducts.get.invalidate({ id: productId }),
+        utils.adminProducts.list.invalidate(),
+      ]);
+    } catch (err: unknown) {
+      const msg =
+        err &&
+        typeof err === "object" &&
+        "message" in err &&
+        typeof (err as { message?: unknown }).message === "string"
+          ? (err as { message: string }).message
+          : "Unable to delete image.";
+      setImageError(msg);
+    }
+  };
+
+  const handleDeleteProduct = async () => {
+    if (
+      !productId ||
+      !productQuery.data ||
+      deleteConfirmSlug.trim() !== productQuery.data.slug
+    ) {
+      return;
+    }
+    setFormError("");
+    try {
+      await deleteMutation.mutateAsync({
+        id: productId,
+        confirmSlug: deleteConfirmSlug.trim(),
+      });
+      setShowDeleteDialog(false);
+      await utils.adminProducts.list.invalidate();
+      setLocation("/admin/products");
+    } catch (err: unknown) {
+      const msg =
+        err &&
+        typeof err === "object" &&
+        "message" in err &&
+        typeof (err as { message?: unknown }).message === "string"
+          ? (err as { message: string }).message
+          : "Unable to delete product.";
+      setFormError(msg);
+    }
+  };
+
+  if (isEditing && productQuery.isLoading) {
+    return (
+      <div className="space-y-6" aria-label="Loading product">
+        <div className="skeleton-line !h-8 !w-56 !mt-0" />
+        <div className="glass-card p-6 space-y-4">
+          <div className="skeleton-line !h-10 !w-full" />
+          <div className="skeleton-line !h-32 !w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (isEditing && (productQuery.isError || !productQuery.data)) {
+    return (
+      <div className="space-y-4">
+        <button
+          type="button"
+          onClick={() => setLocation("/admin/products")}
+          className="text-link inline-flex items-center gap-1.5 text-sm"
+        >
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span>Back to products</span>
+        </button>
+        <div className="form-alert error" role="alert">
+          {productQuery.error?.message || "Product not found."}
+        </div>
+      </div>
+    );
+  }
+
+  const images = productQuery.data?.images ?? [];
+  const isSaving = createMutation.isPending || updateMutation.isPending;
+
+  return (
+    <form onSubmit={handleSave} className="space-y-6 pb-20" noValidate>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <button
+            type="button"
+            onClick={navigateBack}
+            className="text-link inline-flex items-center gap-1.5 text-xs font-display uppercase tracking-wider bg-transparent border-0 p-0 cursor-pointer"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>Back to products</span>
+          </button>
+          <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight m-0">
+            {isEditing ? form.name || "Edit product" : "Add new product"}
+          </h2>
+        </div>
+
+        {isEditing && productQuery.data && (
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteConfirmSlug("");
+              setShowDeleteDialog(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[var(--line)] bg-white/80 dark:bg-white/10 font-display text-xs font-bold uppercase tracking-wider text-muted-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+          >
+            <Trash2 size={14} aria-hidden="true" />
+            <span>Delete product</span>
+          </button>
+        )}
+      </div>
+
+      {formError && (
+        <div className="form-alert error" role="alert">
+          {formError}
+        </div>
+      )}
+
+      {formSuccess && (
+        <div className="form-alert success" role="status">
+          {formSuccess}
+        </div>
+      )}
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-5">
+        <TabsList className="w-full justify-start overflow-x-auto h-auto flex-wrap gap-1 bg-[var(--surface-2)] p-1.5 rounded-xl border border-[var(--line)]">
+          <TabsTrigger value="details" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
+            Details
+          </TabsTrigger>
+          <TabsTrigger value="pricing" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
+            Pricing
+          </TabsTrigger>
+          <TabsTrigger value="stock" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
+            Stock
+          </TabsTrigger>
+          <TabsTrigger value="images" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
+            Images ({images.length})
+          </TabsTrigger>
+          <TabsTrigger value="policies" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
+            Policies and care
+          </TabsTrigger>
+          <TabsTrigger value="tags" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
+            Tags
+          </TabsTrigger>
+        </TabsList>
+
+        {/* DETAILS TAB */}
+        <TabsContent value="details">
+          <div className="glass-card p-5 sm:p-6 space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label htmlFor="product-name" className="field-label">
+                  <span>Name</span>
+                  <span className="text-[#1e6bff]" aria-label="Required">
+                    *
+                  </span>
+                </label>
+                <input
+                  id="product-name"
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => {
+                    const nextName = e.target.value;
+                    setForm((prev) => ({
+                      ...prev,
+                      name: nextName,
+                      slug: slugEditedManually ? prev.slug : slugifyName(nextName),
+                    }));
+                  }}
+                  maxLength={200}
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  aria-describedby={
+                    fieldErrors.name ? "product-name-error" : undefined
+                  }
+                  className={`field-input ${fieldErrors.name ? "field-error" : ""}`}
+                />
+                {fieldErrors.name && (
+                  <p id="product-name-error" role="alert" className="error-text">
+                    {fieldErrors.name}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="product-slug" className="field-label">
+                  <span>Slug</span>
+                  <span className="text-[#1e6bff]" aria-label="Required">
+                    *
+                  </span>
+                </label>
+                <input
+                  id="product-slug"
+                  type="text"
+                  value={form.slug}
+                  onChange={(e) => {
+                    setSlugEditedManually(true);
+                    setForm((prev) => ({
+                      ...prev,
+                      slug: e.target.value.toLowerCase(),
+                    }));
+                  }}
+                  maxLength={120}
+                  aria-invalid={Boolean(fieldErrors.slug)}
+                  aria-describedby={
+                    fieldErrors.slug ? "product-slug-error" : "product-slug-preview"
+                  }
+                  className={`field-input ${fieldErrors.slug ? "field-error" : ""}`}
+                />
+                <p
+                  id="product-slug-preview"
+                  className="text-xs text-muted-foreground mt-1 mb-0"
+                >
+                  Preview: <code>/product/{form.slug || "your-slug"}</code>
+                </p>
+                {fieldErrors.slug && (
+                  <p id="product-slug-error" role="alert" className="error-text">
+                    {fieldErrors.slug}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="product-category" className="field-label">
+                  <span>Category</span>
+                  <span className="text-[#1e6bff]" aria-label="Required">
+                    *
+                  </span>
+                </label>
+                <select
+                  id="product-category"
+                  value={form.category}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      category: e.target.value as CategoryValue,
+                    }))
+                  }
+                  aria-invalid={Boolean(fieldErrors.category)}
+                  className="field-input"
+                >
+                  {CATEGORY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                {fieldErrors.category && (
+                  <p role="alert" className="error-text">
+                    {fieldErrors.category}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="product-color" className="field-label">
+                  <span>Color</span>
+                  <span className="text-[#1e6bff]" aria-label="Required">
+                    *
+                  </span>
+                </label>
+                <input
+                  id="product-color"
+                  type="text"
+                  value={form.color}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, color: e.target.value }))
+                  }
+                  placeholder="e.g. Electric Blue, Washed Black"
+                  maxLength={60}
+                  aria-invalid={Boolean(fieldErrors.color)}
+                  aria-describedby={
+                    fieldErrors.color ? "product-color-error" : undefined
+                  }
+                  className={`field-input ${fieldErrors.color ? "field-error" : ""}`}
+                />
+                {fieldErrors.color && (
+                  <p id="product-color-error" role="alert" className="error-text">
+                    {fieldErrors.color}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="product-color-hex" className="field-label">
+                  <span>Color hex (optional)</span>
+                </label>
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="color"
+                    aria-label="Pick swatch color"
+                    value={
+                      /^#[0-9a-fA-F]{6}$/.test(form.colorHex)
+                        ? form.colorHex
+                        : "#0057ff"
+                    }
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        colorHex: e.target.value.toUpperCase(),
+                      }))
+                    }
+                    className="w-11 h-10 rounded-lg border border-[var(--line)] bg-transparent p-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                  />
+                  <input
+                    id="product-color-hex"
+                    type="text"
+                    value={form.colorHex}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, colorHex: e.target.value }))
+                    }
+                    placeholder="#0057FF"
+                    maxLength={7}
+                    aria-invalid={Boolean(fieldErrors.colorHex)}
+                    aria-describedby={
+                      fieldErrors.colorHex ? "product-color-hex-error" : undefined
+                    }
+                    className={`field-input ${
+                      fieldErrors.colorHex ? "field-error" : ""
+                    }`}
+                  />
+                </div>
+                {fieldErrors.colorHex && (
+                  <p
+                    id="product-color-hex-error"
+                    role="alert"
+                    className="error-text"
+                  >
+                    {fieldErrors.colorHex}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-end pb-1">
+                <label
+                  htmlFor="product-published"
+                  className="inline-flex items-center gap-3 cursor-pointer select-none"
+                >
+                  <input
+                    id="product-published"
+                    type="checkbox"
+                    checked={form.isPublished}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        isPublished: e.target.checked,
+                      }))
+                    }
+                    className="w-4 h-4 accent-[#0057ff] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                  />
+                  <span className="text-sm font-semibold text-foreground">
+                    Published (Live on storefront)
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="product-description" className="field-label">
+                <span>Description</span>
+              </label>
+              <textarea
+                id="product-description"
+                rows={4}
+                value={form.description}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, description: e.target.value }))
+                }
+                maxLength={2000}
+                placeholder="Fabric weight, silhouette, fit, and design notes..."
+                aria-invalid={Boolean(fieldErrors.description)}
+                aria-describedby={
+                  fieldErrors.description
+                    ? "product-description-error"
+                    : "product-description-count"
+                }
+                className={`field-input min-h-[110px] ${
+                  fieldErrors.description ? "field-error" : ""
+                }`}
+              />
+              <p
+                id="product-description-count"
+                className="text-xs text-muted-foreground mt-1 mb-0 text-right"
+              >
+                {form.description.length}/2000
+              </p>
+              {fieldErrors.description && (
+                <p
+                  id="product-description-error"
+                  role="alert"
+                  className="error-text"
+                >
+                  {fieldErrors.description}
+                </p>
+              )}
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* PRICING TAB */}
+        <TabsContent value="pricing">
+          <div className="glass-card p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label htmlFor="product-price" className="field-label">
+                <span>Price (₹)</span>
+                <span className="text-[#1e6bff]" aria-label="Required">
+                  *
+                </span>
+              </label>
+              <input
+                id="product-price"
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                min="1"
+                max="1000000"
+                value={form.priceRupees}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, priceRupees: e.target.value }))
+                }
+                placeholder="e.g. 2999"
+                aria-invalid={Boolean(fieldErrors.priceRupees)}
+                aria-describedby={
+                  fieldErrors.priceRupees ? "product-price-error" : undefined
+                }
+                className={`field-input ${
+                  fieldErrors.priceRupees ? "field-error" : ""
+                }`}
+              />
+              {fieldErrors.priceRupees && (
+                <p id="product-price-error" role="alert" className="error-text">
+                  {fieldErrors.priceRupees}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="product-compare-price" className="field-label">
+                <span>Compare-at price (₹, optional)</span>
+              </label>
+              <input
+                id="product-compare-price"
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                min="1"
+                max="1000000"
+                value={form.compareAtPriceRupees}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    compareAtPriceRupees: e.target.value,
+                  }))
+                }
+                placeholder="Must be greater than price"
+                aria-invalid={Boolean(fieldErrors.compareAtPriceRupees)}
+                aria-describedby={
+                  fieldErrors.compareAtPriceRupees
+                    ? "product-compare-price-error"
+                    : undefined
+                }
+                className={`field-input ${
+                  fieldErrors.compareAtPriceRupees ? "field-error" : ""
+                }`}
+              />
+              {fieldErrors.compareAtPriceRupees && (
+                <p
+                  id="product-compare-price-error"
+                  role="alert"
+                  className="error-text"
+                >
+                  {fieldErrors.compareAtPriceRupees}
+                </p>
+              )}
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* STOCK TAB */}
+        <TabsContent value="stock">
+          <div className="glass-card p-5 sm:p-6 space-y-4">
+            <div>
+              <p className="text-sm font-semibold text-foreground m-0">
+                Inventory by size
+              </p>
+              <p className="text-xs text-muted-foreground mt-1 mb-0">
+                Empty stock means not offered (existing sizes are set to 0, never
+                deleted). Enter 0 for sold out.
+              </p>
+            </div>
+
+            {fieldErrors.sizes && (
+              <p role="alert" className="form-alert error m-0">
+                {fieldErrors.sizes}
+              </p>
+            )}
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-[var(--line)] text-xs font-display uppercase tracking-wider text-muted-foreground">
+                    <th className="py-2.5 pr-4">Size</th>
+                    <th className="py-2.5 pr-4">Stock</th>
+                    <th className="py-2.5 pr-4">Low-stock threshold</th>
+                    <th className="py-2.5">State</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {form.sizes.map((row, idx) => {
+                    const stockVal =
+                      row.stock.trim() === "" ? null : Number(row.stock);
+                    const threshVal = Number(row.lowStockThreshold || "5");
+                    const stateLabel =
+                      stockVal === null
+                        ? "Not offered"
+                        : stockVal === 0
+                        ? "Sold out"
+                        : stockVal <= threshVal
+                        ? "Low stock"
+                        : "In stock";
+
+                    return (
+                      <tr
+                        key={row.size}
+                        className="border-b border-[var(--line)]/60"
+                      >
+                        <td className="py-2.5 pr-4 font-display font-bold">
+                          {row.size}
+                        </td>
+                        <td className="py-2.5 pr-4 max-w-[160px]">
+                          <label
+                            htmlFor={`size-stock-${row.size}`}
+                            className="sr-only"
+                          >
+                            Stock for size {row.size}
+                          </label>
+                          <input
+                            id={`size-stock-${row.size}`}
+                            type="number"
+                            inputMode="numeric"
+                            min="0"
+                            max="100000"
+                            step="1"
+                            value={row.stock}
+                            placeholder="Not offered"
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setForm((prev) => ({
+                                ...prev,
+                                sizes: prev.sizes.map((s, i) =>
+                                  i === idx ? { ...s, stock: val } : s
+                                ),
+                              }));
+                            }}
+                            className="field-input"
+                          />
+                        </td>
+                        <td className="py-2.5 pr-4 max-w-[160px]">
+                          <label
+                            htmlFor={`size-threshold-${row.size}`}
+                            className="sr-only"
+                          >
+                            Low-stock threshold for size {row.size}
+                          </label>
+                          <input
+                            id={`size-threshold-${row.size}`}
+                            type="number"
+                            inputMode="numeric"
+                            min="0"
+                            max="1000"
+                            step="1"
+                            value={row.lowStockThreshold}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setForm((prev) => ({
+                                ...prev,
+                                sizes: prev.sizes.map((s, i) =>
+                                  i === idx ? { ...s, lowStockThreshold: val } : s
+                                ),
+                              }));
+                            }}
+                            className="field-input"
+                          />
+                        </td>
+                        <td className="py-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap">
+                          {stateLabel}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* IMAGES TAB */}
+        <TabsContent value="images">
+          <div className="glass-card p-5 sm:p-6 space-y-5">
+            {!isEditing ? (
+              <div className="py-10 text-center border border-dashed border-[var(--line)] rounded-xl">
+                <p className="font-display text-base font-bold text-foreground m-0">
+                  Save the product first
+                </p>
+                <p className="text-xs text-muted-foreground mt-1 mb-0">
+                  Once the product is saved, you can upload up to {MAX_IMAGES}{" "}
+                  images (JPEG, PNG, or WebP, max 5MB each).
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground m-0">
+                      Product images ({images.length}/{MAX_IMAGES})
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5 mb-0">
+                      JPEG, PNG, or WebP up to 5MB each. Position 1 is the main
+                      storefront thumbnail.
+                    </p>
+                  </div>
+
+                  <div>
+                    <input
+                      ref={fileInputRef}
+                      id="product-image-upload"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleImageFileChange}
+                      disabled={
+                        uploadImageMutation.isPending ||
+                        images.length >= MAX_IMAGES
+                      }
+                      className="sr-only"
+                    />
+                    <label
+                      htmlFor="product-image-upload"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          fileInputRef.current?.click();
+                        }
+                      }}
+                      className={`button-primary inline-flex items-center gap-2 text-xs px-4 py-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2 ${
+                        uploadImageMutation.isPending ||
+                        images.length >= MAX_IMAGES
+                          ? "opacity-50 pointer-events-none"
+                          : ""
+                      }`}
+                    >
+                      <ImagePlus size={15} aria-hidden="true" />
+                      <span>
+                        {uploadImageMutation.isPending
+                          ? "Uploading..."
+                          : "Upload image"}
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                {imageError && (
+                  <p className="form-alert error m-0" role="alert">
+                    {imageError}
+                  </p>
+                )}
+
+                {images.length === 0 ? (
+                  <div className="py-10 text-center border border-dashed border-[var(--line)] rounded-xl">
+                    <p className="text-sm text-muted-foreground m-0">
+                      No images uploaded yet.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {images.map((img, idx) => {
+                      const isMain = idx === 0;
+                      const busy =
+                        reorderImagesMutation.isPending ||
+                        deleteImageMutation.isPending ||
+                        setImageAltMutation.isPending;
+
+                      const move = (targetIndex: number) => {
+                        const ids = images.map((i) => i.id);
+                        const [picked] = ids.splice(idx, 1);
+                        ids.splice(targetIndex, 0, picked);
+                        void handleReorder(ids);
+                      };
+
+                      return (
+                        <div
+                          key={img.id}
+                          className="rounded-xl border border-[var(--line)] bg-white/75 dark:bg-white/5 overflow-hidden flex flex-col"
+                        >
+                          <div className="relative aspect-[4/5] bg-[var(--surface-2)]">
+                            <img
+                              src={img.url}
+                              alt={img.alt || form.name}
+                              className="w-full h-full object-cover"
+                            />
+                            {isMain && (
+                              <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-[#0057ff] text-white shadow">
+                                Main
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="p-3.5 space-y-3 flex-1 flex flex-col justify-between">
+                            <div>
+                              <label
+                                htmlFor={`image-alt-${img.id}`}
+                                className="block text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground mb-1"
+                              >
+                                Alt text
+                              </label>
+                              <div className="flex gap-1.5">
+                                <input
+                                  id={`image-alt-${img.id}`}
+                                  type="text"
+                                  value={imageAlts[img.id] ?? ""}
+                                  onChange={(e) =>
+                                    setImageAlts((prev) => ({
+                                      ...prev,
+                                      [img.id]: e.target.value,
+                                    }))
+                                  }
+                                  maxLength={200}
+                                  className="field-input !py-1.5 !text-xs"
+                                />
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void handleSaveAlt(img.id)}
+                                  className="px-2.5 py-1.5 rounded-lg border border-[#0057ff]/25 text-[11px] font-display font-bold uppercase tracking-wider hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                                >
+                                  Save
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                              <button
+                                type="button"
+                                disabled={busy || idx === 0}
+                                onClick={() => move(idx - 1)}
+                                aria-label={`Move image ${idx + 1} up`}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--line)] text-[11px] font-display font-bold uppercase tracking-wider hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                              >
+                                <ArrowUp size={12} aria-hidden="true" />
+                                <span>Move up</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={busy || idx === images.length - 1}
+                                onClick={() => move(idx + 1)}
+                                aria-label={`Move image ${idx + 1} down`}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--line)] text-[11px] font-display font-bold uppercase tracking-wider hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                              >
+                                <ArrowDown size={12} aria-hidden="true" />
+                                <span>Move down</span>
+                              </button>
+
+                              {!isMain && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => move(0)}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#0057ff]/25 text-[11px] font-display font-bold uppercase tracking-wider text-[#0057ff] hover:bg-[#0057ff]/10 cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                                >
+                                  <Star size={12} aria-hidden="true" />
+                                  <span>Set as main</span>
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                disabled={busy}
+                                aria-label={`Delete image ${idx + 1}`}
+                                onClick={() =>
+                                  setDeleteImageTarget({
+                                    id: img.id,
+                                    url: img.url,
+                                  })
+                                }
+                                className="ml-auto inline-flex items-center justify-center p-1.5 rounded-lg border border-[var(--line)] text-muted-foreground hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                              >
+                                <Trash2 size={13} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </TabsContent>
+
+        {/* POLICIES AND CARE TAB */}
+        <TabsContent value="policies">
+          <div className="glass-card p-5 sm:p-6 space-y-5">
+            <p className="text-xs text-muted-foreground m-0">
+              Leave blank to use the default.
+            </p>
+
+            <div>
+              <label htmlFor="product-care" className="field-label">
+                <span>Care instructions (one item per line, max 10 lines)</span>
+              </label>
+              <textarea
+                id="product-care"
+                rows={4}
+                value={form.careText}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, careText: e.target.value }))
+                }
+                placeholder={DEFAULT_CARE_INSTRUCTIONS}
+                aria-invalid={Boolean(fieldErrors.careInstructions)}
+                className={`field-input min-h-[100px] ${
+                  fieldErrors.careInstructions ? "field-error" : ""
+                }`}
+              />
+              {fieldErrors.careInstructions && (
+                <p role="alert" className="error-text">
+                  {fieldErrors.careInstructions}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="product-replacement-policy" className="field-label">
+                <span>Replacement policy</span>
+              </label>
+              <textarea
+                id="product-replacement-policy"
+                rows={3}
+                value={form.replacementPolicy}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    replacementPolicy: e.target.value,
+                  }))
+                }
+                maxLength={1000}
+                placeholder={DEFAULT_REPLACEMENT_POLICY}
+                aria-invalid={Boolean(fieldErrors.replacementPolicy)}
+                className={`field-input min-h-[84px] ${
+                  fieldErrors.replacementPolicy ? "field-error" : ""
+                }`}
+              />
+              {fieldErrors.replacementPolicy && (
+                <p role="alert" className="error-text">
+                  {fieldErrors.replacementPolicy}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="product-return-policy" className="field-label">
+                <span>Return policy</span>
+              </label>
+              <textarea
+                id="product-return-policy"
+                rows={3}
+                value={form.returnPolicy}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, returnPolicy: e.target.value }))
+                }
+                maxLength={1000}
+                placeholder={DEFAULT_RETURN_POLICY}
+                aria-invalid={Boolean(fieldErrors.returnPolicy)}
+                className={`field-input min-h-[84px] ${
+                  fieldErrors.returnPolicy ? "field-error" : ""
+                }`}
+              />
+              {fieldErrors.returnPolicy && (
+                <p role="alert" className="error-text">
+                  {fieldErrors.returnPolicy}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="product-size-guide" className="field-label">
+                <span>Size guide</span>
+              </label>
+              <textarea
+                id="product-size-guide"
+                rows={4}
+                value={form.sizeGuide}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, sizeGuide: e.target.value }))
+                }
+                maxLength={2000}
+                placeholder="Optional fit and measurement details. Leave blank to use the default."
+                aria-invalid={Boolean(fieldErrors.sizeGuide)}
+                className={`field-input min-h-[100px] ${
+                  fieldErrors.sizeGuide ? "field-error" : ""
+                }`}
+              />
+              {fieldErrors.sizeGuide && (
+                <p role="alert" className="error-text">
+                  {fieldErrors.sizeGuide}
+                </p>
+              )}
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* TAGS TAB */}
+        <TabsContent value="tags">
+          <div className="glass-card p-5 sm:p-6 space-y-4">
+            <p className="text-sm font-semibold text-foreground m-0">
+              Collection & merchandising tags
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {TAG_OPTIONS.map((opt) => {
+                const checked = form.tags.includes(opt.value);
+                return (
+                  <label
+                    key={opt.value}
+                    htmlFor={`product-tag-${opt.value}`}
+                    className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${
+                      checked
+                        ? "border-[#0057ff] bg-[#0057ff]/8"
+                        : "border-[var(--line)] bg-white/70 dark:bg-white/5 hover:border-[#0057ff]/50"
+                    }`}
+                  >
+                    <input
+                      id={`product-tag-${opt.value}`}
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => {
+                        const isChecked = e.target.checked;
+                        setForm((prev) => ({
+                          ...prev,
+                          tags: isChecked
+                            ? Array.from(new Set([...prev.tags, opt.value]))
+                            : prev.tags.filter((t) => t !== opt.value),
+                        }));
+                      }}
+                      className="w-4 h-4 accent-[#0057ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                    />
+                    <span className="text-sm font-medium text-foreground">
+                      {opt.label}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      {/* Sticky Footer */}
+      <div className="sticky bottom-3 z-20 glass-card px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 border border-[#0057ff]/20">
+        <span className="text-xs text-muted-foreground">
+          {isDirty ? "You have unsaved changes." : "All changes saved."}
+        </span>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={navigateBack}
+            className="px-4 py-2 rounded-full border border-[var(--line)] bg-white/80 dark:bg-white/10 font-display text-xs font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="button-primary text-xs px-6 py-2.5"
+          >
+            {isSaving ? "Saving..." : "Save"}
+          </button>
+        </div>
+      </div>
+
+      {/* Delete Image Confirmation Dialog */}
+      <Dialog
+        open={deleteImageTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteImageTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete image?</DialogTitle>
+            <DialogDescription>
+              This removes the image from the product and deletes it from storage.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <button
+              type="button"
+              onClick={() => setDeleteImageTarget(null)}
+              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deleteImageMutation.isPending}
+              onClick={handleDeleteImageConfirm}
+              className="button-primary text-xs px-5 py-2"
+            >
+              {deleteImageMutation.isPending ? "Deleting..." : "Delete image"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Product Confirmation Dialog */}
+      <Dialog
+        open={showDeleteDialog}
+        onOpenChange={(open) => {
+          setShowDeleteDialog(open);
+          if (!open) setDeleteConfirmSlug("");
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete this product?</DialogTitle>
+            <DialogDescription>
+              Type{" "}
+              <code className="px-1.5 py-0.5 rounded bg-[var(--surface-2)] text-foreground">
+                {productQuery.data?.slug}
+              </code>{" "}
+              to permanently delete this product and its images.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-2">
+            <label
+              htmlFor="form-delete-confirm-slug"
+              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground"
+            >
+              Confirm slug
+            </label>
+            <input
+              id="form-delete-confirm-slug"
+              type="text"
+              value={deleteConfirmSlug}
+              onChange={(e) => setDeleteConfirmSlug(e.target.value)}
+              placeholder={productQuery.data?.slug ?? ""}
+              autoComplete="off"
+              className="field-input"
+            />
+          </div>
+          <DialogFooter>
+            <button
+              type="button"
+              onClick={() => setShowDeleteDialog(false)}
+              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={
+                deleteMutation.isPending ||
+                !productQuery.data ||
+                deleteConfirmSlug.trim() !== productQuery.data.slug
+              }
+              onClick={handleDeleteProduct}
+              className="button-primary text-xs px-5 py-2 disabled:opacity-40"
+            >
+              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Unsaved Changes Leave Confirmation Dialog */}
+      <Dialog open={showLeaveDialog} onOpenChange={setShowLeaveDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Discard unsaved changes?</DialogTitle>
+            <DialogDescription>
+              You have unsaved edits on this product. Leaving now will discard
+              them.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <button
+              type="button"
+              onClick={() => setShowLeaveDialog(false)}
+              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+            >
+              Stay on page
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowLeaveDialog(false);
+                setLocation("/admin/products");
+              }}
+              className="button-primary text-xs px-5 py-2"
+            >
+              Discard changes
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </form>
+  );
+}

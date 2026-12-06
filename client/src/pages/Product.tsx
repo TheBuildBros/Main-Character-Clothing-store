@@ -2,12 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Heart, Minus, Plus } from "lucide-react";
 import { Link, useLocation, useRoute, useSearch } from "wouter";
 import { motion } from "framer-motion";
+import { trpc } from "@/lib/trpc";
 import {
   formatPrice,
+  formatSizeLabel,
+  mapCatalogCategoryLabel,
+  mapCatalogListItemToProduct,
+  mapCatalogTagLabel,
   MAX_BAG_QUANTITY,
   MIN_BAG_QUANTITY,
   ProductCard,
-  products,
   useStore,
 } from "@/store/Storefront";
 import {
@@ -27,7 +31,19 @@ export default function Product() {
   const [, navigate] = useLocation();
   const [, params] = useRoute("/product/:id");
   const search = useSearch();
-  const product = products.find((item) => item.id === params?.id);
+  const slug = params?.id ?? "";
+
+  const productQuery = trpc.catalog.getProduct.useQuery(
+    { slug },
+    { enabled: Boolean(slug), retry: false, refetchOnWindowFocus: false }
+  );
+  const relatedQuery = trpc.catalog.listProducts.useQuery(
+    { limit: 4 },
+    { retry: false, refetchOnWindowFocus: false }
+  );
+
+  const product = productQuery.data;
+
   const {
     bag,
     addToBag,
@@ -37,44 +53,48 @@ export default function Product() {
     selectedSizes,
     setSelectedSize,
   } = useStore();
-  const [size, setSize] = useState(() => {
-    if (!product) return "";
-    const saved = selectedSizes[product.id];
-    if (saved && product.sizes.includes(saved)) return saved;
-    return product.sizes.length === 1 ? product.sizes[0] : "";
-  });
-  const [selectedColor, setSelectedColor] = useState(() => product?.color ?? "");
+
+  const [size, setSize] = useState("");
+  const [selectedColor, setSelectedColor] = useState("");
   const [added, setAdded] = useState(false);
   const [quantity, setQuantity] = useState(MIN_BAG_QUANTITY);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [sizeFocusRequested, setSizeFocusRequested] = useState(false);
-  const [buyNowNotice, setBuyNowNotice] = useState("");
+  const [actionNotice, setActionNotice] = useState("");
   const addedTimerRef = useRef<number | null>(null);
   const sizeGroupRef = useRef<HTMLDivElement | null>(null);
-  const firstSizeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const firstSelectableSizeRef = useRef<HTMLButtonElement | null>(null);
 
-  // Reset product selection state cleanly when navigating to a different product
   useEffect(() => {
-    const saved = product ? selectedSizes[product.id] : undefined;
+    if (!product) {
+      setSize("");
+      setSelectedColor("");
+      return;
+    }
+
+    const selectable = product.sizes.filter((row) => row.status !== "sold_out");
+    const saved = selectedSizes[product.slug];
     const nextSize =
-      saved && product?.sizes.includes(saved)
+      saved && selectable.some((row) => row.size === saved)
         ? saved
-        : product?.sizes.length === 1
-        ? product.sizes[0]
+        : product.sizes.length === 1 && selectable.length === 1
+        ? selectable[0].size
         : "";
+
     setSize(nextSize);
-    setSelectedColor(product?.color ?? "");
+    setSelectedColor(product.color);
     setAdded(false);
     setQuantity(MIN_BAG_QUANTITY);
     setShowSizeGuide(false);
     setSizeFocusRequested(false);
-    setBuyNowNotice("");
+    setActionNotice("");
     if (addedTimerRef.current !== null) {
       window.clearTimeout(addedTimerRef.current);
       addedTimerRef.current = null;
     }
+    // Intentionally sync selection when product data/slug changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params?.id, product?.color, product?.sizes]);
+  }, [slug, product?.slug, product?.color, product?.sizes]);
 
   useEffect(() => {
     if (!product) return;
@@ -85,14 +105,14 @@ export default function Product() {
     }
     setSizeFocusRequested(true);
     const timer = window.setTimeout(() => {
-      const target = firstSizeButtonRef.current ?? sizeGroupRef.current;
+      const target = firstSelectableSizeRef.current ?? sizeGroupRef.current;
       if (target) {
         target.scrollIntoView({ behavior: "smooth", block: "center" });
         target.focus();
       }
     }, 60);
     return () => window.clearTimeout(timer);
-  }, [search, params?.id, product]);
+  }, [search, slug, product]);
 
   useEffect(() => {
     return () => {
@@ -102,13 +122,46 @@ export default function Product() {
     };
   }, []);
 
-  if (!product) {
+  if (productQuery.isPending) {
+    return (
+      <div className="product-detail-page max-w-7xl mx-auto" aria-busy="true">
+        <div className="breadcrumbs">
+          <Link href="/" className="hover:text-[var(--blue)] transition-colors">
+            HOME
+          </Link>{" "}
+          <span>/</span>{" "}
+          <Link href="/collections" className="hover:text-[var(--blue)] transition-colors">
+            SHOP ALL
+          </Link>
+        </div>
+        <div className="product-detail">
+          <div className="skeleton-image" />
+          <div className="detail-copy space-y-4">
+            <div className="skeleton-line short" />
+            <div className="skeleton-line" />
+            <div className="skeleton-line short" />
+            <p role="status" className="text-xs text-[var(--muted)]">
+              Loading product details...
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (productQuery.isError || !product) {
     return (
       <div className="product-detail-page max-w-4xl mx-auto">
         <div className="empty-results product-missing">
           <h1>This piece is out of frame.</h1>
-          <p>It may have moved on. There are more things to find.</p>
-          <Link className="button-primary" href="/collections">
+          <p>
+            We could not find this product, or it is not currently published. There are
+            more pieces to explore.
+          </p>
+          <Link
+            className="button-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+            href="/collections"
+          >
             Back to the collection
           </Link>
         </div>
@@ -116,37 +169,63 @@ export default function Product() {
     );
   }
 
-  const isSaved = favorites.includes(product.id);
-  const missingSize = !size;
-  const missingColor = !selectedColor;
-  const isAddDisabled = missingSize || missingColor;
+  const sizeRows = product.sizes;
+  const hasNoSizes = sizeRows.length === 0;
+  const selectableSizes = sizeRows.filter((row) => row.status !== "sold_out");
+  const isAllSoldOut = sizeRows.length > 0 && selectableSizes.length === 0;
+  const isUnavailable = hasNoSizes || isAllSoldOut;
+  const unavailableReason = hasNoSizes
+    ? "Size not available yet"
+    : isAllSoldOut
+    ? "This product is sold out"
+    : "";
 
-  const disabledReason =
-    missingSize && missingColor
-      ? "Select a size and color to add this piece to your bag."
-      : missingSize
-      ? "Select a size above to add this piece to your bag."
-      : missingColor
-      ? "Select a color above to add this piece to your bag."
-      : "";
+  const isSaved = favorites.includes(product.slug);
+  const priceRupees = Math.round(product.pricePaise / 100);
+  const compareAtRupees =
+    product.compareAtPricePaise != null
+      ? Math.round(product.compareAtPricePaise / 100)
+      : undefined;
+  const primaryImageUrl = product.images[0]?.url ?? product.imageUrl ?? "";
+  const primaryImageAlt = product.images[0]?.alt ?? product.name;
+  const categoryLabel = mapCatalogCategoryLabel(product.category);
+  const tagLabel = mapCatalogTagLabel(product.tags[0]);
 
   const matchingBagLine = size
     ? bag.find(
         (line) =>
-          line.productId === product.id &&
+          line.productId === product.slug &&
           line.size === size &&
           line.color === selectedColor
       )
     : undefined;
 
   const totalProductInBag = bag
-    .filter((line) => line.productId === product.id)
+    .filter((line) => line.productId === product.slug)
     .reduce((sum, line) => sum + line.quantity, 0);
 
+  const focusSizePicker = () => {
+    setSizeFocusRequested(true);
+    const target = sizeGroupRef.current ?? firstSelectableSizeRef.current;
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      target.focus();
+    }
+  };
+
   const onAdd = () => {
-    if (isAddDisabled) return;
-    setBuyNowNotice("");
-    addToBag(product.id, size, quantity, selectedColor);
+    if (isUnavailable) return;
+    if (!size) {
+      setActionNotice("Please select a size first");
+      focusSizePicker();
+      return;
+    }
+    if (!selectedColor.trim()) {
+      setActionNotice("Please select a color first");
+      return;
+    }
+    setActionNotice("");
+    addToBag(product.slug, size, quantity, selectedColor);
     setAdded(true);
     if (addedTimerRef.current !== null) {
       window.clearTimeout(addedTimerRef.current);
@@ -158,24 +237,26 @@ export default function Product() {
   };
 
   const onBuyNow = () => {
-    if (product.sizes.length > 0 && !size) {
-      setBuyNowNotice("Please select a size first");
-      setSizeFocusRequested(true);
-      const target = sizeGroupRef.current ?? firstSizeButtonRef.current;
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "center" });
-        target.focus();
-      }
+    if (isUnavailable) return;
+    if (!size) {
+      setActionNotice("Please select a size first");
+      focusSizePicker();
       return;
     }
-    if (missingColor) {
-      setBuyNowNotice("Please select a color first");
+    if (!selectedColor.trim()) {
+      setActionNotice("Please select a color first");
       return;
     }
-    setBuyNowNotice("");
-    addToBag(product.id, size || "One size", quantity, selectedColor);
+    setActionNotice("");
+    addToBag(product.slug, size, quantity, selectedColor);
     navigate("/address");
   };
+
+  const firstSelectableIndex = sizeRows.findIndex((row) => row.status !== "sold_out");
+  const relatedProducts = (relatedQuery.data ?? [])
+    .filter((item) => item.slug !== product.slug)
+    .slice(0, 3)
+    .map(mapCatalogListItemToProduct);
 
   return (
     <div className="product-detail-page max-w-7xl mx-auto">
@@ -187,7 +268,7 @@ export default function Product() {
         <Link href="/collections" className="hover:text-[var(--blue)] transition-colors">
           SHOP ALL
         </Link>{" "}
-        <span>/</span> {product.category.toUpperCase()}
+        <span>/</span> {categoryLabel.toUpperCase()}
       </div>
 
       <div className="product-detail">
@@ -198,12 +279,12 @@ export default function Product() {
           className="detail-image"
         >
           <img
-            src={product.image}
-            alt={product.name}
-            style={{ backgroundColor: product.tone }}
+            src={primaryImageUrl}
+            alt={primaryImageAlt}
+            style={{ backgroundColor: "#edf4ff" }}
           />
           <span className="detail-image-caption">
-            MC / OBJECT STUDY {product.id.slice(0, 2).toUpperCase()}
+            MC / OBJECT STUDY {product.slug.slice(0, 2).toUpperCase()}
           </span>
         </motion.div>
 
@@ -213,23 +294,25 @@ export default function Product() {
           transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
           className="detail-copy"
         >
-          <span className="eyebrow">{product.tag || "主人公 オリジナル"}</span>
+          <span className="eyebrow">{tagLabel || "主人公 オリジナル"}</span>
           <h1>
             {product.name}
             <span className="blue-period">.</span>
           </h1>
           <div className="detail-price flex items-baseline gap-2.5">
-            <span>{formatPrice(product.price)}</span>
-            {product.compareAtPrice && product.compareAtPrice > product.price && (
+            <span>{formatPrice(priceRupees)}</span>
+            {compareAtRupees && compareAtRupees > priceRupees && (
               <span className="line-through text-[var(--muted)] text-xs font-medium">
-                {formatPrice(product.compareAtPrice)}
+                {formatPrice(compareAtRupees)}
               </span>
             )}
             <span className="text-[10px] tracking-[0.12em] text-[var(--muted)] font-semibold">
               INCL. TAX
             </span>
           </div>
-          <p className="detail-description">{product.description}</p>
+          {product.description && (
+            <p className="detail-description">{product.description}</p>
+          )}
 
           <div className="detail-color">
             <span>COLOR</span>
@@ -244,7 +327,10 @@ export default function Product() {
                   : "border-[var(--line)] bg-transparent text-[var(--muted)]"
               }`}
             >
-              <i style={{ background: product.colorHex }} aria-hidden="true" />
+              <i
+                style={{ background: product.colorHex ?? "#0057ff" }}
+                aria-hidden="true"
+              />
               <span>{product.color}</span>
             </button>
           </div>
@@ -262,51 +348,90 @@ export default function Product() {
             </button>
           </div>
 
-          <div
-            ref={sizeGroupRef}
-            tabIndex={-1}
-            className={`size-selectors ${
-              sizeFocusRequested && !size
-                ? "ring-2 ring-[var(--blue)] ring-offset-2 rounded-xl p-1.5 -m-1.5"
-                : ""
-            }`}
-            role="group"
-            aria-label="Available sizes"
-          >
-            {product.sizes.map((item, index) => (
-              <motion.button
-                key={item}
-                ref={index === 0 ? firstSizeButtonRef : undefined}
-                type="button"
-                whileTap={{ scale: 0.94 }}
-                aria-pressed={size === item}
-                aria-label={`Size ${item}`}
-                className={`${size === item ? "selected" : ""} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]`}
-                onClick={() => {
-                  setSize(item);
-                  setSelectedSize(product.id, item);
-                  setSizeFocusRequested(false);
-                  setBuyNowNotice("");
-                }}
-              >
-                {item}
-              </motion.button>
-            ))}
-          </div>
+          {hasNoSizes ? (
+            <p
+              role="status"
+              className="select-size-note !text-[var(--blue)] font-medium"
+            >
+              Size not available yet
+            </p>
+          ) : (
+            <div
+              ref={sizeGroupRef}
+              tabIndex={-1}
+              className={`size-selectors ${
+                sizeFocusRequested && !size
+                  ? "ring-2 ring-[var(--blue)] ring-offset-2 rounded-xl p-1.5 -m-1.5"
+                  : ""
+              }`}
+              role="group"
+              aria-label="Available sizes"
+            >
+              {sizeRows.map((row, index) => {
+                const isSoldOut = row.status === "sold_out";
+                const isLowStock = row.status === "low_stock";
+                const displaySize = formatSizeLabel(row.size);
+                const isSelected = !isSoldOut && size === row.size;
+
+                return (
+                  <motion.button
+                    key={row.size}
+                    ref={
+                      index === firstSelectableIndex
+                        ? firstSelectableSizeRef
+                        : undefined
+                    }
+                    type="button"
+                    disabled={isSoldOut}
+                    aria-disabled={isSoldOut}
+                    whileTap={isSoldOut ? undefined : { scale: 0.94 }}
+                    aria-pressed={isSelected}
+                    aria-label={
+                      isSoldOut
+                        ? `Size ${displaySize}, Sold out`
+                        : isLowStock
+                        ? `Size ${displaySize}, Only ${row.stock} left`
+                        : `Size ${displaySize}`
+                    }
+                    className={`size-option-btn ${isSelected ? "selected" : ""} ${
+                      isSoldOut ? "is-sold-out" : ""
+                    } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]`}
+                    onClick={() => {
+                      if (isSoldOut) return;
+                      setSize(row.size);
+                      setSelectedSize(product.slug, row.size);
+                      setSizeFocusRequested(false);
+                      setActionNotice("");
+                    }}
+                  >
+                    <span className="size-option-label">{displaySize}</span>
+                    {isSoldOut && (
+                      <span className="size-option-status">Sold out</span>
+                    )}
+                    {isLowStock && (
+                      <span className="size-option-status size-option-low">
+                        Only {row.stock} left
+                      </span>
+                    )}
+                  </motion.button>
+                );
+              })}
+            </div>
+          )}
 
           <div id="size-guide" className={`size-guide ${showSizeGuide ? "visible" : ""}`}>
-            Designed for a relaxed fit. Between sizes? Choose your usual size for ease,
-            or size down for a closer fit.
+            {product.sizeGuide ||
+              "Designed for a relaxed fit. Between sizes? Choose your usual size for ease, or size down for a closer fit."}
           </div>
 
-          {(buyNowNotice || isAddDisabled) && (
+          {(isUnavailable || actionNotice) && (
             <p
-              id="add-to-bag-reason"
+              id="product-action-reason"
               role="status"
               aria-live="polite"
               className="select-size-note !text-[var(--blue)] font-medium"
             >
-              {buyNowNotice || disabledReason}
+              {isUnavailable ? unavailableReason : actionNotice}
             </p>
           )}
 
@@ -315,7 +440,7 @@ export default function Product() {
               <button
                 type="button"
                 aria-label="Decrease quantity"
-                disabled={quantity <= MIN_BAG_QUANTITY}
+                disabled={isUnavailable || quantity <= MIN_BAG_QUANTITY}
                 onClick={() => setQuantity((v) => Math.max(MIN_BAG_QUANTITY, v - 1))}
                 className="disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
               >
@@ -325,7 +450,7 @@ export default function Product() {
               <button
                 type="button"
                 aria-label="Increase quantity"
-                disabled={quantity >= MAX_BAG_QUANTITY}
+                disabled={isUnavailable || quantity >= MAX_BAG_QUANTITY}
                 onClick={() => setQuantity((v) => Math.min(MAX_BAG_QUANTITY, v + 1))}
                 className="disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
               >
@@ -334,11 +459,14 @@ export default function Product() {
             </div>
             <motion.button
               type="button"
-              whileTap={isAddDisabled ? undefined : { scale: 0.98 }}
+              whileTap={isUnavailable ? undefined : { scale: 0.98 }}
               className="button-primary add-button focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-              disabled={isAddDisabled}
-              aria-describedby={isAddDisabled ? "add-to-bag-reason" : undefined}
-              aria-label={isAddDisabled ? `Add to bag — ${disabledReason}` : "Add to bag"}
+              disabled={isUnavailable}
+              aria-disabled={isUnavailable}
+              aria-describedby={isUnavailable ? "product-action-reason" : undefined}
+              aria-label={
+                isUnavailable ? `Add to bag — ${unavailableReason}` : "Add to bag"
+              }
               onClick={onAdd}
             >
               {added ? (
@@ -353,7 +481,10 @@ export default function Product() {
             </motion.button>
             <motion.button
               type="button"
-              whileTap={{ scale: 0.98 }}
+              whileTap={isUnavailable ? undefined : { scale: 0.98 }}
+              disabled={isUnavailable}
+              aria-disabled={isUnavailable}
+              aria-describedby={isUnavailable ? "product-action-reason" : undefined}
               className="buy-now detail-buy-now focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
               aria-label={`Buy ${product.name} now`}
               onClick={onBuyNow}
@@ -367,7 +498,7 @@ export default function Product() {
               aria-pressed={isSaved}
               aria-label={isSaved ? "Remove from wishlist" : "Add to wishlist"}
               onClick={() => {
-                toggleFavorite(product.id);
+                toggleFavorite(product.slug);
                 toast(isSaved ? "Removed from wishlist" : "Saved to wishlist", "info");
               }}
             >
@@ -379,7 +510,7 @@ export default function Product() {
             <div className="mt-3 flex items-center justify-between gap-2 text-xs text-[var(--muted)]">
               <span>
                 {matchingBagLine
-                  ? `${matchingBagLine.quantity} in your bag (Size ${matchingBagLine.size})`
+                  ? `${matchingBagLine.quantity} in your bag (Size ${formatSizeLabel(matchingBagLine.size)})`
                   : `${totalProductInBag} ${totalProductInBag === 1 ? "piece" : "pieces"} of this item in your bag`}
               </span>
               <Link
@@ -396,7 +527,9 @@ export default function Product() {
               <AccordionItem value="description">
                 <AccordionTrigger>Product description</AccordionTrigger>
                 <AccordionContent>
-                  <p className="m-0 break-words">{product.description}</p>
+                  <p className="m-0 break-words">
+                    {product.description || "Details coming soon."}
+                  </p>
                 </AccordionContent>
               </AccordionItem>
 
@@ -447,29 +580,28 @@ export default function Product() {
         </motion.div>
       </div>
 
-      <div className="you-may-like">
-        <ScrollReveal>
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">KEEP THE STORY GOING</span>
-              <h2>Make it a look.</h2>
+      {relatedProducts.length > 0 && (
+        <div className="you-may-like">
+          <ScrollReveal>
+            <div className="section-heading">
+              <div>
+                <span className="eyebrow">KEEP THE STORY GOING</span>
+                <h2>Make it a look.</h2>
+              </div>
+              <Link href="/collections" className="text-link">
+                Shop all <ArrowRight size={16} aria-hidden="true" />
+              </Link>
             </div>
-            <Link href="/collections" className="text-link">
-              Shop all <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-        </ScrollReveal>
-        <StaggerGrid className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
-          {products
-            .filter((item) => item.id !== product.id)
-            .slice(0, 3)
-            .map((item) => (
+          </ScrollReveal>
+          <StaggerGrid className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
+            {relatedProducts.map((item) => (
               <StaggerItem key={item.id}>
                 <ProductCard product={item} />
               </StaggerItem>
             ))}
-        </StaggerGrid>
-      </div>
+          </StaggerGrid>
+        </div>
+      )}
 
       <Link href="/collections" className="back-to-shop">
         <ArrowLeft size={15} aria-hidden="true" /> Back to the collection

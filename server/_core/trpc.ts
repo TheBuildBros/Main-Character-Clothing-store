@@ -27,16 +27,17 @@ const requireUser = t.middleware(async opts => {
 
 export const protectedProcedure = t.procedure.use(requireUser);
 
-export const adminProcedure = protectedProcedure.use(async opts => {
+export const adminProcedure = t.procedure.use(async opts => {
   const { ctx, next } = opts;
 
-  if (ctx.user.role !== "admin") {
-    throw new TRPCError({ code: "FORBIDDEN", message: "Admin access required" });
+  if (!ctx.admin) {
+    throw new TRPCError({ code: "UNAUTHORIZED", message: "Admin access required" });
   }
 
   return next({
     ctx: {
-      user: ctx.user,
+      ...ctx,
+      admin: ctx.admin,
     },
   });
 });

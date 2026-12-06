@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   ArrowLeft,
+  BarChart3,
   Boxes,
   Layers,
-  LayoutDashboard,
+  LogOut,
   Menu,
   Package,
   Settings,
@@ -28,7 +29,7 @@ export interface AdminNavItem {
 }
 
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
-  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { label: "Sales", href: "/admin", icon: BarChart3 },
   { label: "Products", href: "/admin/products", icon: Package },
   { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
   { label: "Customers", href: "/admin/customers", icon: Users },
@@ -39,6 +40,18 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 
 function getPageTitle(pathname: string): string {
   const clean = pathname.replace(/\/$/, "") || "/admin";
+  if (clean.startsWith("/admin/orders/")) {
+    return "Order details";
+  }
+  if (clean === "/admin/products/new") {
+    return "New product";
+  }
+  if (clean.startsWith("/admin/products/")) {
+    return "Edit product";
+  }
+  if (clean.startsWith("/admin/customers/")) {
+    return "Customer details";
+  }
   const match = ADMIN_NAV_ITEMS.find((item) => item.href === clean);
   return match ? match.label : "Admin";
 }
@@ -56,7 +69,10 @@ function SidebarNav({
     <nav aria-label="Admin navigation" className="flex flex-col gap-1 px-3 py-4">
       {ADMIN_NAV_ITEMS.map((item) => {
         const Icon = item.icon;
-        const isActive = clean === item.href;
+        const isActive =
+          item.href === "/admin"
+            ? clean === "/admin"
+            : clean === item.href || clean.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}
@@ -79,11 +95,37 @@ function SidebarNav({
 }
 
 export function AdminLayout({ children }: { children: ReactNode }) {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const meQuery = trpc.auth.me.useQuery();
-  const adminName = meQuery.data?.name || "Admin";
+  const [signOutError, setSignOutError] = useState("");
+  const utils = trpc.useUtils();
+  const adminMeQuery = trpc.adminAuth.me.useQuery(undefined, { retry: false });
+  const logoutMutation = trpc.adminAuth.logout.useMutation();
+
+  const adminUsername = adminMeQuery.data?.username ?? "admin";
   const pageTitle = getPageTitle(location);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileNavOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileNavOpen]);
+
+  const handleSignOut = async () => {
+    setSignOutError("");
+    try {
+      await logoutMutation.mutateAsync();
+      await utils.adminAuth.me.invalidate();
+      setLocation("/admin/login");
+    } catch {
+      setSignOutError("Unable to sign out. Please try again.");
+    }
+  };
 
   return (
     <div className="min-h-screen flex bg-background text-foreground">
@@ -162,6 +204,16 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                       onNavigate={() => setMobileNavOpen(false)}
                     />
                   </div>
+                  <div className="p-4 border-t border-[#0057ff]/15">
+                    <Link
+                      href="/"
+                      onClick={() => setMobileNavOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-wider text-muted-foreground hover:text-[#0057ff] dark:hover:text-[#6cb8ff] hover:bg-[#0057ff]/8 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                    >
+                      <ArrowLeft size={15} aria-hidden="true" />
+                      <span>Back to store</span>
+                    </Link>
+                  </div>
                 </SheetContent>
               </Sheet>
             </div>
@@ -172,18 +224,31 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-            <span className="hidden sm:inline-block text-xs font-semibold text-muted-foreground">
-              {adminName}
-            </span>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/20 bg-white/80 dark:bg-white/10 font-display text-[11px] font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] dark:hover:text-[#6cb8ff] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
+            <span
+              className="hidden sm:inline-block text-xs font-semibold text-muted-foreground"
+              aria-label="Signed in admin username"
             >
-              <ArrowLeft size={14} aria-hidden="true" />
-              <span>Back to store</span>
-            </Link>
+              {adminUsername}
+            </span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={logoutMutation.isPending}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/20 bg-white/80 dark:bg-white/10 font-display text-[11px] font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] dark:hover:text-[#6cb8ff] transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
+            >
+              <LogOut size={14} aria-hidden="true" />
+              <span>{logoutMutation.isPending ? "Signing out..." : "Sign out"}</span>
+            </button>
           </div>
         </header>
+
+        {signOutError && (
+          <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-10 pt-4">
+            <p className="form-alert error m-0" role="alert">
+              {signOutError}
+            </p>
+          </div>
+        )}
 
         {/* Content Area */}
         <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-10 py-6 sm:py-8">

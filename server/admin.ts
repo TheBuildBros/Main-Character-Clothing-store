@@ -7,10 +7,8 @@ import { users } from "../drizzle/schema";
 
 export const adminRouter = router({
   me: adminProcedure.query(({ ctx }) => ({
-    id: ctx.user.id,
-    name: ctx.user.name,
-    email: ctx.user.email,
-    role: ctx.user.role,
+    username: ctx.admin.username,
+    name: ctx.admin.name,
   })),
 
   overview: adminProcedure.query(async () => {
@@ -70,7 +68,7 @@ export const adminRouter = router({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      if (input.userId === ctx.user.id) {
+      if (input.userId === ctx.admin.userId) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "You cannot change your own role",
