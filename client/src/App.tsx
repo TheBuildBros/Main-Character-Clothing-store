@@ -14,6 +14,11 @@ const Bag = lazy(() => import("./pages/Bag"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Account = lazy(() => import("./pages/Account"));
 const Contact = lazy(() => import("./pages/Contact"));
+const Contacts = lazy(() => import("./pages/Contacts"));
+const RefundPolicy = lazy(() => import("./pages/RefundPolicy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const ShippingPolicy = lazy(() => import("./pages/ShippingPolicy"));
 const AddressPage = lazy(() => import("./pages/buy/AddressPage"));
 const ConfirmPage = lazy(() => import("./pages/buy/ConfirmPage"));
 const PaymentsPage = lazy(() => import("./pages/buy/PaymentsPage"));
@@ -124,6 +129,11 @@ function Router() {
           <Route path="/shop/:category" component={Collections} />
           <Route path="/limited/:tag" component={Collections} />
           <Route path="/contact" component={Contact} />
+          <Route path="/contacts" component={Contacts} />
+          <Route path="/refund-policy" component={RefundPolicy} />
+          <Route path="/terms" component={Terms} />
+          <Route path="/privacy" component={Privacy} />
+          <Route path="/shipping-policy" component={ShippingPolicy} />
           <Route path="/bag" component={Bag} />
           <Route path="/address" component={AddressPage} />
           <Route path="/confirm" component={ConfirmPage} />

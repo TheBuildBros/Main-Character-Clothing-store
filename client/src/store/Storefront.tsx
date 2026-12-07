@@ -1488,8 +1488,32 @@ export function Footer() {
             <Link href="/wishlist" className="hover:text-white transition-colors">
               Wishlist
             </Link>
-            <Link href="/contact" className="hover:text-white transition-colors">
-              Find us
+            <Link href="/contacts" className="hover:text-white transition-colors">
+              Contact
+            </Link>
+            <Link
+              href="/refund-policy"
+              className="hover:text-white transition-colors"
+            >
+              Refund and replacement policy
+            </Link>
+            <Link
+              href="/terms"
+              className="hover:text-white transition-colors"
+            >
+              Terms and conditions
+            </Link>
+            <Link
+              href="/privacy"
+              className="hover:text-white transition-colors"
+            >
+              Privacy policy
+            </Link>
+            <Link
+              href="/shipping-policy"
+              className="hover:text-white transition-colors"
+            >
+              Shipping policy
             </Link>
           </div>
         </div>
