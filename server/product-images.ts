@@ -129,6 +129,7 @@ export async function uploadProductImage(params: {
     .from(PRODUCT_IMAGES_BUCKET)
     .upload(path, params.buffer, {
       contentType: params.mimeType,
+      cacheControl: "31536000",
       upsert: false,
     });
 
@@ -137,6 +138,44 @@ export async function uploadProductImage(params: {
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message: "Failed to upload product image.",
+    });
+  }
+
+  const { data } = client.storage.from(PRODUCT_IMAGES_BUCKET).getPublicUrl(path);
+  if (!data?.publicUrl) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Failed to resolve uploaded image URL.",
+    });
+  }
+
+  return { path, url: data.publicUrl };
+}
+
+export async function uploadHeroCarouselImage(params: {
+  buffer: Buffer;
+  mimeType: AllowedImageMime;
+}): Promise<{ path: string; url: string }> {
+  const client = getSupabaseAdminClient();
+  await ensureProductImagesBucket(client);
+
+  const ext = MIME_TO_EXT[params.mimeType];
+  const random = crypto.randomBytes(6).toString("hex");
+  const path = `hero-carousel/${getIstYyyymmdd()}-${random}.${ext}`;
+
+  const { error: uploadError } = await client.storage
+    .from(PRODUCT_IMAGES_BUCKET)
+    .upload(path, params.buffer, {
+      contentType: params.mimeType,
+      cacheControl: "31536000",
+      upsert: false,
+    });
+
+  if (uploadError) {
+    console.error("Supabase hero carousel image upload failed:", uploadError);
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Failed to upload carousel image.",
     });
   }
 

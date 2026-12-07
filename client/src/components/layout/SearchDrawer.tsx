@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useMemo, type RefObject } from "react";
 import { Link, useLocation } from "wouter";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { X, Search } from "lucide-react";
-import { products, formatPrice, type Product } from "@/store/Storefront";
+import { formatPrice, products, useStore, type Product } from "@/store/Storefront";
 
 interface SearchDrawerProps {
   isOpen: boolean;
@@ -18,11 +18,15 @@ function getScopedProducts(pathname: string, allProducts: Product[]): Product[] 
     switch (slug) {
       case "jeans":
         return allProducts.filter(
-          (p) => p.category.toLowerCase() === "bottoms" && /denim|jean/i.test(p.name)
+          (p) =>
+            p.categorySlug === "jeans" ||
+            (p.category.toLowerCase() === "bottoms" && /denim|jean/i.test(p.name))
         );
       case "other-bottoms":
         return allProducts.filter(
-          (p) => p.category.toLowerCase() === "bottoms" && !/denim|jean/i.test(p.name)
+          (p) =>
+            p.categorySlug === "other-bottoms" ||
+            (p.category.toLowerCase() === "bottoms" && !/denim|jean/i.test(p.name))
         );
       case "bottoms":
         return allProducts.filter((p) => p.category.toLowerCase() === "bottoms");
@@ -56,12 +60,22 @@ function getScopedProducts(pathname: string, allProducts: Product[]): Product[] 
       case "all":
         return allProducts;
       case "new-drops":
-        return allProducts.filter((p) => p.tag?.toLowerCase() === "new arrival");
+        return allProducts.filter(
+          (p) =>
+            Boolean(p.tags?.includes("new-drop")) ||
+            p.tag?.toLowerCase() === "new arrival"
+        );
       case "editions":
-        return allProducts.filter((p) => p.tag?.toLowerCase() === "limited");
+        return allProducts.filter(
+          (p) =>
+            Boolean(p.tags?.includes("limited-edition")) ||
+            p.tag?.toLowerCase().includes("limited")
+        );
       case "flash-sale":
         return allProducts.filter(
           (p) =>
+            Boolean(p.tags?.includes("flash-sale")) ||
+            p.tag?.toLowerCase() === "sale" ||
             p.tag?.toLowerCase() === "flash sale" ||
             Boolean(p.compareAtPrice && p.compareAtPrice > p.price)
         );
@@ -77,6 +91,7 @@ function getScopedProducts(pathname: string, allProducts: Product[]): Product[] 
 export function SearchDrawer({ isOpen, onClose, triggerRef }: SearchDrawerProps) {
   const [location, navigate] = useLocation();
   const shouldReduceMotion = useReducedMotion();
+  const { catalogProducts } = useStore();
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -149,19 +164,25 @@ export function SearchDrawer({ isOpen, onClose, triggerRef }: SearchDrawerProps)
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Determine scoped products based on current URL
-  const scopedProducts = useMemo(() => {
-    return getScopedProducts(location, products);
-  }, [location]);
+  // Determine scoped products based on live catalog (fallback to static defaults)
+  const sourceProducts = useMemo(
+    () => (catalogProducts.length > 0 ? catalogProducts : products),
+    [catalogProducts]
+  );
 
-  // Filter matching products live as user types (matching name and category, case-insensitive)
+  const scopedProducts = useMemo(() => {
+    return getScopedProducts(location, sourceProducts);
+  }, [location, sourceProducts]);
+
+  // Filter matching products live as user types (matching name, category, color)
   const matchingProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return scopedProducts;
     return scopedProducts.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q)
+        p.category.toLowerCase().includes(q) ||
+        p.color.toLowerCase().includes(q)
     );
   }, [scopedProducts, query]);
 
@@ -272,21 +293,24 @@ export function SearchDrawer({ isOpen, onClose, triggerRef }: SearchDrawerProps)
 
                     {/* Details */}
                     <div className="flex-1 min-w-0 space-y-1">
-                      <h3 className="font-bold uppercase text-xs sm:text-sm tracking-wider truncate text-foreground group-hover:text-[#1e6bff] transition-colors">
+                      <h3 className="font-medium text-sm sm:text-[15px] truncate text-foreground group-hover:text-[var(--blue)] transition-colors">
                         {product.name}
                       </h3>
-                      <div className="text-xs sm:text-sm">
+                      <p className="text-[13px] text-muted-foreground m-0">
+                        {product.category}
+                      </p>
+                      <div className="text-sm">
                         {product.compareAtPrice && product.compareAtPrice > product.price ? (
                           <div className="flex items-center gap-2">
-                            <span className="text-red-600 dark:text-red-400 font-semibold">
+                            <span className="text-foreground font-semibold">
                               {formatPrice(product.price)}
                             </span>
-                            <span className="line-through text-muted-foreground text-xs">
+                            <span className="line-through text-muted-foreground text-[13px]">
                               {formatPrice(product.compareAtPrice)}
                             </span>
                           </div>
                         ) : (
-                          <span className="text-muted-foreground font-medium">
+                          <span className="text-foreground font-semibold">
                             {formatPrice(product.price)}
                           </span>
                         )}
@@ -296,8 +320,8 @@ export function SearchDrawer({ isOpen, onClose, triggerRef }: SearchDrawerProps)
                 ))
               ) : (
                 <div className="py-12 text-center text-muted-foreground space-y-2">
-                  <p className="text-sm font-medium">No pieces found.</p>
-                  <p className="text-xs text-muted-foreground/80">
+                  <p className="text-sm font-medium">No products found.</p>
+                  <p className="text-[13px] text-muted-foreground/80">
                     Try another search term or browse the full collection.
                   </p>
                 </div>
@@ -305,13 +329,13 @@ export function SearchDrawer({ isOpen, onClose, triggerRef }: SearchDrawerProps)
             </div>
 
             {/* Footer */}
-            <div className="p-6 border-t border-[#0057ff]/15 bg-white/70 dark:bg-[#051029]/70 backdrop-blur-md">
+            <div className="p-6 border-t border-[var(--line)] bg-[var(--page)]">
               <button
                 type="button"
                 onClick={handleViewAll}
-                className="w-full py-3.5 px-4 rounded-full bg-gradient-to-r from-[#0047ff] via-[#0077ff] to-[#00aeff] text-white font-bold text-xs sm:text-sm uppercase tracking-wider shadow-[0_10px_24px_rgba(0,87,255,0.35)] transition-all hover:brightness-110 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                className="button-primary w-full"
               >
-                View all Products ({matchingProducts.length})
+                View all products ({matchingProducts.length})
               </button>
             </div>
           </motion.div>

@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import {
+  heroCarouselImages,
   productImages,
   products,
   productSizes,
@@ -12,6 +13,16 @@ import {
 } from "../drizzle/schema";
 import { publicProcedure, router } from "./_core/trpc";
 import { db } from "./db";
+import {
+  getCachedCatalogList,
+  getCachedCatalogProduct,
+  setCachedCatalogList,
+  setCachedCatalogProduct,
+} from "./catalog-cache";
+import {
+  getCachedHeroCarousel,
+  setCachedHeroCarousel,
+} from "./hero-carousel-cache";
 
 const CATEGORY_VALUES = [
   "jeans",
@@ -84,6 +95,28 @@ export const catalogRouter = router({
       })
     )
     .query(async ({ input }) => {
+      const cachedProduct = getCachedCatalogProduct<{
+        slug: string;
+        name: string;
+        description: string | null;
+        careInstructions: string[] | null;
+        replacementPolicy: string | null;
+        returnPolicy: string | null;
+        sizeGuide: string | null;
+        pricePaise: number;
+        compareAtPricePaise: number | null;
+        color: string;
+        colorHex: string | null;
+        category: Product["category"];
+        imageUrl: string | null;
+        tags: ProductTag["tag"][];
+        images: PublicProductImage[];
+        sizes: PublicSizeAvailability[];
+      }>(input.slug);
+      if (cachedProduct) {
+        return cachedProduct;
+      }
+
       const [product] = await db
         .select({
           id: products.id,
@@ -148,7 +181,7 @@ export const catalogRouter = router({
         status: computeStockStatus(row.stock, row.lowStockThreshold),
       }));
 
-      return {
+      const result = {
         slug: product.slug,
         name: product.name,
         description: product.description,
@@ -166,6 +199,8 @@ export const catalogRouter = router({
         images,
         sizes,
       };
+      setCachedCatalogProduct(input.slug, result);
+      return result;
     }),
 
   listProducts: publicProcedure
@@ -182,6 +217,24 @@ export const catalogRouter = router({
       const category = input?.category;
       const tag = input?.tag;
       const limit = input?.limit ?? 48;
+      const cacheKey = `${category ?? ""}|${tag ?? ""}|${limit}`;
+      type ListProductRow = {
+        slug: string;
+        name: string;
+        category: Product["category"];
+        color: string;
+        colorHex: string | null;
+        pricePaise: number;
+        compareAtPricePaise: number | null;
+        imageUrl: string | null;
+        tags: ProductTag["tag"][];
+        images: PublicProductImage[];
+        sizes: PublicSizeAvailability[];
+      };
+      const cachedList = getCachedCatalogList<ListProductRow>(cacheKey);
+      if (cachedList) {
+        return cachedList;
+      }
 
       const conditions = [eq(products.isPublished, true)];
       if (category) {
@@ -290,7 +343,7 @@ export const catalogRouter = router({
         imagesByProduct.set(row.productId, list);
       }
 
-      return productRows.map((product) => ({
+      const result = productRows.map((product) => ({
         slug: product.slug,
         name: product.name,
         category: product.category,
@@ -307,5 +360,28 @@ export const catalogRouter = router({
         })),
         sizes: sizesByProduct.get(product.id) ?? [],
       }));
+      setCachedCatalogList(cacheKey, result);
+      return result;
     }),
+
+  listHeroCarousel: publicProcedure.query(async () => {
+    const cached = getCachedHeroCarousel();
+    if (cached) {
+      return cached;
+    }
+
+    const rows = await db
+      .select({
+        id: heroCarouselImages.id,
+        url: heroCarouselImages.url,
+        alt: heroCarouselImages.alt,
+        position: heroCarouselImages.position,
+      })
+      .from(heroCarouselImages)
+      .where(eq(heroCarouselImages.isActive, true))
+      .orderBy(asc(heroCarouselImages.position), asc(heroCarouselImages.id));
+
+    setCachedHeroCarousel(rows);
+    return rows;
+  }),
 });

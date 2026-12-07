@@ -25,8 +25,10 @@ export default function PaymentsPage() {
       </div>
 
       <section className="glass-card p-6 sm:p-9">
-        <span className="eyebrow">BUY NOW · STEP 3 OF 3</span>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-2 text-[var(--text)]">
+        <span className="text-[13px] font-medium text-[var(--muted)]">
+          Step 3 of 3
+        </span>
+        <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1 text-[var(--text)]">
           Payments
         </h1>
         <p className="mt-4 text-sm text-[var(--muted)] leading-relaxed">

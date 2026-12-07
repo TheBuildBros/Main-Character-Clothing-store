@@ -20,7 +20,7 @@ interface NavbarProps {
 }
 
 export function Navbar({ className = "", brandWordmark = "主人公" }: NavbarProps) {
-  const { count, favorites, theme, toggleTheme } = useStore();
+  const { count, favorites, theme, toggleTheme, openBagDrawer } = useStore();
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isSearchDrawerOpen, setIsSearchDrawerOpen] = useState(false);
@@ -31,17 +31,16 @@ export function Navbar({ className = "", brandWordmark = "主人公" }: NavbarPr
     <>
       <header
         ref={navContainerRef}
-        className={`relative z-40 w-full h-16 sm:h-[72px] bg-white dark:bg-[#051029] border-b-2 border-[#0057ff]/25 dark:border-[#2979ff]/30 shadow-[0_4px_24px_rgba(0,40,140,0.09)] ${className}`}
+        className={`sticky top-0 z-40 w-full h-16 sm:h-[72px] bg-white/95 dark:bg-[#07090f]/95 backdrop-blur-md border-b border-black/10 dark:border-white/10 ${className}`}
       >
         <div className="max-w-7xl mx-auto w-full h-full px-4 sm:px-6 lg:px-10 grid grid-cols-3 items-center">
           {/* Left: Menu Trigger */}
           <div className="flex items-center justify-start gap-3">
             <motion.button
-              whileHover={{ scale: 1.06 }}
               whileTap={{ scale: 0.94 }}
               type="button"
               onClick={() => setIsDrawerOpen(true)}
-              className="w-10 h-10 -ml-1.5 rounded-full inline-flex items-center justify-center bg-white/80 dark:bg-white/10 border border-[#0057ff]/18 dark:border-[#6cb8ff]/25 text-foreground hover:text-[#0057ff] dark:hover:text-[#6cb8ff] hover:border-[#0057ff]/45 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              className="w-10 h-10 -ml-1.5 rounded-full inline-flex items-center justify-center bg-transparent border border-black/10 dark:border-white/15 text-foreground hover:text-[var(--blue)] hover:border-[var(--blue)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
               aria-label="Open navigation menu"
               aria-expanded={isDrawerOpen}
               aria-controls="mobile-navigation-drawer"
@@ -112,19 +111,20 @@ export function Navbar({ className = "", brandWordmark = "主人公" }: NavbarPr
               <UserRound size={18} />
             </Link>
 
-            <Link
-              href="/bag"
-              className="bag-link flex items-center gap-1.5 px-2.5 sm:px-3.5 h-9 rounded-full bg-white/80 dark:bg-white/10 border border-[#0057ff]/20 dark:border-[#6cb8ff]/25 text-foreground hover:border-[#0057ff] hover:text-[#0057ff] dark:hover:text-[#6cb8ff] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] group"
-              aria-label={`Shopping bag, ${count} items`}
+            <button
+              type="button"
+              onClick={openBagDrawer}
+              className="bag-link flex items-center gap-1.5 px-3 sm:px-3.5 h-9 rounded-full bg-transparent border border-black/15 dark:border-white/20 text-foreground hover:border-[var(--blue)] hover:text-[var(--blue)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] group"
+              aria-label={`Open shopping bag, ${count} items`}
             >
               <div className="relative flex items-center gap-1.5">
                 <ShoppingBag size={16} />
                 <span className="bag-count">{count}</span>
               </div>
-              <span className="hidden lg:inline text-[11px] font-bold tracking-wider uppercase ml-0.5">
+              <span className="hidden lg:inline text-[13px] font-medium ml-0.5">
                 Bag
               </span>
-            </Link>
+            </button>
           </div>
         </div>
       </header>

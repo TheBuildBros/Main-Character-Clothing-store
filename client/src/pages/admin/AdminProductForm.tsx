@@ -70,6 +70,7 @@ const ALLOWED_MIMES: readonly AllowedMime[] = [
   "image/png",
   "image/webp",
 ];
+const MAX_RAW_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGES = 10;
 
@@ -186,8 +187,22 @@ function extractServerFieldErrors(err: unknown): Record<string, string> {
   return mapped;
 }
 
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
+function estimateBase64ByteSize(dataUrl: string): number {
+  const commaIdx = dataUrl.indexOf(",");
+  const b64 = commaIdx === -1 ? dataUrl : dataUrl.slice(commaIdx + 1);
+  if (!b64) return 0;
+  let padding = 0;
+  if (b64.endsWith("==")) padding = 2;
+  else if (b64.endsWith("=")) padding = 1;
+  return Math.max(0, Math.floor((b64.length * 3) / 4) - padding);
+}
+
+async function compressProductImage(file: File): Promise<{
+  mimeType: AllowedMime;
+  base64: string;
+  byteSize: number;
+}> {
+  const rawBase64 = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
@@ -199,6 +214,54 @@ function fileToBase64(file: File): Promise<string> {
     reader.onerror = () => reject(new Error("Could not read file."));
     reader.readAsDataURL(file);
   });
+
+  const fallbackMime = file.type as AllowedMime;
+
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Image decode failed."));
+      el.src = rawBase64;
+    });
+
+    const scale = Math.min(1600 / img.naturalWidth, 1600 / img.naturalHeight, 1);
+    const width = Math.max(1, Math.round(img.naturalWidth * scale));
+    const height = Math.max(1, Math.round(img.naturalHeight * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.drawImage(img, 0, 0, width, height);
+      let dataUrl = canvas.toDataURL("image/webp", 0.82);
+      let outputMime: AllowedMime = "image/webp";
+      if (!dataUrl.startsWith("data:image/webp")) {
+        dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        outputMime = "image/jpeg";
+      }
+      if (
+        dataUrl.length < rawBase64.length ||
+        scale < 1 ||
+        fallbackMime !== "image/webp"
+      ) {
+        return {
+          mimeType: outputMime,
+          base64: dataUrl,
+          byteSize: estimateBase64ByteSize(dataUrl),
+        };
+      }
+    }
+  } catch {
+    // Fall back to original bytes when canvas optimization is unavailable
+  }
+
+  return {
+    mimeType: fallbackMime,
+    base64: rawBase64,
+    byteSize: estimateBase64ByteSize(rawBase64),
+  };
 }
 
 export default function AdminProductForm() {
@@ -510,18 +573,22 @@ export default function AdminProductForm() {
       setImageError("Only JPEG, PNG, and WebP images are supported.");
       return;
     }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setImageError("Image must be 5MB or smaller.");
+    if (file.size > MAX_RAW_IMAGE_BYTES) {
+      setImageError("Source image must be 15MB or smaller.");
       return;
     }
 
     try {
-      const base64 = await fileToBase64(file);
+      const optimized = await compressProductImage(file);
+      if (optimized.byteSize === 0 || optimized.byteSize > MAX_IMAGE_BYTES) {
+        setImageError("Image remains over 5MB after optimization. Please choose a smaller image.");
+        return;
+      }
       await uploadImageMutation.mutateAsync({
         productId,
         fileName: file.name,
-        mimeType: file.type as AllowedMime,
-        base64,
+        mimeType: optimized.mimeType,
+        base64: optimized.base64,
       });
       await Promise.all([
         utils.adminProducts.get.invalidate({ id: productId }),

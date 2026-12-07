@@ -185,6 +185,33 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("@google/model-viewer") || id.includes("three")) {
+            return "vendor-3d";
+          }
+          if (
+            id.includes("framer-motion") ||
+            id.includes("/motion/") ||
+            id.includes("gsap")
+          ) {
+            return "vendor-motion";
+          }
+          if (
+            id.includes("@trpc") ||
+            id.includes("@tanstack/react-query") ||
+            id.includes("superjson")
+          ) {
+            return "vendor-trpc";
+          }
+          if (id.includes("@radix-ui") || id.includes("lucide-react")) {
+            return "vendor-radix";
+          }
+        },
+      },
+    },
   },
   server: {
     host: true,

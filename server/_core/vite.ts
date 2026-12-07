@@ -59,7 +59,15 @@ export function serveStatic(app: Express) {
     );
   }
 
-  app.use(express.static(distPath));
+  app.use(
+    express.static(distPath, {
+      setHeaders: (res, filePath) => {
+        if (/\.(glb|webp|jpg|jpeg|png|woff2?)$/i.test(filePath)) {
+          res.setHeader("Cache-Control", "public, max-age=2592000");
+        }
+      },
+    })
+  );
 
   // the app's not-found page keeps a real 404 status for crawlers
   app.get("/404", (_req, res) => {

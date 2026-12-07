@@ -12,22 +12,13 @@ import {
 import { Link, useLocation } from "wouter";
 import { ArrowRight, Check, Heart } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import TiltedCard from "@/components/TiltedCard";
 import { ScrollProgressBar, ScrollReveal, StaggerGrid, StaggerItem } from "@/components/MotionPrimitives";
+import { FloatingWhatsAppButton } from "@/components/FloatingWhatsAppButton";
+import { HexagonalVault } from "@/components/HexagonalVault";
+import { BagDrawer } from "@/components/layout/BagDrawer";
 import { Navbar } from "@/components/layout/Navbar";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import { trpc } from "@/lib/trpc";
 import { devProducts } from "./devProducts";
-import {
-  DEFAULT_CARE_INSTRUCTIONS,
-  DEFAULT_REPLACEMENT_POLICY,
-  DEFAULT_RETURN_POLICY,
-} from "./policies";
 
 export type ProductStockStatus = "in_stock" | "low_stock" | "sold_out";
 
@@ -79,6 +70,7 @@ export type Product = {
   sizes: string[];
   sizeStocks?: ProductSizeStock[];
   image: string;
+  images?: Array<{ url: string; alt: string }>;
   tone: string;
   tag?: string;
   tags?: CatalogTagSlug[];
@@ -115,13 +107,13 @@ export function mapCatalogCategoryLabel(category: CatalogCategorySlug): string {
 export function mapCatalogTagLabel(tag?: CatalogTagSlug): string | undefined {
   switch (tag) {
     case "new-drop":
-      return "New arrival";
+      return "New Arrival";
     case "flash-sale":
-      return "Flash sale";
+      return "Sale";
     case "limited-edition":
-      return "Limited";
+      return "Limited Edition";
     case "bestseller":
-      return "Bestseller";
+      return undefined;
     default:
       return undefined;
   }
@@ -144,7 +136,8 @@ export function mapCatalogListItemToProduct(item: CatalogListItem): Product {
     sizes: item.sizes.map((row) => row.size),
     sizeStocks: item.sizes,
     image: primaryImage,
-    tone: "#edf4ff",
+    images: item.images.map((img) => ({ url: img.url, alt: img.alt })),
+    tone: "#f5f6f8",
     tag: mapCatalogTagLabel(item.tags[0]),
     tags: item.tags,
     description: "",
@@ -177,8 +170,8 @@ export const baseProducts: Product[] = [
   { id: "after-hours-tee", name: "After Hours Tee", category: "T-shirts", price: 2190, color: "Ice white", colorHex: "#e6e9ee", sizes: ["XS", "S", "M", "L", "XL"], image: "/images/main-character-3.webp", tone: "#f2f3f4", tag: "Bestseller", description: "Heavyweight organic cotton, cut boxy and finished with a clean, considered silhouette." },
   { id: "still-frame-bomber", name: "Still Frame Bomber", category: "Outerwear", price: 8990, color: "Ink black", colorHex: "#0b0f1a", sizes: ["S", "M", "L", "XL"], image: "/images/main-character-4.webp", tone: "#e7e9ed", tag: "Limited", description: "A softly structured bomber with silver hardware and enough room for a second layer." },
   { id: "off-script-denim", name: "Off Script Denim", category: "Bottoms", price: 6290, color: "Washed blue", colorHex: "#7896c9", sizes: ["XS", "S", "M", "L", "XL"], image: "/images/denim.jpg", tone: "#eaf0f8", description: "Easy straight-leg denim with a lived-in wash and a clean, modern finish." },
-  { id: "soft-focus-knit", name: "Soft Focus Knit", category: "Knitwear", price: 5490, compareAtPrice: 6490, color: "Platinum", colorHex: "#c9ced6", sizes: ["XS", "S", "M", "L"], image: "/images/knit.jpg", tone: "#eceff3", tag: "Flash sale", description: "A relaxed knit with a soft hand-feel, made for the days that run into evenings." },
-  { id: "main-character-cap", name: "主人公 キャップ", category: "Accessories", price: 1890, color: "Deep blue", colorHex: "#0033b3", sizes: ["One size"], image: "/images/cap.jpg", tone: "#e8efff", description: "A low-profile cotton cap with an easy curve and an adjustable back." },
+  { id: "soft-focus-knit", name: "Maneki Graphic T-Shirt", category: "T-shirts", price: 5490, compareAtPrice: 6490, color: "Cream", colorHex: "#e5dfd5", sizes: ["XS", "S", "M", "L"], image: "/images/knit.jpg", tone: "#eceff3", tag: "Sale", description: "Relaxed-fit cotton short-sleeve T-shirt featuring a cobalt blue Maneki-neko graphic print." },
+  { id: "main-character-cap", name: "Studio Mesh Cap", category: "Accessories", price: 1890, color: "Ice white", colorHex: "#f2f3f5", sizes: ["One size"], image: "/images/cap.jpg", tone: "#f2f3f5", description: "A structured white mesh cap with a curved brim and an adjustable snapback closure." },
   { id: "daylight-layer", name: "Daylight Layer", category: "T-shirts", price: 2590, compareAtPrice: 3290, color: "Sky glow", colorHex: "#00aeff", sizes: ["XS", "S", "M", "L", "XL"], image: "/images/tee.jpg", tone: "#e8f4ff", tag: "Flash sale", description: "A lighter-weight everyday layer in a quietly vivid shade of blue." },
   { id: "city-lights-jacket", name: "City Lights Jacket", category: "Outerwear", price: 10990, color: "Steel", colorHex: "#8a93a0", sizes: ["S", "M", "L", "XL"], image: "/images/jacket.jpg", tone: "#e8eaed", tag: "New arrival", description: "A clean, city-ready layer with a generous cut and thoughtful utility details." },
 ];
@@ -313,9 +306,22 @@ function usePersistedState<T>(
   return [state, setState];
 }
 
+type AddToBagOptions = {
+  openDrawer?: boolean;
+};
+
 type StoreContextValue = {
   bag: BagLine[];
-  addToBag: (id: string, size: string, quantity?: number, color?: string) => void;
+  addToBag: (
+    id: string,
+    size: string,
+    quantity?: number,
+    color?: string,
+    options?: AddToBagOptions
+  ) => void;
+  bagDrawerOpen: boolean;
+  openBagDrawer: () => void;
+  closeBagDrawer: () => void;
   setQuantity: (id: string, size: string, quantity: number, color?: string) => void;
   removeFromBag: (id: string, size: string, color?: string) => void;
   clearBag: () => void;
@@ -346,6 +352,7 @@ export function useStore() {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const utils = trpc.useUtils();
   const [guestBag, setGuestBag] = usePersistedState<BagLine[]>(CART_KEY, [], normalizeBag);
+  const [bagDrawerOpen, setBagDrawerOpen] = useState(false);
   const [checkoutAddress, setCheckoutAddress] = useState<CheckoutAddress | null>(null);
   const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
   const [theme, setTheme] = usePersistedState<"light" | "dark">(THEME_KEY, "light", normalizeTheme);
@@ -567,7 +574,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     );
   }, [currentUserId, guestBag, isSignedIn, mergeCartMutation, setGuestBag, utils]);
 
-  const addToBag = (productId: string, size: string, quantity = 1, color?: string) => {
+  const addToBag = (
+    productId: string,
+    size: string,
+    quantity = 1,
+    color?: string,
+    options?: AddToBagOptions
+  ) => {
     const trimmedSize = size.trim();
     if (!trimmedSize) return;
     const resolvedColor =
@@ -608,12 +621,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               },
             ];
       });
-      toast(
-        hitLimit
-          ? `Maximum quantity (${MAX_BAG_QUANTITY}) reached for this item`
-          : "Added to your bag",
-        hitLimit ? "info" : "success"
-      );
+      if (options?.openDrawer && !hitLimit) {
+        setBagDrawerOpen(true);
+      } else {
+        toast(
+          hitLimit
+            ? `Maximum quantity (${MAX_BAG_QUANTITY}) reached for this item`
+            : "Added to your bag",
+          hitLimit ? "info" : "success"
+        );
+      }
       return;
     }
 
@@ -652,18 +669,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ];
 
     utils.cart.get.setData(undefined, { items: optimisticItems });
+    if (options?.openDrawer && !hitLimit) {
+      setBagDrawerOpen(true);
+    }
 
     addItemMutation.mutate(
       { slug: productId, size: sizeCode, quantity: safeDelta },
       {
         onSuccess: (data) => {
           utils.cart.get.setData(undefined, data);
-          toast(
-            hitLimit
-              ? `Maximum quantity (${MAX_BAG_QUANTITY}) reached for this item`
-              : "Added to your bag",
-            hitLimit ? "info" : "success"
-          );
+          if (!options?.openDrawer || hitLimit) {
+            toast(
+              hitLimit
+                ? `Maximum quantity (${MAX_BAG_QUANTITY}) reached for this item`
+                : "Added to your bag",
+              hitLimit ? "info" : "success"
+            );
+          }
         },
         onError: (error) => {
           utils.cart.get.setData(undefined, previous);
@@ -987,6 +1009,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       bag,
       addToBag,
+      bagDrawerOpen,
+      openBagDrawer: () => setBagDrawerOpen(true),
+      closeBagDrawer: () => setBagDrawerOpen(false),
       setQuantity,
       removeFromBag,
       clearBag,
@@ -1007,6 +1032,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }),
     [
       bag,
+      bagDrawerOpen,
       checkoutAddress,
       catalogProducts,
       catalogQuery.isPending,
@@ -1047,7 +1073,13 @@ export function formatPrice(price: number) {
   return `₹${price.toLocaleString("en-IN")}`;
 }
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  hideSpecs = false,
+}: {
+  product: Product;
+  hideSpecs?: boolean;
+}) {
   const [, navigate] = useLocation();
   const {
     bag,
@@ -1077,24 +1109,15 @@ export function ProductCard({ product }: { product: Product }) {
   const unavailableReason = hasNoSizes
     ? "Size not available yet"
     : isAllSoldOut
-    ? "This product is sold out"
+    ? "Sold out"
     : "";
 
   const savedSize =
     selectedSizes[product.id] && selectableSizes.includes(selectedSizes[product.id])
       ? selectedSizes[product.id]
       : "";
-  const quickSize =
-    savedSize ||
-    (selectableSizes.includes("M") ? "M" : selectableSizes[0] ?? "");
-  const totalSizeCount = resolvedSizeStocks
-    ? resolvedSizeStocks.length
-    : product.sizes.length;
-  const buyNowSize =
-    savedSize ||
-    (totalSizeCount === 1 && selectableSizes.length === 1
-      ? selectableSizes[0]
-      : "");
+  const resolvedSingleOrSavedSize =
+    savedSize || (selectableSizes.length === 1 ? selectableSizes[0] : "");
 
   const [justAdded, setJustAdded] = useState(false);
   const [cardNotice, setCardNotice] = useState("");
@@ -1114,51 +1137,79 @@ export function ProductCard({ product }: { product: Product }) {
 
   const unavailableReasonId = `card-unavailable-${product.id}`;
 
+  const hasDiscount = Boolean(
+    product.compareAtPrice && product.compareAtPrice > product.price
+  );
+  const discountPercent = hasDiscount
+    ? Math.round(
+        ((product.compareAtPrice! - product.price) / product.compareAtPrice!) * 100
+      )
+    : 0;
+
+  let badgeLabel: string | null = null;
+  let badgeClass = "";
+  if (isAllSoldOut) {
+    badgeLabel = "Sold Out";
+    badgeClass = "badge-sold-out";
+  } else if (hasDiscount && discountPercent > 0) {
+    badgeLabel = `Sale · -${discountPercent}%`;
+    badgeClass = "badge-sale";
+  } else if (
+    product.tags?.includes("limited-edition") ||
+    product.tag?.toLowerCase().includes("limited")
+  ) {
+    badgeLabel = "Limited Edition";
+    badgeClass = "badge-limited";
+  } else if (
+    product.tags?.includes("new-drop") ||
+    product.tag?.toLowerCase() === "new arrival"
+  ) {
+    badgeLabel = "New Arrival";
+    badgeClass = "badge-new";
+  }
+
+  const secondaryImage =
+    product.images && product.images.length > 1 ? product.images[1] : undefined;
+
   return (
-    <motion.article
-      whileHover={{ y: -6 }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-      className="product-card group"
-    >
+    <article className="product-card group">
       <div className="product-image-wrap">
         <Link
           href={`/product/${product.id}`}
-          className="product-image-link z-0 isolate"
+          className="product-image-link"
           aria-label={`View ${product.name}`}
         >
-          <TiltedCard
-            imageSrc={product.image}
-            altText={product.name}
-            containerWidth="100%"
-            containerHeight="100%"
-            imageWidth="100%"
-            imageHeight="100%"
-            radius={12}
-            rotateAmplitude={5}
-            glare={0.2}
-            scaleOnHover={1.03}
-            showTooltip={false}
-            intro={false}
-            gyroscope={false}
+          <img
+            src={product.image}
+            alt={product.name}
+            loading="lazy"
+            decoding="async"
+            className={`primary-photo ${
+              secondaryImage ? "group-hover:opacity-0" : ""
+            }`}
           />
+          {secondaryImage && (
+            <img
+              src={secondaryImage.url}
+              alt={secondaryImage.alt || product.name}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+            />
+          )}
         </Link>
-        {isAllSoldOut ? (
-          <span className="product-tag">Sold out</span>
-        ) : product.tag ? (
-          <span className="product-tag">{product.tag}</span>
-        ) : null}
         <motion.button
-          whileTap={{ scale: 0.82 }}
+          whileTap={{ scale: 0.86 }}
           className={`favorite-button z-20 ${isSaved ? "is-favorite" : ""}`}
           type="button"
           aria-pressed={isSaved}
-          aria-label={isSaved ? "Remove from saved pieces" : "Save piece"}
+          aria-label={isSaved ? "Remove from wishlist" : "Save to wishlist"}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
             toggleFavorite(product.id);
             toast(
-              isSaved ? "Removed from saved pieces" : "Saved for later",
+              isSaved ? "Removed from wishlist" : "Saved to wishlist",
               "info"
             );
           }}
@@ -1166,202 +1217,168 @@ export function ProductCard({ product }: { product: Product }) {
           <Heart size={16} fill={isSaved ? "currentColor" : "none"} aria-hidden="true" />
         </motion.button>
       </div>
+
+      {badgeLabel && (
+        <span className={`product-badge ${badgeClass}`}>{badgeLabel}</span>
+      )}
+
       <div className="product-info">
         <div className="min-w-0">
-          <Link href={`/product/${product.id}`} className="product-name truncate group-hover:text-[#0057ff] dark:group-hover:text-[#6cb8ff] transition-colors">
+          <Link
+            href={`/product/${product.id}`}
+            className="product-name group-hover:text-[var(--blue)] transition-colors"
+          >
             {product.name}
           </Link>
           <span className="product-category">{product.category}</span>
         </div>
         <div className="text-right shrink-0">
           <strong>{formatPrice(product.price)}</strong>
-          {product.compareAtPrice && product.compareAtPrice > product.price && (
-            <span className="block text-[10px] line-through text-[var(--muted)]">
-              {formatPrice(product.compareAtPrice)}
+          {hasDiscount && (
+            <span className="block text-[13px] line-through text-[var(--muted)] tabular-nums">
+              {formatPrice(product.compareAtPrice!)}
             </span>
           )}
         </div>
       </div>
-      <div className="swatch-line">
-        <span className="color-swatch" style={{ backgroundColor: product.colorHex }} />
-        <span className="truncate">{product.color}</span>
-        <span className="product-sizes">
-          {isAllSoldOut
-            ? "Sold out"
-            : hasNoSizes
-            ? "No sizes"
-            : selectableSizes.length === 1 && selectableSizes[0] === "ONE"
-            ? "One size"
-            : selectableSizes.map(formatSizeLabel).join(" · ")}
-        </span>
-      </div>
-      <div
-        className="product-card-actions"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <button
-          type="button"
-          disabled={isUnavailable}
-          aria-disabled={isUnavailable}
-          aria-describedby={isUnavailable ? unavailableReasonId : undefined}
-          className="quick-add focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-          aria-label={
-            isUnavailable
-              ? `${product.name} — ${unavailableReason}`
-              : `Add ${product.name} to bag`
-          }
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            if (isUnavailable) return;
-            if (!quickSize) {
-              setCardNotice("Choose a size");
-              return;
-            }
-            if (!product.color?.trim()) {
-              setCardNotice("Choose a color");
-              return;
-            }
-            setCardNotice("");
-            addToBag(product.id, quickSize, 1, product.color);
-            setJustAdded(true);
-            if (addedTimerRef.current !== null) {
-              window.clearTimeout(addedTimerRef.current);
-            }
-            addedTimerRef.current = window.setTimeout(() => {
-              setJustAdded(false);
-              addedTimerRef.current = null;
-            }, 1200);
-          }}
+
+      {!hideSpecs && (
+        <div
+          className="mt-auto flex flex-col pt-1"
+          onClick={(event) => event.stopPropagation()}
         >
-          <span className="truncate">
-            {isAllSoldOut
-              ? "Sold out"
-              : hasNoSizes
-              ? "Unavailable"
-              : justAdded
-              ? "Added to bag"
-              : inBagCount > 0
-              ? `Add to bag · ${formatSizeLabel(quickSize)} (${inBagCount})`
-              : quickSize
-              ? `Add to bag · ${formatSizeLabel(quickSize)}`
-              : "Add to bag"}
-          </span>
-          {!isUnavailable &&
-            (justAdded ? (
-              <Check size={14} className="shrink-0" aria-hidden="true" />
-            ) : (
-              <span className="quick-add-plus shrink-0" aria-hidden="true">+</span>
-            ))}
-        </button>
-        <button
-          type="button"
-          disabled={isUnavailable}
-          aria-disabled={isUnavailable}
-          aria-describedby={isUnavailable ? unavailableReasonId : undefined}
-          className="buy-now focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-          aria-label={`Buy ${product.name} now`}
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            if (isUnavailable) return;
-            if (totalSizeCount > 0 && !buyNowSize) {
-              navigate(`/product/${product.id}?focus=size`);
-              return;
-            }
-            addToBag(product.id, buyNowSize || "ONE", 1, product.color);
-            navigate("/address");
-          }}
-        >
-          Buy now
-        </button>
-      </div>
-      {(isUnavailable || cardNotice) && (
-        <p
-          id={isUnavailable ? unavailableReasonId : undefined}
-          role="status"
-          className="mt-1.5 px-1 text-[11px] font-medium text-[var(--muted)]"
-        >
-          {isUnavailable ? unavailableReason : cardNotice}
-        </p>
+          {product.color && (
+            <div className="swatch-line">
+              <span
+                className="color-swatch"
+                style={{ backgroundColor: product.colorHex }}
+                aria-hidden="true"
+              />
+              <span className="truncate">{product.color}</span>
+            </div>
+          )}
+
+          {isUnavailable ? (
+            <div className="mt-3">
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                aria-describedby={unavailableReasonId}
+                className="quick-add w-full"
+              >
+                <span>{unavailableReason}</span>
+              </button>
+              <span id={unavailableReasonId} className="sr-only">
+                {unavailableReason}
+              </span>
+            </div>
+          ) : (
+            <div className="product-card-actions">
+              <button
+                type="button"
+                className="quick-add focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                aria-label={`Add ${product.name} to bag`}
+                onClick={() => {
+                  if (!resolvedSingleOrSavedSize) {
+                    navigate(`/product/${product.id}?focus=size`);
+                    return;
+                  }
+                  if (!product.color?.trim()) {
+                    setCardNotice("Choose a color");
+                    return;
+                  }
+                  setCardNotice("");
+                  addToBag(product.id, resolvedSingleOrSavedSize, 1, product.color, {
+                    openDrawer: true,
+                  });
+                  setJustAdded(true);
+                  if (addedTimerRef.current !== null) {
+                    window.clearTimeout(addedTimerRef.current);
+                  }
+                  addedTimerRef.current = window.setTimeout(() => {
+                    setJustAdded(false);
+                    addedTimerRef.current = null;
+                  }, 1200);
+                }}
+              >
+                <span className="truncate">
+                  {justAdded
+                    ? "Added"
+                    : inBagCount > 0
+                    ? `Add to bag (${inBagCount})`
+                    : "Add to bag"}
+                </span>
+                {justAdded && <Check size={15} className="shrink-0" aria-hidden="true" />}
+              </button>
+              <button
+                type="button"
+                className="buy-now focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                aria-label={`Buy ${product.name} now`}
+                onClick={() => {
+                  if (!resolvedSingleOrSavedSize && selectableSizes.length > 0) {
+                    navigate(`/product/${product.id}?focus=size`);
+                    return;
+                  }
+                  addToBag(
+                    product.id,
+                    resolvedSingleOrSavedSize || "ONE",
+                    1,
+                    product.color
+                  );
+                  navigate("/address");
+                }}
+              >
+                Buy now
+              </button>
+            </div>
+          )}
+
+          {cardNotice && (
+            <p
+              role="status"
+              className="mt-1.5 text-[12px] font-medium text-[var(--muted)]"
+            >
+              {cardNotice}
+            </p>
+          )}
+        </div>
       )}
-      <div
-        className="product-card-accordion"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <Accordion type="single" collapsible className="accordion w-full flex flex-col">
-          <AccordionItem value="description">
-            <AccordionTrigger>
-              Product description
-            </AccordionTrigger>
-            <AccordionContent>
-              <p className="m-0 break-words">
-                {product.description || "Open the product page to view full description and fit details."}
-              </p>
-            </AccordionContent>
-          </AccordionItem>
-
-          <AccordionItem value="care">
-            <AccordionTrigger>
-              Product care
-            </AccordionTrigger>
-            <AccordionContent>
-              {product.careInstructions && product.careInstructions.length > 0 ? (
-                <ul className="m-0 list-disc pl-4 space-y-0.5 break-words">
-                  {product.careInstructions.map((instruction, index) => (
-                    <li key={index}>{instruction}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="m-0 break-words">{DEFAULT_CARE_INSTRUCTIONS}</p>
-              )}
-            </AccordionContent>
-          </AccordionItem>
-
-          <AccordionItem value="replacement">
-            <AccordionTrigger>
-              Replacement policy
-            </AccordionTrigger>
-            <AccordionContent>
-              <p className="m-0 break-words">
-                {product.replacementPolicy || DEFAULT_REPLACEMENT_POLICY}
-              </p>
-            </AccordionContent>
-          </AccordionItem>
-
-          <AccordionItem value="return">
-            <AccordionTrigger>
-              Return policy
-            </AccordionTrigger>
-            <AccordionContent>
-              <p className="m-0 break-words">
-                {product.returnPolicy || DEFAULT_RETURN_POLICY}
-              </p>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      </div>
-    </motion.article>
+    </article>
   );
 }
 
 export function ProductRail({
-  items = products.slice(0, 4),
+  items,
   title = "New arrivals",
-  eyebrow = "JUST LANDED",
+  eyebrow,
   href = "/collections",
+  id = "new-arrivals",
+  hideSpecs = false,
 }: {
   items?: Product[];
   title?: string;
   eyebrow?: string;
   href?: string;
+  id?: string;
+  hideSpecs?: boolean;
 }) {
+  const { catalogProducts } = useStore();
+  const displayItems =
+    items ??
+    (catalogProducts.length > 0 ? catalogProducts : products).slice(0, 4);
+
+  const gridClass =
+    displayItems.length <= 3
+      ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+      : "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6";
+
   return (
-    <section className="section-shell arrivals-section" id="new-arrivals">
+    <section className="section-shell arrivals-section" id={id}>
       <ScrollReveal>
         <div className="section-heading">
           <div>
-            <span className="eyebrow">{eyebrow}</span>
+            {eyebrow && <span className="eyebrow">{eyebrow}</span>}
             <h2>{title}</h2>
           </div>
           <Link href={href} className="text-link group">
@@ -1370,10 +1387,10 @@ export function ProductRail({
           </Link>
         </div>
       </ScrollReveal>
-      <StaggerGrid className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
-        {items.map((product) => (
+      <StaggerGrid className={gridClass}>
+        {displayItems.map((product) => (
           <StaggerItem key={product.id}>
-            <ProductCard product={product} />
+            <ProductCard product={product} hideSpecs={hideSpecs} />
           </StaggerItem>
         ))}
       </StaggerGrid>
@@ -1383,46 +1400,44 @@ export function ProductRail({
 
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-gradient-to-br from-[#002b99] via-[#0057ff] to-[#0094ff] text-white px-4 sm:px-8 lg:px-16 pt-12 pb-6">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/15 blur-3xl"
-      />
-      <div className="relative z-10 max-w-7xl mx-auto">
+    <footer className="relative z-[1] bg-gradient-to-br from-[#002b99] via-[#0057ff] to-[#0094ff] text-white px-4 sm:px-8 lg:px-16 pt-12 pb-8">
+      <div className="max-w-7xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-8 pb-10">
           <div>
             <Link
               href="/"
               className="brand-logo-link footer-brand-logo inline-flex items-center gap-2.5"
-              aria-label="主人公 ホーム"
+              aria-label="主人公 Home"
             >
               <span className="brand-wordmark" lang="ja">主人公</span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-[0.2em] uppercase bg-white/15 backdrop-blur-md border border-white/25 text-white">
-                STUDIO
+              <span className="px-2.5 py-0.5 rounded text-[11px] font-medium tracking-[0.16em] uppercase bg-white/10 border border-white/15 text-white/90">
+                Studio
               </span>
             </Link>
-            <p className="text-xs sm:text-sm text-white/80 mt-3 font-medium">
+            <p className="text-sm text-white/75 mt-3 font-normal">
               Wear the point of view.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-x-10 gap-y-3 text-xs sm:text-sm font-semibold text-white/90">
+          <div className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm font-medium text-white/85">
             <Link href="/collections" className="hover:text-white transition-colors">
               Shop all
             </Link>
             <Link href="/account" className="hover:text-white transition-colors">
-              Your account
+              Account
             </Link>
-            <a href="/#flagship" className="hover:text-white transition-colors">
+            <Link href="/wishlist" className="hover:text-white transition-colors">
+              Wishlist
+            </Link>
+            <Link href="/contact" className="hover:text-white transition-colors">
               Find us
-            </a>
-            <a href="mailto:hello@maincharacter.example" className="hover:text-white transition-colors">
-              Get in touch
-            </a>
+            </Link>
           </div>
         </div>
-        <div className="border-t border-white/20 pt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] text-white/75 tracking-wide">
+        <div className="border-t border-white/15 pt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-white/65">
           <span>© 2026 主人公 Studio</span>
-          <span>Made for your own plot.</span>
+          <Link href="/contact" className="hover:text-white transition-colors">
+            Contact &amp; Studio Appointments
+          </Link>
         </div>
       </div>
     </footer>
@@ -1431,6 +1446,39 @@ export function Footer() {
 
 export function StoreLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
+  const {
+    bag,
+    bagDrawerOpen,
+    closeBagDrawer,
+    catalogProducts,
+    setQuantity,
+    removeFromBag,
+  } = useStore();
+
+  useEffect(() => {
+    const clean = location.replace(/\/$/, "") || "/";
+    if (clean === "/") {
+      document.title = "主人公 — Wear the point of view";
+    } else if (clean === "/collections") {
+      document.title = "Collections — 主人公";
+    } else if (clean === "/bag") {
+      document.title = "Your Bag — 主人公";
+    } else if (clean === "/wishlist") {
+      document.title = "Wishlist — 主人公";
+    } else if (clean === "/account") {
+      document.title = "Account — 主人公";
+    } else if (clean === "/contact") {
+      document.title = "Contact & Studio — 主人公";
+    } else if (clean === "/address") {
+      document.title = "Delivery Address — 主人公";
+    } else if (clean === "/confirm") {
+      document.title = "Confirm Order — 主人公";
+    } else if (clean === "/payments") {
+      document.title = "Payment — 主人公";
+    } else if (!clean.startsWith("/product/") && !clean.startsWith("/shop/") && !clean.startsWith("/limited/")) {
+      document.title = "主人公 Studio";
+    }
+  }, [location]);
 
   useEffect(() => {
     const hash = typeof window !== "undefined" ? window.location.hash : "";
@@ -1445,11 +1493,23 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   }, [location]);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="relative min-h-screen flex flex-col">
+      <HexagonalVault />
       <ScrollProgressBar />
       <Navbar />
-      <main className="relative page-enter flex-1">{children}</main>
+      <main className="relative z-[1] page-enter flex-1">{children}</main>
       <Footer />
+      <BagDrawer
+        isOpen={bagDrawerOpen}
+        onClose={closeBagDrawer}
+        bag={bag}
+        catalogProducts={catalogProducts}
+        fallbackProducts={products}
+        maxQuantity={MAX_BAG_QUANTITY}
+        onUpdateQuantity={setQuantity}
+        onRemove={removeFromBag}
+      />
+      <FloatingWhatsAppButton />
     </div>
   );
 }

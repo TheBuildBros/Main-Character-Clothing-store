@@ -1,5 +1,21 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Heart, Minus, Plus } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  MapPin,
+  MessageCircle,
+  Minus,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Truck,
+  X,
+  ZoomIn,
+} from "lucide-react";
 import { Link, useLocation, useRoute, useSearch } from "wouter";
 import { motion } from "framer-motion";
 import { trpc } from "@/lib/trpc";
@@ -8,7 +24,6 @@ import {
   formatSizeLabel,
   mapCatalogCategoryLabel,
   mapCatalogListItemToProduct,
-  mapCatalogTagLabel,
   MAX_BAG_QUANTITY,
   MIN_BAG_QUANTITY,
   ProductCard,
@@ -56,14 +71,31 @@ export default function Product() {
 
   const [size, setSize] = useState("");
   const [selectedColor, setSelectedColor] = useState("");
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [added, setAdded] = useState(false);
   const [quantity, setQuantity] = useState(MIN_BAG_QUANTITY);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [sizeFocusRequested, setSizeFocusRequested] = useState(false);
   const [actionNotice, setActionNotice] = useState("");
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [pincodeInput, setPincodeInput] = useState("");
+  const [checkedPincode, setCheckedPincode] = useState("");
+  const [pincodeError, setPincodeError] = useState("");
+  const [showStickyBar, setShowStickyBar] = useState(false);
+
   const addedTimerRef = useRef<number | null>(null);
   const sizeGroupRef = useRef<HTMLDivElement | null>(null);
   const firstSelectableSizeRef = useRef<HTMLButtonElement | null>(null);
+  const actionsRef = useRef<HTMLDivElement | null>(null);
+
+  const pincodeQuery = trpc.checkout.lookupPincode.useQuery(
+    { pincode: checkedPincode },
+    {
+      enabled: /^\d{6}$/.test(checkedPincode),
+      retry: false,
+      refetchOnWindowFocus: false,
+    }
+  );
 
   useEffect(() => {
     if (!product) {
@@ -83,6 +115,7 @@ export default function Product() {
 
     setSize(nextSize);
     setSelectedColor(product.color);
+    setActiveImageIndex(0);
     setAdded(false);
     setQuantity(MIN_BAG_QUANTITY);
     setShowSizeGuide(false);
@@ -121,6 +154,51 @@ export default function Product() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (product?.name) {
+      document.title = `${product.name} — 主人公`;
+    } else if (productQuery.isError) {
+      document.title = "Product not found — 主人公";
+    }
+  }, [product?.name, productQuery.isError]);
+
+  const galleryCount =
+    product && product.images.length > 0
+      ? product.images.length
+      : product?.imageUrl
+      ? 1
+      : 0;
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightboxOpen(false);
+      } else if (e.key === "ArrowLeft" && galleryCount > 1) {
+        setActiveImageIndex((prev) => (prev - 1 + galleryCount) % galleryCount);
+      } else if (e.key === "ArrowRight" && galleryCount > 1) {
+        setActiveImageIndex((prev) => (prev + 1) % galleryCount);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxOpen, galleryCount]);
+
+  useEffect(() => {
+    const el = actionsRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowStickyBar(
+          !entry.isIntersecting && entry.boundingClientRect.top < 0
+        );
+      },
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [product?.slug]);
 
   if (productQuery.isPending) {
     return (
@@ -186,10 +264,33 @@ export default function Product() {
     product.compareAtPricePaise != null
       ? Math.round(product.compareAtPricePaise / 100)
       : undefined;
-  const primaryImageUrl = product.images[0]?.url ?? product.imageUrl ?? "";
-  const primaryImageAlt = product.images[0]?.alt ?? product.name;
+  const hasDiscount = Boolean(compareAtRupees && compareAtRupees > priceRupees);
+  const discountPercent = hasDiscount
+    ? Math.round(((compareAtRupees! - priceRupees) / compareAtRupees!) * 100)
+    : 0;
+
+  const galleryImages =
+    product.images.length > 0
+      ? product.images
+      : product.imageUrl
+      ? [{ url: product.imageUrl, alt: product.name, position: 0 }]
+      : [];
+  const safeImageIndex =
+    galleryImages.length > 0 ? activeImageIndex % galleryImages.length : 0;
+  const primaryImageUrl = galleryImages[safeImageIndex]?.url ?? "";
+  const primaryImageAlt = galleryImages[safeImageIndex]?.alt ?? product.name;
   const categoryLabel = mapCatalogCategoryLabel(product.category);
-  const tagLabel = mapCatalogTagLabel(product.tags[0]);
+
+  let statusBadge: { label: string; className: string } | null = null;
+  if (isAllSoldOut) {
+    statusBadge = { label: "Sold Out", className: "badge-sold-out" };
+  } else if (hasDiscount && discountPercent > 0) {
+    statusBadge = { label: `Sale · -${discountPercent}%`, className: "badge-sale" };
+  } else if (product.tags.includes("limited-edition")) {
+    statusBadge = { label: "Limited Edition", className: "badge-limited" };
+  } else if (product.tags.includes("new-drop")) {
+    statusBadge = { label: "New Arrival", className: "badge-new" };
+  }
 
   const matchingBagLine = size
     ? bag.find(
@@ -225,7 +326,7 @@ export default function Product() {
       return;
     }
     setActionNotice("");
-    addToBag(product.slug, size, quantity, selectedColor);
+    addToBag(product.slug, size, quantity, selectedColor, { openDrawer: true });
     setAdded(true);
     if (addedTimerRef.current !== null) {
       window.clearTimeout(addedTimerRef.current);
@@ -272,42 +373,115 @@ export default function Product() {
       </div>
 
       <div className="product-detail">
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="detail-image"
-        >
-          <img
-            src={primaryImageUrl}
-            alt={primaryImageAlt}
-            style={{ backgroundColor: "#edf4ff" }}
-          />
-          <span className="detail-image-caption">
-            MC / OBJECT STUDY {product.slug.slice(0, 2).toUpperCase()}
-          </span>
-        </motion.div>
+        <div className="space-y-3">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            onClick={() => {
+              if (primaryImageUrl) setLightboxOpen(true);
+            }}
+            role={primaryImageUrl ? "button" : undefined}
+            tabIndex={primaryImageUrl ? 0 : undefined}
+            aria-label={primaryImageUrl ? `Zoom ${primaryImageAlt}` : undefined}
+            onKeyDown={(e) => {
+              if ((e.key === "Enter" || e.key === " ") && primaryImageUrl) {
+                e.preventDefault();
+                setLightboxOpen(true);
+              }
+            }}
+            className="detail-image cursor-zoom-in group"
+          >
+            <img
+              src={primaryImageUrl}
+              alt={primaryImageAlt}
+              style={{ backgroundColor: "#f5f6f8" }}
+            />
+            {primaryImageUrl && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 bottom-3 w-9 h-9 rounded-full bg-white/85 dark:bg-[#07090f]/80 text-[#071430] dark:text-white border border-black/10 dark:border-white/15 flex items-center justify-center opacity-80 group-hover:opacity-100 transition-opacity shadow-sm"
+              >
+                <ZoomIn size={16} />
+              </span>
+            )}
+            {galleryImages.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous image"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveImageIndex(
+                      (prev) => (prev - 1 + galleryImages.length) % galleryImages.length
+                    );
+                  }}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-[#0b1220] border border-black/10 flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                >
+                  <ChevronLeft size={18} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next image"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveImageIndex((prev) => (prev + 1) % galleryImages.length);
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-[#0b1220] border border-black/10 flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                >
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </motion.div>
+
+          {galleryImages.length > 1 && (
+            <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+              {galleryImages.map((img, idx) => (
+                <button
+                  key={`${img.url}-${idx}`}
+                  type="button"
+                  aria-label={`View image ${idx + 1}`}
+                  aria-pressed={idx === safeImageIndex}
+                  onClick={() => setActiveImageIndex(idx)}
+                  className={`w-16 h-20 rounded-lg overflow-hidden border shrink-0 transition-all cursor-pointer ${
+                    idx === safeImageIndex
+                      ? "border-[var(--blue)] ring-1 ring-[var(--blue)]"
+                      : "border-[var(--line)] opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  <img
+                    src={img.url}
+                    alt={img.alt}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.5, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
           className="detail-copy"
         >
-          <span className="eyebrow">{tagLabel || "主人公 オリジナル"}</span>
-          <h1>
-            {product.name}
-            <span className="blue-period">.</span>
-          </h1>
-          <div className="detail-price flex items-baseline gap-2.5">
+          {statusBadge && (
+            <span className={`product-badge !mt-0 mb-2 ${statusBadge.className}`}>
+              {statusBadge.label}
+            </span>
+          )}
+          <h1>{product.name}</h1>
+          <div className="detail-price flex flex-wrap items-baseline gap-3">
             <span>{formatPrice(priceRupees)}</span>
-            {compareAtRupees && compareAtRupees > priceRupees && (
-              <span className="line-through text-[var(--muted)] text-xs font-medium">
-                {formatPrice(compareAtRupees)}
+            {hasDiscount && (
+              <span className="line-through text-[var(--muted)] text-base font-normal">
+                {formatPrice(compareAtRupees!)}
               </span>
             )}
-            <span className="text-[10px] tracking-[0.12em] text-[var(--muted)] font-semibold">
-              INCL. TAX
+            <span className="text-[13px] text-[var(--muted)] font-normal">
+              Inclusive of all taxes
             </span>
           </div>
           {product.description && (
@@ -315,15 +489,15 @@ export default function Product() {
           )}
 
           <div className="detail-color">
-            <span>COLOR</span>
+            <span>Color</span>
             <button
               type="button"
               aria-pressed={selectedColor === product.color}
               aria-label={`Select color ${product.color}`}
               onClick={() => setSelectedColor(product.color)}
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
+              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] font-medium cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
                 selectedColor === product.color
-                  ? "border-[var(--blue)] bg-[var(--surface)] text-[var(--text)]"
+                  ? "border-[var(--blue)] bg-[var(--surface-2)] text-[var(--text)]"
                   : "border-[var(--line)] bg-transparent text-[var(--muted)]"
               }`}
             >
@@ -336,7 +510,7 @@ export default function Product() {
           </div>
 
           <div className="size-heading">
-            <span>SELECT SIZE</span>
+            <span>Select size</span>
             <button
               type="button"
               className="text-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
@@ -344,7 +518,7 @@ export default function Product() {
               aria-controls="size-guide"
               onClick={() => setShowSizeGuide((v) => !v)}
             >
-              Size guide <ArrowRight size={13} aria-hidden="true" />
+              Size guide <ArrowRight size={14} aria-hidden="true" />
             </button>
           </div>
 
@@ -435,62 +609,68 @@ export default function Product() {
             </p>
           )}
 
-          <div className="detail-actions">
-            <div className="quantity-control" role="group" aria-label="Quantity">
+          <div ref={actionsRef} className="detail-actions">
+            {isUnavailable ? (
               <button
                 type="button"
-                aria-label="Decrease quantity"
-                disabled={isUnavailable || quantity <= MIN_BAG_QUANTITY}
-                onClick={() => setQuantity((v) => Math.max(MIN_BAG_QUANTITY, v - 1))}
-                className="disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                className="button-primary add-button"
+                disabled
+                aria-disabled="true"
+                aria-describedby="product-action-reason"
               >
-                <Minus size={13} aria-hidden="true" />
+                {isAllSoldOut ? "Sold out" : "Currently unavailable"}
               </button>
-              <span aria-live="polite">{quantity}</span>
-              <button
-                type="button"
-                aria-label="Increase quantity"
-                disabled={isUnavailable || quantity >= MAX_BAG_QUANTITY}
-                onClick={() => setQuantity((v) => Math.min(MAX_BAG_QUANTITY, v + 1))}
-                className="disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-              >
-                <Plus size={13} aria-hidden="true" />
-              </button>
-            </div>
-            <motion.button
-              type="button"
-              whileTap={isUnavailable ? undefined : { scale: 0.98 }}
-              className="button-primary add-button focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-              disabled={isUnavailable}
-              aria-disabled={isUnavailable}
-              aria-describedby={isUnavailable ? "product-action-reason" : undefined}
-              aria-label={
-                isUnavailable ? `Add to bag — ${unavailableReason}` : "Add to bag"
-              }
-              onClick={onAdd}
-            >
-              {added ? (
-                <>
-                  <Check size={16} aria-hidden="true" /> Added to bag
-                </>
-              ) : (
-                <>
-                  Add to bag <ArrowRight size={16} aria-hidden="true" />
-                </>
-              )}
-            </motion.button>
-            <motion.button
-              type="button"
-              whileTap={isUnavailable ? undefined : { scale: 0.98 }}
-              disabled={isUnavailable}
-              aria-disabled={isUnavailable}
-              aria-describedby={isUnavailable ? "product-action-reason" : undefined}
-              className="buy-now detail-buy-now focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-              aria-label={`Buy ${product.name} now`}
-              onClick={onBuyNow}
-            >
-              Buy now
-            </motion.button>
+            ) : (
+              <>
+                <div className="quantity-control" role="group" aria-label="Quantity">
+                  <button
+                    type="button"
+                    aria-label="Decrease quantity"
+                    disabled={quantity <= MIN_BAG_QUANTITY}
+                    onClick={() => setQuantity((v) => Math.max(MIN_BAG_QUANTITY, v - 1))}
+                    className="disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                  >
+                    <Minus size={14} aria-hidden="true" />
+                  </button>
+                  <span aria-live="polite">{quantity}</span>
+                  <button
+                    type="button"
+                    aria-label="Increase quantity"
+                    disabled={quantity >= MAX_BAG_QUANTITY}
+                    onClick={() => setQuantity((v) => Math.min(MAX_BAG_QUANTITY, v + 1))}
+                    className="disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                  >
+                    <Plus size={14} aria-hidden="true" />
+                  </button>
+                </div>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.98 }}
+                  className="button-primary add-button focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                  aria-label="Add to bag"
+                  onClick={onAdd}
+                >
+                  {added ? (
+                    <>
+                      <Check size={16} aria-hidden="true" /> Added to bag
+                    </>
+                  ) : (
+                    <>
+                      Add to bag <ArrowRight size={16} aria-hidden="true" />
+                    </>
+                  )}
+                </motion.button>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.98 }}
+                  className="buy-now detail-buy-now focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                  aria-label={`Buy ${product.name} now`}
+                  onClick={onBuyNow}
+                >
+                  Buy now
+                </motion.button>
+              </>
+            )}
             <motion.button
               type="button"
               whileTap={{ scale: 0.86 }}
@@ -521,6 +701,97 @@ export default function Product() {
               </Link>
             </div>
           )}
+
+          {/* Context-aware WhatsApp inquiry & Pincode Delivery Estimator */}
+          <div className="mt-5 space-y-3">
+            <a
+              href={`https://wa.me/919597659446?text=${encodeURIComponent(
+                `Hi Main Character Studio, I have a question about "${product.name}" (${formatPrice(
+                  priceRupees
+                )}${size ? `, Size ${formatSizeLabel(size)}` : ""}).${
+                  typeof window !== "undefined" ? ` ${window.location.href}` : ""
+                }`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-4 min-h-[40px] rounded-lg border border-[#25D366]/45 bg-[#25D366]/8 hover:bg-[#25D366]/14 !text-[#071430] dark:!text-white font-display text-[13px] font-medium transition-colors"
+            >
+              <MessageCircle size={15} className="text-[#1ebe5d]" aria-hidden="true" />
+              <span>Ask about this piece on WhatsApp</span>
+            </a>
+
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)]/60 p-3.5 space-y-2">
+              <form
+                onSubmit={(e: FormEvent) => {
+                  e.preventDefault();
+                  const cleanPin = pincodeInput.trim();
+                  if (!/^\d{6}$/.test(cleanPin)) {
+                    setPincodeError("Enter a valid 6-digit Indian pincode");
+                    return;
+                  }
+                  setPincodeError("");
+                  setCheckedPincode(cleanPin);
+                }}
+                className="flex items-center gap-2"
+              >
+                <MapPin size={15} className="text-[var(--blue)] shrink-0" aria-hidden="true" />
+                <label htmlFor="pdp-pincode" className="sr-only">
+                  Delivery pincode
+                </label>
+                <input
+                  id="pdp-pincode"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={pincodeInput}
+                  onChange={(e) => {
+                    setPincodeInput(e.target.value.replace(/\D/g, "").slice(0, 6));
+                    if (pincodeError) setPincodeError("");
+                  }}
+                  placeholder="Enter 6-digit pincode for delivery"
+                  className="field-input !h-9 !min-h-[36px] text-xs flex-1"
+                />
+                <button
+                  type="submit"
+                  className="px-3.5 h-9 rounded-lg border border-[#0057ff]/35 text-[var(--blue)] hover:bg-[#0057ff]/8 font-display text-xs font-medium shrink-0 transition-colors cursor-pointer"
+                >
+                  Check
+                </button>
+              </form>
+
+              {pincodeError && (
+                <p className="text-xs text-red-500 m-0">{pincodeError}</p>
+              )}
+
+              {!pincodeError && checkedPincode && pincodeQuery.isFetching && (
+                <p className="text-xs text-[var(--muted)] m-0">
+                  Checking delivery timeline for {checkedPincode}...
+                </p>
+              )}
+
+              {!pincodeError && pincodeQuery.isError && (
+                <p className="text-xs text-[var(--muted)] m-0">
+                  {pincodeQuery.error?.message || "Could not verify pincode right now."}
+                </p>
+              )}
+
+              {!pincodeError && pincodeQuery.data && (
+                <p className="text-xs text-[var(--text)] m-0">
+                  Delivery to{" "}
+                  <strong>
+                    {pincodeQuery.data.city}, {pincodeQuery.data.state}
+                  </strong>
+                  :{" "}
+                  {pincodeQuery.data.state.trim().toLowerCase() === "karnataka"
+                    ? "1–2 business days · Studio express."
+                    : "3–5 business days across India."}{" "}
+                  {priceRupees >= 5000
+                    ? "Complimentary shipping."
+                    : "Free shipping on orders ₹5,000+."}
+                </p>
+              )}
+            </div>
+          </div>
 
           <div className="detail-accordion">
             <Accordion type="single" collapsible className="accordion w-full flex flex-col">
@@ -569,13 +840,16 @@ export default function Product() {
           </div>
 
           <div className="detail-promise">
-            <span>01</span> Easy returns within 14 days
+            <RotateCcw size={16} aria-hidden="true" />
+            <span>Easy returns within 14 days</span>
           </div>
           <div className="detail-promise">
-            <span>02</span> Complimentary shipping above ₹5,000
+            <Truck size={16} aria-hidden="true" />
+            <span>Complimentary shipping above ₹5,000</span>
           </div>
           <div className="detail-promise">
-            <span>03</span> Thoughtfully sourced, made to be worn
+            <ShieldCheck size={16} aria-hidden="true" />
+            <span>Quality checked and dispatched from our studio</span>
           </div>
         </motion.div>
       </div>
@@ -584,16 +858,13 @@ export default function Product() {
         <div className="you-may-like">
           <ScrollReveal>
             <div className="section-heading">
-              <div>
-                <span className="eyebrow">KEEP THE STORY GOING</span>
-                <h2>Make it a look.</h2>
-              </div>
+              <h2>You may also like</h2>
               <Link href="/collections" className="text-link">
                 Shop all <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
           </ScrollReveal>
-          <StaggerGrid className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
+          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 sm:gap-6">
             {relatedProducts.map((item) => (
               <StaggerItem key={item.id}>
                 <ProductCard product={item} />
@@ -606,6 +877,93 @@ export default function Product() {
       <Link href="/collections" className="back-to-shop">
         <ArrowLeft size={15} aria-hidden="true" /> Back to the collection
       </Link>
+
+      {/* Sticky Mobile Action Bar when scrolled past primary actions */}
+      {!isUnavailable && showStickyBar && (
+        <div className="fixed inset-x-0 bottom-0 z-30 md:hidden bg-white/95 dark:bg-[#07090f]/95 backdrop-blur-md border-t border-[var(--line)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pr-20 flex items-center justify-between gap-3 shadow-[0_-8px_24px_rgba(7,20,48,0.08)]">
+          <div className="min-w-0">
+            <p className="font-display text-xs font-semibold text-[var(--text)] truncate m-0">
+              {product.name}
+            </p>
+            <p className="text-xs text-[var(--muted)] m-0">
+              {formatPrice(priceRupees)}
+              {size ? ` · Size ${formatSizeLabel(size)}` : ""}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onAdd}
+            className="button-primary !min-h-[40px] !px-4 text-xs shrink-0"
+          >
+            {added ? "Added" : size ? "Add to bag" : "Select size"}
+          </button>
+        </div>
+      )}
+
+      {/* Full-Screen Zoom Lightbox */}
+      {lightboxOpen && primaryImageUrl && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${product.name} zoom view`}
+          onClick={() => setLightboxOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            aria-label="Close zoom view"
+            className="fixed top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 !text-white flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+
+          {galleryImages.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous image"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveImageIndex(
+                    (prev) => (prev - 1 + galleryImages.length) % galleryImages.length
+                  );
+                }}
+                className="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 !text-white flex items-center justify-center transition-colors"
+              >
+                <ChevronLeft size={22} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next image"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveImageIndex((prev) => (prev + 1) % galleryImages.length);
+                }}
+                className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 !text-white flex items-center justify-center transition-colors"
+              >
+                <ChevronRight size={22} aria-hidden="true" />
+              </button>
+            </>
+          )}
+
+          <div
+            className="max-w-4xl max-h-[86vh] w-full flex flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={primaryImageUrl}
+              alt={primaryImageAlt}
+              className="max-h-[80vh] w-auto max-w-full object-contain rounded-lg select-none"
+            />
+            {galleryImages.length > 1 && (
+              <span className="text-xs font-display tracking-wider uppercase text-white/75">
+                {safeImageIndex + 1} / {galleryImages.length}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

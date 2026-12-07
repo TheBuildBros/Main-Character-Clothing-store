@@ -1,31 +1,53 @@
-import { useState } from "react";
 import { ArrowLeft, ArrowRight, Minus, Plus, ShieldCheck, ShoppingBag, Trash2 } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   formatPrice,
+  formatSizeLabel,
   MAX_BAG_QUANTITY,
   products,
   useStore,
 } from "@/store/Storefront";
 import { ScrollReveal } from "@/components/MotionPrimitives";
 
+const FREE_SHIPPING_THRESHOLD = 5000;
+const STANDARD_SHIPPING_CHARGE = 199;
+
 export default function Bag() {
-  const { bag, setQuantity, removeFromBag, toast } = useStore();
-  const [checkout, setCheckout] = useState(false);
+  const [, navigate] = useLocation();
+  const { bag, catalogProducts, setQuantity, removeFromBag, toast } = useStore();
+  const sourceProducts = catalogProducts.length > 0 ? catalogProducts : products;
 
   const lines = bag
     .map((line) => ({
       ...line,
-      product: products.find((p) => p.id === line.productId),
+      product:
+        catalogProducts.find((p) => p.id === line.productId) ??
+        products.find((p) => p.id === line.productId),
     }))
-    .filter((line) => line.product);
+    .filter(
+      (line): line is typeof line & { product: NonNullable<typeof line.product> } =>
+        Boolean(line.product)
+    );
 
   const totalCount = lines.reduce((n, line) => n + line.quantity, 0);
   const subtotal = lines.reduce(
-    (sum, line) => sum + line.product!.price * line.quantity,
+    (sum, line) => sum + line.product.price * line.quantity,
     0
   );
+  const mrpTotal = lines.reduce((sum, line) => {
+    const unitMrp =
+      line.product.compareAtPrice && line.product.compareAtPrice > line.product.price
+        ? line.product.compareAtPrice
+        : line.product.price;
+    return sum + unitMrp * line.quantity;
+  }, 0);
+  const discount = mrpTotal - subtotal;
+  const shippingCost =
+    totalCount === 0 || subtotal >= FREE_SHIPPING_THRESHOLD
+      ? 0
+      : STANDARD_SHIPPING_CHARGE;
+  const orderTotal = subtotal + shippingCost;
 
   if (!lines.length) {
     return (
@@ -39,15 +61,10 @@ export default function Bag() {
         <ScrollReveal>
           <div className="empty-bag">
             <div className="empty-bag-icon" aria-hidden="true">
-              <ShoppingBag size={26} />
+              <ShoppingBag size={24} />
             </div>
-            <span className="eyebrow">A LITTLE SPACE FOR SOMETHING GOOD</span>
-            <h1>
-              Your bag is
-              <br />
-              having a moment.
-            </h1>
-            <p>Nothing here yet. Find a piece that feels like you.</p>
+            <h1>Your bag is empty</h1>
+            <p>Explore the collection and add pieces you want to purchase.</p>
             <Link
               className="button-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
               href="/collections"
@@ -56,18 +73,20 @@ export default function Bag() {
             </Link>
           </div>
         </ScrollReveal>
-        <div className="bag-recommend">
-          <h2>Good place to start</h2>
-          <div className="mini-recommendations">
-            {products.slice(0, 3).map((p) => (
-              <Link href={`/product/${p.id}`} key={p.id}>
-                <img src={p.image} alt={p.name} />
-                <span>{p.name}</span>
-                <strong>{formatPrice(p.price)}</strong>
-              </Link>
-            ))}
+        {sourceProducts.length > 0 && (
+          <div className="bag-recommend">
+            <h2>Recommended pieces</h2>
+            <div className="mini-recommendations">
+              {sourceProducts.slice(0, 3).map((p) => (
+                <Link href={`/product/${p.id}`} key={p.id}>
+                  <img src={p.image} alt={p.name} />
+                  <span>{p.name}</span>
+                  <strong>{formatPrice(p.price)}</strong>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     );
   }
@@ -83,14 +102,9 @@ export default function Bag() {
 
       <ScrollReveal>
         <div className="bag-heading">
-          <div>
-            <span className="eyebrow">THE GOOD STUFF</span>
-            <h1>
-              Your bag<span className="blue-period">.</span>
-            </h1>
-          </div>
+          <h1>Shopping bag</h1>
           <span>
-            {totalCount} {totalCount === 1 ? "PIECE" : "PIECES"}
+            {totalCount} {totalCount === 1 ? "item" : "items"}
           </span>
         </div>
       </ScrollReveal>
@@ -99,7 +113,7 @@ export default function Bag() {
         <section className="bag-lines" aria-label="Items in your bag">
           <AnimatePresence>
             {lines.map((line) => {
-              const displayColor = line.color || line.product!.color;
+              const displayColor = line.color || line.product.color;
               const atMax = line.quantity >= MAX_BAG_QUANTITY;
               return (
                 <motion.article
@@ -111,22 +125,24 @@ export default function Bag() {
                   className="bag-line"
                   key={`${line.productId}-${line.size}-${displayColor}`}
                 >
-                  <Link href={`/product/${line.product!.id}`} className="bag-image">
-                    <img src={line.product!.image} alt={line.product!.name} />
+                  <Link href={`/product/${line.product.id}`} className="bag-image">
+                    <img src={line.product.image} alt={line.product.name} />
                   </Link>
                   <div className="bag-item-copy">
-                    <span className="eyebrow">{line.product!.category}</span>
-                    <Link href={`/product/${line.product!.id}`} className="bag-item-name">
-                      {line.product!.name}
+                    <span className="text-[13px] text-[var(--muted)]">
+                      {line.product.category}
+                    </span>
+                    <Link href={`/product/${line.product.id}`} className="bag-item-name">
+                      {line.product.name}
                     </Link>
                     <span className="bag-item-meta">
-                      {displayColor} · Size {line.size}
+                      {displayColor} · Size {formatSizeLabel(line.size)}
                     </span>
                     <div className="bag-item-bottom">
-                      <div className="quantity-control" role="group" aria-label={`Quantity for ${line.product!.name}`}>
+                      <div className="quantity-control" role="group" aria-label={`Quantity for ${line.product.name}`}>
                         <button
                           type="button"
-                          aria-label={`Decrease quantity for ${line.product!.name}`}
+                          aria-label={`Decrease quantity for ${line.product.name}`}
                           onClick={() =>
                             line.quantity === 1
                               ? removeFromBag(line.productId, line.size, displayColor)
@@ -146,8 +162,8 @@ export default function Bag() {
                           type="button"
                           aria-label={
                             atMax
-                              ? `Maximum quantity (${MAX_BAG_QUANTITY}) reached for ${line.product!.name}`
-                              : `Increase quantity for ${line.product!.name}`
+                              ? `Maximum quantity (${MAX_BAG_QUANTITY}) reached for ${line.product.name}`
+                              : `Increase quantity for ${line.product.name}`
                           }
                           disabled={atMax}
                           title={atMax ? `Maximum quantity is ${MAX_BAG_QUANTITY}` : undefined}
@@ -167,7 +183,7 @@ export default function Bag() {
                       <button
                         type="button"
                         className="remove-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-                        aria-label={`Remove ${line.product!.name} from bag`}
+                        aria-label={`Remove ${line.product.name} from bag`}
                         onClick={() => {
                           removeFromBag(line.productId, line.size, displayColor);
                           toast("Removed from your bag", "info");
@@ -178,9 +194,17 @@ export default function Bag() {
                       </button>
                     </div>
                   </div>
-                  <strong className="bag-line-price">
-                    {formatPrice(line.product!.price * line.quantity)}
-                  </strong>
+                  <div className="text-right">
+                    <strong className="bag-line-price block">
+                      {formatPrice(line.product.price * line.quantity)}
+                    </strong>
+                    {line.product.compareAtPrice &&
+                      line.product.compareAtPrice > line.product.price && (
+                        <span className="text-[13px] line-through text-[var(--muted)] tabular-nums">
+                          {formatPrice(line.product.compareAtPrice * line.quantity)}
+                        </span>
+                      )}
+                  </div>
                 </motion.article>
               );
             })}
@@ -188,45 +212,42 @@ export default function Bag() {
         </section>
 
         <aside className="order-summary">
-          <span className="eyebrow">THE NUMBERS</span>
           <h2>Order summary</h2>
           <div className="summary-row">
             <span>Subtotal</span>
-            <strong>{formatPrice(subtotal)}</strong>
+            <strong>{formatPrice(mrpTotal)}</strong>
           </div>
+          {discount > 0 && (
+            <div className="summary-row">
+              <span>Discount</span>
+              <strong className="!text-[var(--blue)]">-{formatPrice(discount)}</strong>
+            </div>
+          )}
           <div className="summary-row">
             <span>Shipping</span>
-            <span>{subtotal >= 5000 ? "On us" : "Calculated at checkout"}</span>
+            <span>
+              {shippingCost === 0 ? "Free" : formatPrice(shippingCost)}
+            </span>
           </div>
           <div className="summary-total">
             <span>Total</span>
-            <strong>{formatPrice(subtotal)}</strong>
+            <strong>{formatPrice(orderTotal)}</strong>
           </div>
-          <p className="tax-note">Taxes included where applicable.</p>
+          <p className="tax-note">
+            Inclusive of taxes. Complimentary shipping on orders above ₹5,000.
+          </p>
           <motion.button
             type="button"
-            whileTap={{ scale: 0.98 }}
+            whileTap={{ scale: 0.99 }}
             className="button-primary checkout-button focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-            onClick={() => setCheckout(true)}
+            onClick={() => navigate("/address")}
           >
             Continue to checkout <ArrowRight size={16} aria-hidden="true" />
           </motion.button>
           <div className="secure-note">
             <ShieldCheck size={16} aria-hidden="true" />
-            <span>Checkout is a demo handoff. No payment will be taken.</span>
+            <span>Encrypted checkout with 14-day return guarantee.</span>
           </div>
-          {checkout && (
-            <div className="checkout-notice" role="status">
-              <strong>You're ready for the next step.</strong>
-              <p>
-                This storefront prototype has no payment provider connected, so no order
-                or charge was created.
-              </p>
-              <button type="button" className="text-link" onClick={() => setCheckout(false)}>
-                Got it
-              </button>
-            </div>
-          )}
           <Link className="continue-link" href="/collections">
             <ArrowLeft size={15} aria-hidden="true" /> Continue shopping
           </Link>

@@ -1,8 +1,20 @@
 import { useState, type FormEvent } from "react";
-import { ArrowRight, ArrowUpRight, CheckCircle2, Mail, MapPin, Clock } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  MessageCircle,
+} from "lucide-react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { ScrollReveal } from "@/components/MotionPrimitives";
+import { trpc } from "@/lib/trpc";
+
+const STUDIO_WHATSAPP_BOOKING_URL = `https://wa.me/919597659446?text=${encodeURIComponent(
+  "Hi Main Character Studio, I'd like to book a private fitting at the Bengaluru studio."
+)}`;
 
 export default function Contact() {
   const [name, setName] = useState("");
@@ -12,18 +24,46 @@ export default function Contact() {
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const submitMutation = trpc.contact.submit.useMutation();
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
-    if (!name.trim() || !email.trim() || !message.trim()) {
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedMessage = message.trim();
+
+    if (!trimmedName || !trimmedEmail || !trimmedMessage) {
       setError("Please fill in your name, email, and message.");
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (trimmedName.length < 2) {
+      setError("Please enter your full name.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError("Enter a valid email address.");
       return;
     }
-    setSubmitted(true);
+    if (trimmedMessage.length < 5) {
+      setError("Please enter a slightly more detailed message.");
+      return;
+    }
+
+    try {
+      await submitMutation.mutateAsync({
+        name: trimmedName,
+        email: trimmedEmail,
+        topic,
+        message: trimmedMessage,
+      });
+      setSubmitted(true);
+    } catch (err: any) {
+      setError(
+        err?.message?.split("\n")[0] ||
+          "Could not send your message right now. Please try WhatsApp or try again."
+      );
+    }
   };
 
   return (
@@ -36,14 +76,11 @@ export default function Contact() {
       </div>
 
       <ScrollReveal>
-        <div className="mb-10 sm:mb-14">
-          <span className="glass-pill px-4 py-1.5 rounded-full eyebrow">
-            主人公 STUDIO · BENGALURU
-          </span>
-          <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight mt-4 mb-3">
-            Come through<span className="blue-period">.</span>
+        <div className="mb-10 sm:mb-12">
+          <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-3 text-[var(--text)]">
+            Contact &amp; Studio
           </h1>
-          <p className="text-sm sm:text-base text-[var(--muted)] max-w-xl leading-relaxed">
+          <p className="text-[15px] text-[var(--muted)] max-w-xl leading-relaxed">
             Questions about sizing, orders, or booking a private fitting at our Bengaluru
             studio.
           </p>
@@ -53,58 +90,58 @@ export default function Contact() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
         {/* Studio Details */}
         <ScrollReveal className="lg:col-span-5">
-          <div className="rounded-3xl p-7 sm:p-9 bg-gradient-to-br from-[#002b99] via-[#0057ff] to-[#0094ff] text-white shadow-[0_24px_64px_rgba(0,87,255,0.22)] border border-white/20 space-y-6">
+          <div className="rounded-xl p-7 sm:p-9 bg-gradient-to-br from-[#002b99] via-[#0057ff] to-[#0094ff] text-white border border-white/15 space-y-6">
             <div>
-              <span className="inline-block px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 font-display text-[10px] font-bold tracking-[0.18em] uppercase text-white mb-4">
-                MC / 001 FLAGSHIP
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight">
                 Bengaluru Studio
               </h2>
-              <p className="text-xs sm:text-sm text-white/85 mt-2 leading-relaxed">
-                A calm space to try silhouettes in person, explore archival drops, and
-                talk fabric.
+              <p className="text-sm text-white/80 mt-2 leading-relaxed">
+                Step inside to try silhouettes in person, explore seasonal drops, and
+                consult on fit and fabric.
               </p>
             </div>
 
-            <div className="space-y-4 text-xs sm:text-sm text-white/90 pt-2 border-t border-white/20">
+            <div className="space-y-4 text-sm text-white/90 pt-4 border-t border-white/15">
               <div className="flex items-start gap-3">
-                <MapPin size={16} className="text-[#7fd4ff] shrink-0 mt-0.5" />
+                <MapPin size={17} className="text-[#7fb0ff] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block font-display text-white">Location</strong>
+                  <strong className="block font-display font-semibold text-white">
+                    Location
+                  </strong>
                   <span>Indiranagar, Bengaluru, India</span>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <Clock size={16} className="text-[#7fd4ff] shrink-0 mt-0.5" />
+                <Clock size={17} className="text-[#7fb0ff] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block font-display text-white">Hours</strong>
-                  <span>Opening soon · By appointment</span>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <Mail size={16} className="text-[#7fd4ff] shrink-0 mt-0.5" />
-                <div>
-                  <strong className="block font-display text-white">Direct</strong>
-                  <a
-                    href="mailto:hello@maincharacter.example"
-                    className="underline underline-offset-4 hover:text-white"
-                  >
-                    hello@maincharacter.example
-                  </a>
+                  <strong className="block font-display font-semibold text-white">
+                    Hours
+                  </strong>
+                  <span>By appointment · Monday to Saturday</span>
                 </div>
               </div>
             </div>
 
-            <a
-              href="https://maps.google.com/?q=Bengaluru"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white text-[#0047ff] hover:bg-[#eef5ff] font-display text-xs font-bold uppercase tracking-wider shadow-md transition-all hover:-translate-y-0.5"
-            >
-              <span>Open in Maps</span>
-              <ArrowUpRight size={15} />
-            </a>
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href="https://maps.google.com/?q=Indiranagar+Bengaluru"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-white !text-[#0b1220] hover:bg-[#eef3ff] font-display text-sm font-medium transition-colors"
+              >
+                <span>Open in Maps</span>
+                <ArrowUpRight size={15} />
+              </a>
+              <a
+                href={STUDIO_WHATSAPP_BOOKING_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] !text-white font-display text-sm font-medium transition-colors"
+              >
+                <MessageCircle size={15} aria-hidden="true" />
+                <span>Book via WhatsApp</span>
+              </a>
+            </div>
           </div>
         </ScrollReveal>
 
@@ -142,9 +179,8 @@ export default function Contact() {
             ) : (
               <form onSubmit={handleSubmit} className="auth-form" noValidate>
                 <div>
-                  <span className="eyebrow">DROP A LINE</span>
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold mt-1">
-                    Get in touch
+                  <h2 className="font-display text-2xl sm:text-3xl font-semibold">
+                    Send an inquiry
                   </h2>
                 </div>
 
@@ -217,9 +253,12 @@ export default function Contact() {
                 <motion.button
                   whileTap={{ scale: 0.985 }}
                   type="submit"
+                  disabled={submitMutation.isPending}
                   className="button-primary auth-submit"
                 >
-                  <span>Send message</span>
+                  <span>
+                    {submitMutation.isPending ? "Sending..." : "Send message"}
+                  </span>
                   <ArrowRight size={16} />
                 </motion.button>
               </form>

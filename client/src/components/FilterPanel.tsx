@@ -23,12 +23,23 @@ export const colors = [
   { name: "Deep blue", hex: "#0a3fcc" },
 ];
 
-export const PRICE_MIN = 1500;
+export const PRICE_MIN = 0;
 export const PRICE_MAX = 12000;
+
+export type AvailabilityFilter = "all" | "in-stock" | "sold-out";
+
+export const availabilityOptions: Array<{
+  value: AvailabilityFilter;
+  label: string;
+}> = [
+  { value: "all", label: "All" },
+  { value: "in-stock", label: "In stock" },
+  { value: "sold-out", label: "Sold out" },
+];
 
 export const sortOptions = [
   { value: "featured", label: "Featured" },
-  { value: "new", label: "New in" },
+  { value: "new", label: "New arrivals" },
   { value: "price-low", label: "Price: low to high" },
   { value: "price-high", label: "Price: high to low" },
 ];
@@ -38,6 +49,8 @@ export interface FilterPanelProps {
   size: string;
   color: string;
   maxPrice: number;
+  maxPriceLimit?: number;
+  availability?: AvailabilityFilter;
   sort?: string;
   availableCategories?: string[];
   availableSizes?: string[];
@@ -47,6 +60,7 @@ export interface FilterPanelProps {
   onSizeChange: (size: string) => void;
   onColorChange: (color: string) => void;
   onPriceChange: (maxPrice: number) => void;
+  onAvailabilityChange?: (availability: AvailabilityFilter) => void;
   onSortChange?: (sort: string) => void;
   onClear: () => void;
   onClose?: () => void;
@@ -61,6 +75,7 @@ export function buildFilterUrl(filters: {
   color?: string;
   maxPrice?: number;
   price?: number;
+  availability?: AvailabilityFilter;
   q?: string;
   sort?: string;
 }): string {
@@ -72,6 +87,9 @@ export function buildFilterUrl(filters: {
   if (filters.color) params.set("color", filters.color);
   if (effectivePrice && effectivePrice < PRICE_MAX) {
     params.set("price", String(effectivePrice));
+  }
+  if (filters.availability && filters.availability !== "all") {
+    params.set("availability", filters.availability);
   }
   if (filters.q) params.set("q", filters.q);
   if (filters.sort && filters.sort !== "featured") {
@@ -87,6 +105,8 @@ export function FilterPanel({
   size,
   color,
   maxPrice,
+  maxPriceLimit = PRICE_MAX,
+  availability = "all",
   sort = "featured",
   availableCategories = categories,
   availableSizes = sizes,
@@ -96,6 +116,7 @@ export function FilterPanel({
   onSizeChange,
   onColorChange,
   onPriceChange,
+  onAvailabilityChange,
   onSortChange,
   onClear,
   onClose,
@@ -103,12 +124,15 @@ export function FilterPanel({
   totalPieces,
   isDrawer = false,
 }: FilterPanelProps) {
+  const effectiveCeiling = Math.max(PRICE_MAX, maxPriceLimit);
+  const clampedPrice = Math.min(maxPrice, effectiveCeiling);
+
   if (isDrawer) {
     return (
-      <div className="space-y-4 text-xs">
+      <div className="space-y-5 text-[13px]">
         {/* Sort */}
         <div className="filter-group space-y-2">
-          <h3 className="text-[11px] font-bold tracking-widest uppercase text-muted-foreground">
+          <h3 className="text-[13px] font-semibold text-[var(--text)]">
             Sort by
           </h3>
           <div className="flex flex-wrap gap-1.5">
@@ -116,10 +140,10 @@ export function FilterPanel({
               <button
                 key={opt.value}
                 type="button"
-                className={`filter-chip text-[10px] px-2.5 py-1 rounded-full border transition-colors ${
+                className={`text-[13px] font-medium px-3 py-1.5 rounded-lg border transition-colors ${
                   sort === opt.value
-                    ? "bg-gradient-to-r from-[#0047ff] to-[#0095ff] border-transparent text-white shadow-sm"
-                    : "border-[#0057ff]/15 text-foreground hover:border-[#0057ff] dark:hover:border-[#6cb8ff]"
+                    ? "bg-[var(--blue)] border-[var(--blue)] text-white"
+                    : "border-[var(--line)] text-[var(--text)] hover:border-[var(--blue)]"
                 }`}
                 onClick={() =>
                   onSortChange?.(
@@ -130,7 +154,6 @@ export function FilterPanel({
                 }
               >
                 <span>{opt.label}</span>
-                {sort === opt.value && <Check size={11} className="ml-1" />}
               </button>
             ))}
           </div>
@@ -139,7 +162,7 @@ export function FilterPanel({
         {/* Category */}
         {!hideCategoryFilter && (
           <div className="filter-group space-y-2">
-            <h3 className="text-[11px] font-bold tracking-widest uppercase text-muted-foreground">
+            <h3 className="text-[13px] font-semibold text-[var(--text)]">
               Category
             </h3>
             <div className="flex flex-wrap gap-1.5">
@@ -147,15 +170,14 @@ export function FilterPanel({
                 <button
                   key={item}
                   type="button"
-                  className={`filter-chip text-[10px] px-2.5 py-1 rounded-full border transition-colors ${
+                  className={`text-[13px] font-medium px-3 py-1.5 rounded-lg border transition-colors ${
                     category === item
-                      ? "bg-gradient-to-r from-[#0047ff] to-[#0095ff] border-transparent text-white shadow-sm"
-                      : "border-[#0057ff]/15 text-foreground hover:border-[#0057ff] dark:hover:border-[#6cb8ff]"
+                      ? "bg-[var(--blue)] border-[var(--blue)] text-white"
+                      : "border-[var(--line)] text-[var(--text)] hover:border-[var(--blue)]"
                   }`}
                   onClick={() => onCategoryChange(category === item ? "" : item)}
                 >
                   <span>{item}</span>
-                  {category === item && <Check size={11} className="ml-1" />}
                 </button>
               ))}
             </div>
@@ -164,7 +186,7 @@ export function FilterPanel({
 
         {/* Size */}
         <div className="filter-group space-y-2">
-          <h3 className="text-[11px] font-bold tracking-widest uppercase text-muted-foreground">
+          <h3 className="text-[13px] font-semibold text-[var(--text)]">
             Size
           </h3>
           <div className="flex flex-wrap gap-1.5">
@@ -172,10 +194,10 @@ export function FilterPanel({
               <button
                 key={item}
                 type="button"
-                className={`size-chip min-w-8 h-7 text-[10px] px-2 flex items-center justify-center rounded-full border transition-colors ${
+                className={`min-w-9 h-8 text-[13px] font-medium px-2.5 flex items-center justify-center rounded-lg border transition-colors ${
                   size === item
-                    ? "bg-gradient-to-r from-[#0047ff] to-[#0095ff] border-transparent text-white shadow-sm"
-                    : "border-[#0057ff]/15 text-foreground hover:border-[#0057ff] dark:hover:border-[#6cb8ff]"
+                    ? "bg-[var(--blue)] border-[var(--blue)] text-white"
+                    : "border-[var(--line)] text-[var(--text)] hover:border-[var(--blue)]"
                 }`}
                 onClick={() => onSizeChange(size === item ? "" : item)}
               >
@@ -187,7 +209,7 @@ export function FilterPanel({
 
         {/* Color */}
         <div className="filter-group space-y-2">
-          <h3 className="text-[11px] font-bold tracking-widest uppercase text-muted-foreground">
+          <h3 className="text-[13px] font-semibold text-[var(--text)]">
             Color
           </h3>
           <div className="flex flex-wrap gap-2">
@@ -195,23 +217,23 @@ export function FilterPanel({
               <button
                 key={item.name}
                 type="button"
-                className={`color-filter w-7 h-7 rounded-full border flex items-center justify-center relative transition-all ${
+                className={`color-filter w-8 h-8 rounded-full border flex items-center justify-center relative transition-all ${
                   color === item.name
-                    ? "outline outline-2 outline-offset-1 outline-[#0057ff] border-[#0057ff]"
-                    : "border-[#0057ff]/20 dark:border-white/20"
+                    ? "outline outline-2 outline-offset-1 outline-[var(--blue)] border-[var(--blue)]"
+                    : "border-[var(--line)]"
                 }`}
                 onClick={() => onColorChange(color === item.name ? "" : item.name)}
                 aria-label={item.name}
                 title={item.name}
               >
                 <i
-                  className="w-4 h-4 rounded-full block border border-black/15"
+                  className="w-5 h-5 rounded-full block border border-black/15"
                   style={{ backgroundColor: item.hex }}
                 />
                 {color === item.name && (
                   <Check
-                    size={11}
-                    className="absolute inset-0 m-auto text-[#071430] bg-white/85 rounded-full p-0.5"
+                    size={12}
+                    className="absolute inset-0 m-auto text-[#0b1220] bg-white/90 rounded-full p-0.5"
                   />
                 )}
               </button>
@@ -219,29 +241,58 @@ export function FilterPanel({
           </div>
         </div>
 
+        {/* Availability */}
+        {onAvailabilityChange && (
+          <div className="filter-group space-y-2">
+            <h3 className="text-[13px] font-semibold text-[var(--text)]">
+              Availability
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {availabilityOptions.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className={`text-[13px] font-medium px-3 py-1.5 rounded-lg border transition-colors ${
+                    availability === opt.value
+                      ? "bg-[var(--blue)] border-[var(--blue)] text-white"
+                      : "border-[var(--line)] text-[var(--text)] hover:border-[var(--blue)]"
+                  }`}
+                  onClick={() =>
+                    onAvailabilityChange(
+                      availability === opt.value && opt.value !== "all"
+                        ? "all"
+                        : opt.value
+                    )
+                  }
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Price */}
         <div className="filter-group price-filter space-y-1.5">
-          <div className="flex items-center justify-between text-[11px]">
-            <h3 className="font-bold tracking-widest uppercase text-muted-foreground">
-              Price
-            </h3>
-            <span className="font-medium text-foreground">
-              Up to ₹{maxPrice.toLocaleString("en-IN")}
+          <div className="flex items-center justify-between text-[13px]">
+            <h3 className="font-semibold text-[var(--text)]">Price</h3>
+            <span className="font-medium text-[var(--text)]">
+              Up to ₹{clampedPrice.toLocaleString("en-IN")}
             </span>
           </div>
           <input
             type="range"
             min={PRICE_MIN}
-            max={PRICE_MAX}
+            max={effectiveCeiling}
             step="100"
-            value={maxPrice}
+            value={clampedPrice}
             onChange={(event) => onPriceChange(Number(event.target.value))}
             aria-label="Maximum price"
-            className="w-full accent-[#0057ff]"
+            className="w-full accent-[var(--blue)]"
           />
-          <div className="flex justify-between text-[9px] text-muted-foreground">
-            <span>₹1,500</span>
-            <span>₹12,000+</span>
+          <div className="flex justify-between text-[12px] text-[var(--muted)]">
+            <span>₹0</span>
+            <span>₹{effectiveCeiling.toLocaleString("en-IN")}</span>
           </div>
         </div>
 
@@ -249,18 +300,18 @@ export function FilterPanel({
         <div className="flex items-center justify-between pt-3 border-t border-[var(--line)]">
           <button
             type="button"
-            className="text-[11px] font-semibold text-muted-foreground hover:text-[#0057ff] dark:hover:text-[#6cb8ff] transition-colors"
+            className="text-[13px] font-medium text-[var(--muted)] hover:text-[var(--blue)] transition-colors"
             onClick={onClear}
           >
             Clear all
           </button>
           <button
             type="button"
-            className="btn-electric px-4 py-2 text-[11px] font-bold rounded-full flex items-center gap-1.5"
+            className="button-primary !min-h-[38px] !px-4 !text-[13px]"
             onClick={onApply}
           >
-            <span>Apply Filters</span>
-            <ArrowDownUp size={12} />
+            <span>Apply filters</span>
+            <ArrowDownUp size={14} />
           </button>
         </div>
       </div>
@@ -271,14 +322,11 @@ export function FilterPanel({
   return (
     <div className="filter-panel">
       <div className="filter-panel-heading">
-        <div>
-          <span className="eyebrow">MAKE IT YOURS</span>
-          <h2>Filter pieces</h2>
-        </div>
+        <h2>Filter &amp; sort</h2>
         {onClose && (
           <button
             type="button"
-            className="icon-button"
+            className="icon-button rounded-full hover:bg-[var(--surface-2)]"
             onClick={onClose}
             aria-label="Close filters"
           >
@@ -306,7 +354,7 @@ export function FilterPanel({
                 }
               >
                 {opt.label}
-                {sort === opt.value && <Check size={13} />}
+                {sort === opt.value && <Check size={14} />}
               </button>
             ))}
           </div>
@@ -325,7 +373,7 @@ export function FilterPanel({
                   onClick={() => onCategoryChange(category === item ? "" : item)}
                 >
                   {item}
-                  {category === item && <Check size={13} />}
+                  {category === item && <Check size={14} />}
                 </button>
               ))}
             </div>
@@ -363,30 +411,58 @@ export function FilterPanel({
                 title={item.name}
               >
                 <i style={{ backgroundColor: item.hex }} />
-                {color === item.name && <Check size={13} className="text-[#071430]" />}
+                {color === item.name && <Check size={13} className="text-[#0b1220]" />}
               </button>
             ))}
           </div>
         </div>
 
+        {/* Availability */}
+        {onAvailabilityChange && (
+          <div className="filter-group">
+            <h3>Availability</h3>
+            <div className="filter-options">
+              {availabilityOptions.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className={`filter-chip ${
+                    availability === opt.value ? "selected" : ""
+                  }`}
+                  onClick={() =>
+                    onAvailabilityChange(
+                      availability === opt.value && opt.value !== "all"
+                        ? "all"
+                        : opt.value
+                    )
+                  }
+                >
+                  {opt.label}
+                  {availability === opt.value && <Check size={14} />}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Price */}
         <div className="filter-group price-filter">
           <div className="price-label">
             <h3>Price</h3>
-            <span>Up to ₹{maxPrice.toLocaleString("en-IN")}</span>
+            <span>Up to ₹{clampedPrice.toLocaleString("en-IN")}</span>
           </div>
           <input
             type="range"
             min={PRICE_MIN}
-            max={PRICE_MAX}
+            max={effectiveCeiling}
             step="100"
-            value={maxPrice}
+            value={clampedPrice}
             onChange={(event) => onPriceChange(Number(event.target.value))}
             aria-label="Maximum price"
           />
           <div className="price-range-labels">
-            <span>₹1,500</span>
-            <span>₹12,000+</span>
+            <span>₹0</span>
+            <span>₹{effectiveCeiling.toLocaleString("en-IN")}</span>
           </div>
         </div>
       </div>
@@ -398,7 +474,7 @@ export function FilterPanel({
         {onClose && (
           <button type="button" className="button-primary" onClick={onClose}>
             {totalPieces !== undefined
-              ? `Show ${totalPieces} pieces`
+              ? `Show ${totalPieces} ${totalPieces === 1 ? "product" : "products"}`
               : "Apply"}
             <ArrowDownUp size={15} />
           </button>

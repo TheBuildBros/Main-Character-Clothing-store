@@ -36,14 +36,9 @@ export const NavMegaMenu = memo(function NavMegaMenu({
     >
       <div className="max-w-7xl mx-auto px-6 py-8 md:py-10">
         <div className="flex items-center justify-between pb-5 mb-8 border-b border-black/5 dark:border-white/10">
-          <div className="flex items-center gap-3">
-            <span className="text-[10px] tracking-[0.25em] font-mono uppercase text-[#1e6bff]">
-              COLLECTION
-            </span>
-            <span className="text-xs text-muted-foreground font-medium">
-              Permanent Wardrobe Staples
-            </span>
-          </div>
+          <span className="text-sm font-medium text-foreground">
+            Permanent Wardrobe Staples
+          </span>
           <Link
             href="/collections"
             onClick={onClose}

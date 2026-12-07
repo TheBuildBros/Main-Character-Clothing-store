@@ -10,7 +10,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { Link } from "wouter";
-import { formatPrice, products, useStore } from "@/store/Storefront";
+import { formatPrice, useStore } from "@/store/Storefront";
 
 export type AccountDashboardUser = {
   name: string;
@@ -69,14 +69,12 @@ export default function AccountDashboard({
   isLoggingOut,
   logoutError,
 }: AccountDashboardProps) {
-  const { count, favorites } = useStore();
+  const { count, wishlistItems } = useStore();
   const [activeSection, setActiveSection] = useState<SectionId>("profile");
 
   const firstName = getFirstName(user.name);
   const initial = getUserInitial(user.name, user.email);
-  const savedProducts = products.filter((product) =>
-    favorites.includes(product.id)
-  );
+  const savedProducts = wishlistItems;
   const phoneDisplay = user.phone?.trim() ? user.phone.trim() : "Not added";
   const lastSignedInDisplay = formatLastSignedIn(user.lastSignedIn);
 
@@ -117,11 +115,10 @@ export default function AccountDashboard({
                   {initial}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <span className="eyebrow !mb-0.5">YOUR ACCOUNT</span>
-                  <h1 className="font-['Playfair_Display',Georgia,serif] text-2xl font-medium tracking-[-0.03em] leading-tight text-[var(--text)] truncate">
+                  <h1 className="font-display text-2xl font-semibold tracking-tight leading-tight text-[var(--text)] truncate">
                     Hi, {firstName}
                   </h1>
-                  <p className="mt-0.5 text-xs text-[var(--muted)] truncate">
+                  <p className="mt-0.5 text-[13px] text-[var(--muted)] truncate">
                     {user.email}
                   </p>
                 </div>
@@ -234,7 +231,7 @@ export default function AccountDashboard({
                 <div className="min-w-0">
                   <h2
                     id="account-heading-profile"
-                    className="font-['Playfair_Display',Georgia,serif] text-2xl font-medium tracking-[-0.03em] leading-tight text-[var(--text)] m-0"
+                    className="font-display text-2xl font-semibold tracking-tight leading-tight text-[var(--text)] m-0"
                   >
                     Profile
                   </h2>
@@ -246,7 +243,7 @@ export default function AccountDashboard({
 
               <dl className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 m-0">
                 <div className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+                  <dt className="text-xs font-medium text-[var(--muted)]">
                     Name
                   </dt>
                   <dd className="mt-1 ml-0 text-sm font-medium text-[var(--text)] break-words">
@@ -255,7 +252,7 @@ export default function AccountDashboard({
                 </div>
 
                 <div className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+                  <dt className="text-xs font-medium text-[var(--muted)]">
                     Email
                   </dt>
                   <dd className="mt-1 ml-0 text-sm font-medium text-[var(--text)] break-all">
@@ -264,7 +261,7 @@ export default function AccountDashboard({
                 </div>
 
                 <div className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+                  <dt className="text-xs font-medium text-[var(--muted)]">
                     Phone
                   </dt>
                   <dd className="mt-1 ml-0 text-sm font-medium text-[var(--text)]">
@@ -273,7 +270,7 @@ export default function AccountDashboard({
                 </div>
 
                 <div className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+                  <dt className="text-xs font-medium text-[var(--muted)]">
                     Role
                   </dt>
                   <dd className="mt-1 ml-0 text-sm font-medium text-[var(--text)] capitalize">
@@ -304,7 +301,7 @@ export default function AccountDashboard({
                 <div className="min-w-0">
                   <h2
                     id="account-heading-orders"
-                    className="font-['Playfair_Display',Georgia,serif] text-2xl font-medium tracking-[-0.03em] leading-tight text-[var(--text)] m-0"
+                    className="font-display text-2xl font-semibold tracking-tight leading-tight text-[var(--text)] m-0"
                   >
                     Orders
                   </h2>
@@ -349,7 +346,7 @@ export default function AccountDashboard({
                 <div className="min-w-0">
                   <h2
                     id="account-heading-wishlist"
-                    className="font-['Playfair_Display',Georgia,serif] text-2xl font-medium tracking-[-0.03em] leading-tight text-[var(--text)] m-0"
+                    className="font-display text-2xl font-semibold tracking-tight leading-tight text-[var(--text)] m-0"
                   >
                     Wishlist
                   </h2>
@@ -368,21 +365,21 @@ export default function AccountDashboard({
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {savedProducts.slice(0, 4).map((product) => (
                       <Link
-                        key={product.id}
-                        href={`/product/${product.id}`}
+                        key={product.slug}
+                        href={`/product/${product.slug}`}
                         className="flex items-center gap-3 rounded-md border border-[var(--line)] bg-[var(--surface)] p-3 hover:border-[var(--blue)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
                       >
                         <img
-                          src={product.image}
+                          src={product.imageUrl}
                           alt={product.name}
                           className="h-14 w-11 shrink-0 rounded-sm object-cover bg-[var(--surface-2)]"
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold text-[var(--text)] truncate m-0">
+                          <p className="text-[13px] font-semibold text-[var(--text)] truncate m-0">
                             {product.name}
                           </p>
-                          <p className="text-[11px] text-[var(--muted)] mt-0.5 m-0">
-                            {formatPrice(product.price)}
+                          <p className="text-[13px] text-[var(--muted)] mt-0.5 m-0">
+                            {formatPrice(product.priceRupees)}
                           </p>
                         </div>
                         <ArrowRight
@@ -446,7 +443,7 @@ export default function AccountDashboard({
                 <div className="min-w-0">
                   <h2
                     id="account-heading-bag"
-                    className="font-['Playfair_Display',Georgia,serif] text-2xl font-medium tracking-[-0.03em] leading-tight text-[var(--text)] m-0"
+                    className="font-display text-2xl font-semibold tracking-tight leading-tight text-[var(--text)] m-0"
                   >
                     Bag
                   </h2>
@@ -495,7 +492,7 @@ export default function AccountDashboard({
                 <div className="min-w-0">
                   <h2
                     id="account-heading-security"
-                    className="font-['Playfair_Display',Georgia,serif] text-2xl font-medium tracking-[-0.03em] leading-tight text-[var(--text)] m-0"
+                    className="font-display text-2xl font-semibold tracking-tight leading-tight text-[var(--text)] m-0"
                   >
                     Security
                   </h2>
@@ -507,7 +504,7 @@ export default function AccountDashboard({
 
               <div className="mt-5 flex flex-col gap-4 rounded-md border border-[var(--line)] bg-[var(--surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)] m-0">
+                  <p className="text-xs font-medium text-[var(--muted)] m-0">
                     Last sign-in
                   </p>
                   <p className="mt-1 text-sm font-medium text-[var(--text)] m-0">

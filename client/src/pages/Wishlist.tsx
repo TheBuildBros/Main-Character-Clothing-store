@@ -52,15 +52,10 @@ export default function Wishlist() {
         <ScrollReveal>
           <div className="empty-bag">
             <div className="empty-bag-icon" aria-hidden="true">
-              <Heart size={26} />
+              <Heart size={24} />
             </div>
-            <span className="eyebrow">SAVED FOR LATER</span>
-            <h1>
-              Your wishlist is
-              <br />
-              waiting for you.
-            </h1>
-            <p>Tap the heart on any piece to keep track of your favorites here.</p>
+            <h1>Your wishlist is empty</h1>
+            <p>Save pieces while browsing to come back to them anytime.</p>
             <Link
               className="button-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
               href="/collections"
@@ -70,7 +65,7 @@ export default function Wishlist() {
           </div>
         </ScrollReveal>
         <div className="bag-recommend">
-          <h2>Good place to start</h2>
+          <h2>Recommended pieces</h2>
           <div className="mini-recommendations">
             {recommendations.map((p) => (
               <Link href={`/product/${p.id}`} key={p.id}>
@@ -96,15 +91,10 @@ export default function Wishlist() {
 
       <ScrollReveal>
         <div className="bag-heading">
-          <div>
-            <span className="eyebrow">SAVED FOR LATER</span>
-            <h1>
-              Your wishlist<span className="blue-period">.</span>
-            </h1>
-          </div>
+          <h1>Wishlist</h1>
           <span>
             {wishlistItems.length}{" "}
-            {wishlistItems.length === 1 ? "PIECE" : "PIECES"}
+            {wishlistItems.length === 1 ? "item" : "items"}
           </span>
         </div>
       </ScrollReveal>
@@ -136,7 +126,7 @@ export default function Wishlist() {
                   <img src={item.imageUrl} alt={item.name} />
                 </Link>
                 <div className="bag-item-copy">
-                  <span className="eyebrow">{item.category}</span>
+                  <span className="text-[13px] text-[var(--muted)]">{item.category}</span>
                   <Link href={`/product/${item.slug}`} className="bag-item-name">
                     {item.name}
                   </Link>
@@ -161,7 +151,7 @@ export default function Wishlist() {
                       type="button"
                       disabled={isSoldOut}
                       aria-disabled={isSoldOut}
-                      className="button-primary !min-h-[36px] !px-4 !text-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                      className="button-primary !min-h-[38px] !px-4 !text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
                       aria-label={
                         isSoldOut
                           ? `${item.name} is sold out`

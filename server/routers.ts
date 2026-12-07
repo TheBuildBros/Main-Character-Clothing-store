@@ -15,6 +15,7 @@ import { addressesRouter } from "./addresses";
 import { adminRouter } from "./admin";
 import { adminAnalyticsRouter } from "./admin-analytics";
 import { adminAuthRouter } from "./admin-auth";
+import { adminCarouselRouter } from "./admin-carousel";
 import { adminCustomersRouter } from "./admin-customers";
 import { adminInventoryRouter } from "./admin-inventory";
 import { adminOrdersRouter } from "./admin-orders";
@@ -22,6 +23,7 @@ import { adminProductsRouter } from "./admin-products";
 import { cartRouter } from "./cart";
 import { catalogRouter } from "./catalog";
 import { checkoutRouter } from "./checkout";
+import { contactRouter } from "./contact";
 import { wishlistRouter } from "./wishlist";
 
 const email = z.string().trim().toLowerCase().email();
@@ -133,6 +135,7 @@ export const appRouter = router({
   admin: adminRouter,
   adminAuth: adminAuthRouter,
   adminAnalytics: adminAnalyticsRouter,
+  adminCarousel: adminCarouselRouter,
   adminOrders: adminOrdersRouter,
   adminProducts: adminProductsRouter,
   adminCustomers: adminCustomersRouter,
@@ -141,6 +144,7 @@ export const appRouter = router({
   cart: cartRouter,
   catalog: catalogRouter,
   checkout: checkoutRouter,
+  contact: contactRouter,
   wishlist: wishlistRouter,
 });
 

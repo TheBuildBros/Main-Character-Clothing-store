@@ -13,6 +13,7 @@ import {
   stockMovements,
 } from "../drizzle/schema";
 import { adminProcedure, router } from "./_core/trpc";
+import { invalidateCatalogCache } from "./catalog-cache";
 import { db } from "./db";
 import {
   ALLOWED_PRODUCT_IMAGE_MIMES,
@@ -561,6 +562,7 @@ export const adminProductsRouter = router({
             },
           });
 
+          invalidateCatalogCache();
           return { id: created.id, slug: created.slug };
         });
       } catch (err) {
@@ -767,6 +769,7 @@ export const adminProductsRouter = router({
             },
           });
 
+          invalidateCatalogCache();
           return { id: input.id, slug: input.slug };
         });
       } catch (err) {
@@ -816,6 +819,7 @@ export const adminProductsRouter = router({
             },
           });
 
+          invalidateCatalogCache();
           return updated;
         });
       } catch (err) {
@@ -931,6 +935,7 @@ export const adminProductsRouter = router({
             },
           });
 
+          invalidateCatalogCache();
           return {
             id: inserted.id,
             url: inserted.url,
@@ -985,6 +990,7 @@ export const adminProductsRouter = router({
             },
           });
 
+          invalidateCatalogCache();
           return { id: updated.id, alt: updated.alt ?? "" };
         });
       } catch (err) {
@@ -1069,6 +1075,7 @@ export const adminProductsRouter = router({
             },
           });
 
+          invalidateCatalogCache();
           return { success: true as const, mainImageUrl: mainUrl };
         });
       } catch (err) {
@@ -1139,6 +1146,7 @@ export const adminProductsRouter = router({
             },
           });
 
+          invalidateCatalogCache();
           return { success: true as const, mainImageUrl: mainUrl };
         });
       } catch (err) {
@@ -1214,6 +1222,7 @@ export const adminProductsRouter = router({
             },
           });
 
+          invalidateCatalogCache();
           return { success: true as const, slug: product.slug };
         });
       } catch (err) {
@@ -1468,6 +1477,7 @@ export async function runAdjustStock(input: {
         },
       });
 
+      invalidateCatalogCache();
       return {
         productId: input.productId,
         size: input.size,

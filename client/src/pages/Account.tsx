@@ -628,18 +628,15 @@ export default function Account() {
         </div>
 
         <div className="account-hero-content">
-          <span className="account-eyebrow">主人公のムード</span>
           <h1 className="account-hero-title">
             Your story.
             <br />
             <em>Your wardrobe.</em>
           </h1>
           <p className="account-hero-desc">
-            Save the pieces you love and find your way back when you're ready.
+            Save the pieces you love and find your way back when you&apos;re ready.
           </p>
         </div>
-
-        <span className="account-aside-note">MC / PERSONAL EDIT</span>
       </aside>
 
       {/* Right Column: Account Content & Form */}
@@ -659,9 +656,6 @@ export default function Account() {
               <div className="account-mark" aria-hidden="true">
                 <UserRound size={22} />
               </div>
-              <span className="eyebrow">
-                {mode === "forgot" ? "ACCOUNT RECOVERY" : "YOUR SPACE, YOUR PACE"}
-              </span>
               <h2>
                 {mode === "forgot"
                   ? forgotStep === "success"

@@ -10,6 +10,7 @@ import {
 import { Link, useLocation } from "wouter";
 import {
   formatPrice,
+  formatSizeLabel,
   MAX_BAG_QUANTITY,
   MIN_BAG_QUANTITY,
   products,
@@ -21,12 +22,15 @@ const STANDARD_DELIVERY_CHARGE = 199;
 
 export default function ConfirmPage() {
   const [, navigate] = useLocation();
-  const { bag, checkoutAddress, setQuantity, removeFromBag, toast } = useStore();
+  const { bag, catalogProducts, checkoutAddress, setQuantity, removeFromBag, toast } =
+    useStore();
 
   const lines = bag
     .map((line) => ({
       ...line,
-      product: products.find((p) => p.id === line.productId),
+      product:
+        catalogProducts.find((p) => p.id === line.productId) ??
+        products.find((p) => p.id === line.productId),
     }))
     .filter((line): line is typeof line & { product: NonNullable<typeof line.product> } =>
       Boolean(line.product)
@@ -87,8 +91,10 @@ export default function ConfirmPage() {
 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="eyebrow">BUY NOW · STEP 2 OF 3</span>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-2 text-[var(--text)]">
+          <span className="text-[13px] font-medium text-[var(--muted)]">
+            Step 2 of 3
+          </span>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1 text-[var(--text)]">
             Confirm details
           </h1>
         </div>
@@ -229,8 +235,8 @@ export default function ConfirmPage() {
                         >
                           {line.product.name}
                         </Link>
-                        <p className="m-0 text-xs text-[var(--muted)]">
-                          Size: <span className="text-[var(--text)] font-medium">{line.size}</span>
+                        <p className="m-0 text-[13px] text-[var(--muted)]">
+                          Size: <span className="text-[var(--text)] font-medium">{formatSizeLabel(line.size)}</span>
                           {" · "}
                           Color:{" "}
                           <span className="text-[var(--text)] font-medium">
@@ -341,7 +347,6 @@ export default function ConfirmPage() {
           aria-labelledby="confirm-price-details"
           className="order-summary lg:col-span-4"
         >
-          <span className="eyebrow">ORDER SUMMARY</span>
           <h2 id="confirm-price-details" className="!text-xl sm:!text-2xl !mb-4">
             Price details
           </h2>

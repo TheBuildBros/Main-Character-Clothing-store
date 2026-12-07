@@ -572,8 +572,10 @@ export default function AddressPage() {
 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="eyebrow">BUY NOW · STEP 1 OF 3</span>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-2 text-[var(--text)]">
+          <span className="text-[13px] font-medium text-[var(--muted)]">
+            Step 1 of 3
+          </span>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1 text-[var(--text)]">
             Delivery address
           </h1>
         </div>
@@ -596,12 +598,11 @@ export default function AddressPage() {
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <span className="eyebrow">SAVED ADDRESSES</span>
                   <h2
                     id="saved-addresses-heading"
-                    className="font-display text-lg sm:text-xl font-bold tracking-tight mt-1 text-[var(--text)] m-0"
+                    className="font-display text-lg sm:text-xl font-semibold tracking-tight text-[var(--text)] m-0"
                   >
-                    Choose a delivery address
+                    Saved addresses
                   </h2>
                 </div>
                 <button
@@ -1135,8 +1136,10 @@ export default function AddressPage() {
         {/* Right: Delivering to Summary Card */}
         <aside className="glass-card p-6 sm:p-7 lg:col-span-4 lg:sticky lg:top-6">
           <div className="flex items-center justify-between gap-2">
-            <span className="eyebrow">DELIVERING TO</span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] px-2.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-[var(--blue)]">
+            <span className="text-[13px] font-medium text-[var(--muted)]">
+              Delivering to
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] px-2.5 py-0.5 font-display text-[11px] font-medium text-[var(--text)]">
               <MapPin size={11} aria-hidden="true" />
               {values.addressType}
             </span>

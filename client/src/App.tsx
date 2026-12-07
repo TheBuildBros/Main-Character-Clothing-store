@@ -1,22 +1,23 @@
 import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
 import { Route, Switch, useLocation } from "wouter";
 import { AdminGuard } from "./components/admin/AdminGuard";
 import { AdminLayout } from "./components/admin/AdminLayout";
 import ErrorBoundary from "./components/ErrorBoundary";
-import Account from "./pages/Account";
-import Bag from "./pages/Bag";
-import AddressPage from "./pages/buy/AddressPage";
-import ConfirmPage from "./pages/buy/ConfirmPage";
-import PaymentsPage from "./pages/buy/PaymentsPage";
-import Collections from "./pages/Collections";
-import Contact from "./pages/Contact";
 import Home from "./pages/Home";
-import Product from "./pages/Product";
-import Wishlist from "./pages/Wishlist";
 import { StoreLayout, StoreProvider } from "./store/Storefront";
+
+const Collections = lazy(() => import("./pages/Collections"));
+const Product = lazy(() => import("./pages/Product"));
+const Bag = lazy(() => import("./pages/Bag"));
+const Wishlist = lazy(() => import("./pages/Wishlist"));
+const Account = lazy(() => import("./pages/Account"));
+const Contact = lazy(() => import("./pages/Contact"));
+const AddressPage = lazy(() => import("./pages/buy/AddressPage"));
+const ConfirmPage = lazy(() => import("./pages/buy/ConfirmPage"));
+const PaymentsPage = lazy(() => import("./pages/buy/PaymentsPage"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminSales = lazy(() => import("./pages/admin/AdminSales"));
@@ -29,8 +30,28 @@ const AdminCustomerDetail = lazy(
   () => import("./pages/admin/AdminCustomerDetail")
 );
 const AdminInventory = lazy(() => import("./pages/admin/AdminInventory"));
-const AdminCollections = lazy(() => import("./pages/admin/AdminCollections"));
+const AdminCarousel = lazy(() => import("./pages/admin/AdminCarousel"));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
+
+function StoreRouteFallback() {
+  return (
+    <div
+      className="min-h-[55vh] flex items-center justify-center px-4 py-16"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex flex-col items-center gap-3">
+        <span
+          className="w-7 h-7 rounded-full border-[3px] border-[#0057ff]/25 border-t-[#0057ff] animate-spin"
+          aria-hidden="true"
+        />
+        <span className="font-display text-xs font-medium tracking-wider uppercase text-[var(--muted)]">
+          Loading
+        </span>
+      </div>
+    </div>
+  );
+}
 
 function AdminRouteFallback() {
   return (
@@ -67,7 +88,7 @@ function AdminRoutes() {
             <Route path="/admin/customers" component={AdminCustomers} />
             <Route path="/admin/customers/:id" component={AdminCustomerDetail} />
             <Route path="/admin/inventory" component={AdminInventory} />
-            <Route path="/admin/collections" component={AdminCollections} />
+            <Route path="/admin/carousel" component={AdminCarousel} />
             <Route path="/admin/settings" component={AdminSettings} />
             <Route component={NotFound} />
           </Switch>
@@ -94,22 +115,24 @@ function Router() {
 
   return (
     <StoreLayout>
-      <Switch>
-        <Route path="/" component={Home} />
-        <Route path="/collections" component={Collections} />
-        <Route path="/shop/:category" component={Collections} />
-        <Route path="/limited/:tag" component={Collections} />
-        <Route path="/contact" component={Contact} />
-        <Route path="/bag" component={Bag} />
-        <Route path="/address" component={AddressPage} />
-        <Route path="/confirm" component={ConfirmPage} />
-        <Route path="/payments" component={PaymentsPage} />
-        <Route path="/wishlist" component={Wishlist} />
-        <Route path="/account" component={Account} />
-        <Route path="/product/:id" component={Product} />
-        <Route path="/404" component={NotFound} />
-        <Route component={NotFound} />
-      </Switch>
+      <Suspense fallback={<StoreRouteFallback />}>
+        <Switch>
+          <Route path="/" component={Home} />
+          <Route path="/collections" component={Collections} />
+          <Route path="/shop/:category" component={Collections} />
+          <Route path="/limited/:tag" component={Collections} />
+          <Route path="/contact" component={Contact} />
+          <Route path="/bag" component={Bag} />
+          <Route path="/address" component={AddressPage} />
+          <Route path="/confirm" component={ConfirmPage} />
+          <Route path="/payments" component={PaymentsPage} />
+          <Route path="/wishlist" component={Wishlist} />
+          <Route path="/account" component={Account} />
+          <Route path="/product/:id" component={Product} />
+          <Route path="/404" component={NotFound} />
+          <Route component={NotFound} />
+        </Switch>
+      </Suspense>
     </StoreLayout>
   );
 }

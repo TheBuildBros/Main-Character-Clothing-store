@@ -7,17 +7,20 @@ import {
   formatSizeLabel,
   mapCatalogListItemToProduct,
   ProductCard,
+  useStore,
   type CatalogCategorySlug,
   type CatalogTagSlug,
   type Product,
 } from "@/store/Storefront";
 import {
+  availabilityOptions,
   categories as defaultCategories,
   colors as defaultColors,
   FilterPanel,
   PRICE_MAX,
   sizes as defaultSizes,
   sortOptions,
+  type AvailabilityFilter,
 } from "@/components/FilterPanel";
 import { ScrollReveal, StaggerGrid, StaggerItem } from "@/components/MotionPrimitives";
 
@@ -143,6 +146,18 @@ function matchTagSlug(tagSlug: string, product: Product): boolean {
   }
 }
 
+function isProductSoldOut(product: Product): boolean {
+  if (product.sizeStocks && product.sizeStocks.length > 0) {
+    return product.sizeStocks.every((row) => row.status === "sold_out");
+  }
+  return product.sizes.length === 0;
+}
+
+function normalizeAvailabilityParam(raw: string | null): AvailabilityFilter {
+  if (raw === "in-stock" || raw === "sold-out") return raw;
+  return "all";
+}
+
 function normalizeColorParam(raw: string | null): string {
   if (!raw) return "";
   return raw.toLowerCase() === "electric" ? "Electric blue" : raw;
@@ -152,25 +167,40 @@ export default function Collections() {
   const [location, navigate] = useLocation();
   const searchString = useSearch();
   const routeParams = useParams<{ category?: string; tag?: string }>();
-  const routeCategorySlug = routeParams?.category;
-  const routeTagSlug = routeParams?.tag;
+  const pathnameOnly = location.split("?")[0] ?? "";
+  const routeCategorySlug =
+    routeParams?.category ?? pathnameOnly.match(/^\/shop\/([^/?#]+)/)?.[1];
+  const routeTagSlug =
+    routeParams?.tag ?? pathnameOnly.match(/^\/limited\/([^/?#]+)/)?.[1];
 
+  const utils = trpc.useUtils();
+  const { catalogProducts: storeCatalogProducts } = useStore();
   const queryCategory = routeSlugToCatalogCategory(routeCategorySlug);
   const queryTag = routeSlugToCatalogTag(routeTagSlug);
   const catalogQuery = trpc.catalog.listProducts.useQuery(
     { category: queryCategory, tag: queryTag, limit: 100 },
-    { retry: false, refetchOnWindowFocus: false }
+    { retry: false, refetchOnWindowFocus: false, staleTime: 0 }
   );
 
-  const products = useMemo(
-    () => (catalogQuery.data ?? []).map(mapCatalogListItemToProduct),
-    [catalogQuery.data]
+  const products = useMemo(() => {
+    if (catalogQuery.data) {
+      return catalogQuery.data.map(mapCatalogListItemToProduct);
+    }
+    return storeCatalogProducts;
+  }, [catalogQuery.data, storeCatalogProducts]);
+
+  const priceCeiling = useMemo(
+    () => Math.max(PRICE_MAX, ...products.map((p) => p.price)),
+    [products]
   );
 
   const initialParams = new URLSearchParams(searchString || "");
   const [category, setCategory] = useState(initialParams.get("category") || "");
   const [size, setSize] = useState(initialParams.get("size") || "");
   const [color, setColor] = useState(normalizeColorParam(initialParams.get("color")));
+  const [availability, setAvailability] = useState<AvailabilityFilter>(
+    normalizeAvailabilityParam(initialParams.get("availability"))
+  );
   const [maxPrice, setMaxPrice] = useState(
     initialParams.get("price") ? Number(initialParams.get("price")) : PRICE_MAX
   );
@@ -178,20 +208,46 @@ export default function Collections() {
   const [sort, setSort] = useState(initialParams.get("sort") || "featured");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [pending, setPending] = useState(false);
+  const [isSwitchingCategory, setIsSwitchingCategory] = useState(false);
   const pendingTimer = useRef<number | null>(null);
+  const switchTimer = useRef<number | null>(null);
 
-  // Sync filter state whenever route path or query string changes (clearing stale values)
+  useEffect(() => {
+    return () => {
+      if (pendingTimer.current !== null) window.clearTimeout(pendingTimer.current);
+      if (switchTimer.current !== null) window.clearTimeout(switchTimer.current);
+    };
+  }, []);
+
+  const triggerCategoryReload = () => {
+    if (switchTimer.current !== null) window.clearTimeout(switchTimer.current);
+    setIsSwitchingCategory(true);
+    switchTimer.current = window.setTimeout(() => {
+      setIsSwitchingCategory(false);
+      switchTimer.current = null;
+    }, 220);
+  };
+
+  // Sync filter state and automatically refetch category products whenever route changes
   useEffect(() => {
     const currentParams = new URLSearchParams(searchString || "");
     setCategory(routeCategorySlug ? "" : currentParams.get("category") || "");
     setSize(currentParams.get("size") || "");
     setColor(normalizeColorParam(currentParams.get("color")));
+    setAvailability(normalizeAvailabilityParam(currentParams.get("availability")));
     setMaxPrice(
-      currentParams.get("price") ? Number(currentParams.get("price")) : PRICE_MAX
+      currentParams.get("price") ? Number(currentParams.get("price")) : priceCeiling
     );
     setQuery(currentParams.get("q") || "");
     setSort(currentParams.get("sort") || "featured");
-  }, [location, searchString, routeCategorySlug, routeTagSlug]);
+  }, [location, searchString, routeCategorySlug, routeTagSlug, priceCeiling]);
+
+  useEffect(() => {
+    triggerCategoryReload();
+    void catalogQuery.refetch();
+    // Refetch automatically whenever route category or tag changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeCategorySlug, routeTagSlug]);
 
   const showLoadingBriefly = () => {
     if (pendingTimer.current !== null) window.clearTimeout(pendingTimer.current);
@@ -256,8 +312,9 @@ export default function Collections() {
     return [...fromDefaults, ...extras];
   }, [categoryScopedProducts]);
 
-  // Reset incompatible size/color when category scope changes
+  // Reset incompatible size/color when category scope changes (never while loading)
   useEffect(() => {
+    if (catalogQuery.isPending || products.length === 0) return;
     if (size && !availableSizes.includes(size)) {
       setSize("");
     }
@@ -267,7 +324,7 @@ export default function Collections() {
     ) {
       setColor("");
     }
-  }, [availableSizes, availableColors, size, color]);
+  }, [catalogQuery.isPending, products.length, availableSizes, availableColors, size, color]);
 
   const filtered = useMemo(() => {
     let list = categoryScopedProducts.filter((product) => {
@@ -278,6 +335,12 @@ export default function Collections() {
         return false;
       }
       if (color && product.color.toLowerCase() !== color.toLowerCase()) {
+        return false;
+      }
+      if (availability === "in-stock" && isProductSoldOut(product)) {
+        return false;
+      }
+      if (availability === "sold-out" && !isProductSoldOut(product)) {
         return false;
       }
       if (product.price > maxPrice) {
@@ -297,9 +360,17 @@ export default function Collections() {
     if (sort === "price-low") list = [...list].sort((a, b) => a.price - b.price);
     if (sort === "price-high") list = [...list].sort((a, b) => b.price - a.price);
     if (sort === "new")
-      list = [...list].sort((a, b) => Number(Boolean(b.tag)) - Number(Boolean(a.tag)));
+      list = [...list].sort((a, b) => {
+        const aNew = Number(
+          Boolean(a.tags?.includes("new-drop") || a.tag?.toLowerCase() === "new arrival")
+        );
+        const bNew = Number(
+          Boolean(b.tags?.includes("new-drop") || b.tag?.toLowerCase() === "new arrival")
+        );
+        return bNew - aNew;
+      });
     return list;
-  }, [categoryScopedProducts, size, color, maxPrice, query, sort]);
+  }, [categoryScopedProducts, size, color, availability, maxPrice, query, sort]);
 
   const clear = () => {
     if (pendingTimer.current !== null) window.clearTimeout(pendingTimer.current);
@@ -307,7 +378,8 @@ export default function Collections() {
     setCategory("");
     setSize("");
     setColor("");
-    setMaxPrice(PRICE_MAX);
+    setAvailability("all");
+    setMaxPrice(priceCeiling);
     setQuery("");
     setSort("featured");
     if (routeCategorySlug || routeTagSlug) {
@@ -321,37 +393,62 @@ export default function Collections() {
     Number(Boolean(category)) +
     Number(Boolean(size)) +
     Number(Boolean(color)) +
-    Number(maxPrice < PRICE_MAX) +
+    Number(availability !== "all") +
+    Number(maxPrice < priceCeiling) +
     Number(sort !== "featured");
 
   const getIntroDetails = () => {
     if (routeCategorySlug) {
       const title = routeCategorySlug.replace(/-/g, " ");
+      const formatted = title.charAt(0).toUpperCase() + title.slice(1);
       return {
         breadcrumbs: `HOME / SHOP / ${title.toUpperCase()}`,
-        eyebrow: "主人公 ESSENTIALS",
-        heading: title.charAt(0).toUpperCase() + title.slice(1),
-        sub: `Pieces from the ${title} collection.`,
+        heading: formatted,
+        sub: `Browse ${title.toLowerCase()} in our current collection.`,
       };
     }
     if (routeTagSlug) {
+      const lower = routeTagSlug.toLowerCase();
+      if (lower === "editions") {
+        return {
+          breadcrumbs: "HOME / LIMITED / EDITIONS",
+          heading: "Limited editions",
+          sub: "Small-batch garments released in numbered quantities.",
+        };
+      }
+      if (lower === "new-drops") {
+        return {
+          breadcrumbs: "HOME / LIMITED / NEW DROPS",
+          heading: "New drops",
+          sub: "Latest arrivals across apparel and accessories.",
+        };
+      }
+      if (lower === "flash-sale") {
+        return {
+          breadcrumbs: "HOME / LIMITED / FLASH SALE",
+          heading: "Flash sale",
+          sub: "Selected pieces offered at limited-time markdowns.",
+        };
+      }
       const title = routeTagSlug.replace(/-/g, " ");
       return {
         breadcrumbs: `HOME / LIMITED / ${title.toUpperCase()}`,
-        eyebrow: "主人公 LIMITED",
         heading: title.charAt(0).toUpperCase() + title.slice(1),
-        sub: `Pieces from the limited ${title} drop.`,
+        sub: `Explore pieces from the ${title} selection.`,
       };
     }
     return {
-      breadcrumbs: "HOME / SHOP ALL",
-      eyebrow: "主人公のワードローブ",
-      heading: "Pieces with a point of view.",
-      sub: "Considered fits, good fabric, room to be yourself.",
+      breadcrumbs: "HOME / COLLECTIONS",
+      heading: "All collections",
+      sub: "Tailored silhouettes, heavyweight fabrics, and everyday essentials.",
     };
   };
 
   const intro = getIntroDetails();
+
+  useEffect(() => {
+    document.title = `${intro.heading} — 主人公`;
+  }, [intro.heading]);
 
   return (
     <div className="catalog-page max-w-7xl mx-auto">
@@ -364,9 +461,6 @@ export default function Collections() {
             <span>/</span>{" "}
             {intro.breadcrumbs.replace(/^HOME\s*\/\s*/, "")}
           </div>
-          <span className="glass-pill px-4 py-1.5 rounded-full eyebrow">
-            {intro.eyebrow}
-          </span>
           <h1>{intro.heading}</h1>
           <p>{intro.sub}</p>
         </div>
@@ -375,27 +469,45 @@ export default function Collections() {
       {/* Quick Category Switcher */}
       <nav
         aria-label="Collection categories"
-        className="flex items-center gap-2 overflow-x-auto pb-3 mb-3 no-scrollbar"
+        className="category-nav-bar no-scrollbar"
       >
         {CATEGORY_BAR_LINKS.map((item) => {
-          const isAll = !item.slug && !routeCategorySlug && !routeTagSlug && !category;
+          const isAll =
+            !item.slug &&
+            !routeCategorySlug &&
+            (!routeTagSlug || routeTagSlug.toLowerCase() === "all") &&
+            !category;
+          const matchesRoute =
+            Boolean(item.slug) &&
+            (routeCategorySlug?.toLowerCase() === item.slug ||
+              (item.slug === "outerwear" && routeCategorySlug?.toLowerCase() === "jackets"));
           const isActive =
             isAll ||
-            (Boolean(item.slug) && routeCategorySlug?.toLowerCase() === item.slug) ||
-            (Boolean(item.slug) && !routeCategorySlug && category.toLowerCase() === item.label.toLowerCase());
+            matchesRoute ||
+            (Boolean(item.slug) &&
+              !routeCategorySlug &&
+              category.toLowerCase() === item.label.toLowerCase());
 
           return (
-            <Link
+            <button
               key={item.label}
-              href={item.href}
-              className={`shrink-0 px-4 py-2 rounded-full font-display text-[11px] font-bold uppercase tracking-wider transition-all border ${
-                isActive
-                  ? "bg-gradient-to-r from-[#0047ff] to-[#0095ff] border-transparent text-white shadow-[0_6px_18px_rgba(0,87,255,0.3)]"
-                  : "bg-[var(--glass-bg)] border-[var(--glass-border)] text-[var(--text)] hover:border-[var(--blue)] hover:text-[var(--blue)]"
-              }`}
+              type="button"
+              aria-pressed={isActive}
+              aria-current={isActive ? "page" : undefined}
+              onClick={() => {
+                setCategory("");
+                triggerCategoryReload();
+                void utils.catalog.listProducts.invalidate();
+                if (pathnameOnly === item.href) {
+                  void catalogQuery.refetch();
+                } else {
+                  navigate(item.href);
+                }
+              }}
+              className={`category-nav-btn${isActive ? " is-active" : ""}`}
             >
               {item.label}
-            </Link>
+            </button>
           );
         })}
       </nav>
@@ -410,11 +522,13 @@ export default function Collections() {
           <SlidersHorizontal size={16} /> Filters{" "}
           {activeCount > 0 && <span className="filter-count">{activeCount}</span>}
           <ChevronDown
-            size={14}
+            size={15}
             className={`transition-transform duration-200 ${filtersOpen ? "rotate-180" : ""}`}
           />
         </button>
-        <span className="catalog-count ml-auto">{filtered.length} PIECES</span>
+        <span className="catalog-count ml-auto">
+          {filtered.length} {filtered.length === 1 ? "product" : "products"}
+        </span>
       </div>
 
       <AnimatePresence>
@@ -431,6 +545,8 @@ export default function Collections() {
               size={size}
               color={color}
               maxPrice={maxPrice}
+              maxPriceLimit={priceCeiling}
+              availability={availability}
               sort={sort}
               availableCategories={availableCategories}
               availableSizes={availableSizes}
@@ -443,6 +559,10 @@ export default function Collections() {
                 setMaxPrice(val);
                 showLoadingBriefly();
               }}
+              onAvailabilityChange={(val) => {
+                setAvailability(val);
+                showLoadingBriefly();
+              }}
               onSortChange={(val) => changed(setSort, val)}
               onClear={clear}
               onClose={() => setFiltersOpen(false)}
@@ -452,65 +572,89 @@ export default function Collections() {
         )}
       </AnimatePresence>
 
-      <div className="active-filters">
-        {sort && sort !== "featured" && (
-          <button type="button" onClick={() => changed(setSort, "featured")}>
-            Sort: {sortOptions.find((s) => s.value === sort)?.label || sort}
-            <X size={13} />
-          </button>
-        )}
-        {category && (
-          <button type="button" onClick={() => setCategory("")}>
-            {category}
-            <X size={13} />
-          </button>
-        )}
-        {size && (
-          <button type="button" onClick={() => setSize("")}>
-            Size {size}
-            <X size={13} />
-          </button>
-        )}
-        {color && (
-          <button type="button" onClick={() => setColor("")}>
-            {color}
-            <X size={13} />
-          </button>
-        )}
-        {maxPrice < PRICE_MAX && (
-          <button type="button" onClick={() => setMaxPrice(PRICE_MAX)}>
-            Up to ₹{maxPrice.toLocaleString("en-IN")}
-            <X size={13} />
-          </button>
-        )}
-        {query && (
-          <button type="button" onClick={() => setQuery("")}>
-            Search: "{query}"
-            <X size={13} />
-          </button>
-        )}
-        {(activeCount > 0 || query) && (
+      {(activeCount > 0 || Boolean(query)) && (
+        <div className="active-filters">
+          {sort && sort !== "featured" && (
+            <button type="button" onClick={() => changed(setSort, "featured")}>
+              Sort: {sortOptions.find((s) => s.value === sort)?.label || sort}
+              <X size={13} />
+            </button>
+          )}
+          {category && (
+            <button type="button" onClick={() => setCategory("")}>
+              {category}
+              <X size={13} />
+            </button>
+          )}
+          {size && (
+            <button type="button" onClick={() => setSize("")}>
+              Size {size}
+              <X size={13} />
+            </button>
+          )}
+          {color && (
+            <button type="button" onClick={() => setColor("")}>
+              {color}
+              <X size={13} />
+            </button>
+          )}
+          {availability !== "all" && (
+            <button type="button" onClick={() => setAvailability("all")}>
+              {availabilityOptions.find((a) => a.value === availability)?.label}
+              <X size={13} />
+            </button>
+          )}
+          {maxPrice < priceCeiling && (
+            <button type="button" onClick={() => setMaxPrice(priceCeiling)}>
+              Up to ₹{maxPrice.toLocaleString("en-IN")}
+              <X size={13} />
+            </button>
+          )}
+          {query && (
+            <button type="button" onClick={() => setQuery("")}>
+              Search: &ldquo;{query}&rdquo;
+              <X size={13} />
+            </button>
+          )}
           <button type="button" className="clear-filters" onClick={clear}>
             Clear all
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      {catalogQuery.isPending || pending ? (
+      {catalogQuery.isPending || catalogQuery.isFetching || isSwitchingCategory || pending ? (
         <div
-          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 pt-4"
+          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 pt-5"
           aria-live="polite"
+          aria-busy="true"
         >
           {Array.from({ length: 4 }).map((_, index) => (
-            <div className="skeleton-card" key={index}>
-              <div className="skeleton-image" />
-              <div className="skeleton-line" />
-              <div className="skeleton-line short" />
+            <div className="flex flex-col gap-3" key={index}>
+              <div className="w-full aspect-[3/4] rounded-lg skeleton-image" />
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-3/4 rounded skeleton-line !mt-0" />
+                  <div className="h-3.5 w-1/3 rounded skeleton-line !mt-0" />
+                </div>
+                <div className="h-4 w-14 rounded skeleton-line !mt-0 shrink-0" />
+              </div>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="h-10 rounded-lg skeleton-line !mt-0 !w-full" />
+                <div className="h-10 rounded-lg skeleton-line !mt-0 !w-full" />
+              </div>
             </div>
           ))}
         </div>
       ) : filtered.length ? (
-        <StaggerGrid className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 pt-4">
+        <StaggerGrid
+          immediate
+          key={`${routeCategorySlug ?? "all"}-${routeTagSlug ?? "none"}-${category}-${sort}-${filtered.map((p) => p.id).join(",")}`}
+          className={
+            filtered.length <= 3
+              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 pt-5"
+              : "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 pt-5"
+          }
+        >
           {filtered.map((product) => (
             <StaggerItem key={product.id}>
               <ProductCard product={product} />
@@ -518,34 +662,30 @@ export default function Collections() {
           ))}
         </StaggerGrid>
       ) : (
-        <div className="empty-results mt-4">
-          <span className="empty-symbol">∅</span>
+        <div className="empty-results mt-6">
           <h2>
-            {routeCategorySlug || routeTagSlug
-              ? "No pieces here yet. Check back soon."
-              : "No pieces in this edit."}
+            {activeCount > 0 || query
+              ? "No matching products found."
+              : routeCategorySlug || routeTagSlug
+              ? "No products in this collection yet."
+              : "No products found."}
           </h2>
           <p>
-            {routeCategorySlug || routeTagSlug
-              ? "Check back soon for upcoming drops and additions to this edit."
-              : "Try a different size, color or price range."}
+            {activeCount > 0 || query
+              ? "Try adjusting or clearing your active filters to see more products."
+              : "Check back soon for new additions to this collection."}
           </p>
-          {routeCategorySlug || routeTagSlug ? (
-            <Link href="/collections" className="button-primary inline-flex items-center gap-2">
-              View all pieces
-            </Link>
-          ) : (
+          {activeCount > 0 || query ? (
             <button type="button" className="button-primary" onClick={clear}>
-              Reset filters
+              Clear filters
             </button>
+          ) : (
+            <Link href="/collections" className="button-primary inline-flex items-center gap-2">
+              View all products
+            </Link>
           )}
         </div>
       )}
-
-      <div className="catalog-note">
-        <span>MADE TO BE WORN, NOT KEPT.</span>
-        <span>Thoughtful choices. Everyday ease.</span>
-      </div>
     </div>
   );
 }

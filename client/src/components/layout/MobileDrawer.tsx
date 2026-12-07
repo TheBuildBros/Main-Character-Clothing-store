@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useMemo, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { X, ArrowRight, Search, Sun, Moon, Heart, ShoppingBag, UserRound, SlidersHorizontal } from "lucide-react";
@@ -9,8 +9,16 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { NAV_CONFIG, isNavItemActive } from "./navConfig";
-import { useStore } from "@/store/Storefront";
-import { FilterPanel, PRICE_MAX, buildFilterUrl } from "@/components/FilterPanel";
+import { formatSizeLabel, products, useStore } from "@/store/Storefront";
+import {
+  categories as defaultCategories,
+  colors as defaultColors,
+  FilterPanel,
+  PRICE_MAX,
+  sizes as defaultSizes,
+  buildFilterUrl,
+  type AvailabilityFilter,
+} from "@/components/FilterPanel";
 
 interface MobileDrawerProps {
   isOpen: boolean;
@@ -21,13 +29,52 @@ interface MobileDrawerProps {
 export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: MobileDrawerProps) {
   const [location, navigate] = useLocation();
   const shouldReduceMotion = useReducedMotion();
-  const { count, favorites, theme, toggleTheme } = useStore();
+  const { count, favorites, theme, toggleTheme, catalogProducts } = useStore();
   const [searchQuery, setSearchQuery] = useState("");
+
+  const sourceProducts = useMemo(
+    () => (catalogProducts.length > 0 ? catalogProducts : products),
+    [catalogProducts]
+  );
+
+  const priceCeiling = useMemo(
+    () => Math.max(PRICE_MAX, ...sourceProducts.map((p) => p.price)),
+    [sourceProducts]
+  );
+
+  const availableCategories = useMemo(() => {
+    const present = new Set(sourceProducts.map((p) => p.category));
+    const ordered = defaultCategories.filter((c) => present.has(c));
+    return ordered.length ? ordered : defaultCategories;
+  }, [sourceProducts]);
+
+  const availableSizes = useMemo(() => {
+    const present = new Set<string>();
+    sourceProducts.forEach((p) =>
+      p.sizes.forEach((s) => present.add(formatSizeLabel(s)))
+    );
+    const ordered = defaultSizes.filter((s) => present.has(s));
+    return ordered.length ? ordered : defaultSizes;
+  }, [sourceProducts]);
+
+  const availableColors = useMemo(() => {
+    const map = new Map<string, string>();
+    sourceProducts.forEach((p) => {
+      if (!map.has(p.color)) map.set(p.color, p.colorHex);
+    });
+    if (!map.size) return defaultColors;
+    const fromDefaults = defaultColors.filter((c) => map.has(c.name));
+    const extras = Array.from(map.entries())
+      .filter(([name]) => !defaultColors.some((d) => d.name === name))
+      .map(([name, hex]) => ({ name, hex }));
+    return [...fromDefaults, ...extras];
+  }, [sourceProducts]);
 
   // Drawer filter states synchronized with URL
   const [drawerCategory, setDrawerCategory] = useState("");
   const [drawerSize, setDrawerSize] = useState("");
   const [drawerColor, setDrawerColor] = useState("");
+  const [drawerAvailability, setDrawerAvailability] = useState<AvailabilityFilter>("all");
   const [drawerMaxPrice, setDrawerMaxPrice] = useState(PRICE_MAX);
   const [drawerSort, setDrawerSort] = useState("featured");
 
@@ -42,10 +89,14 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
           ? "Electric blue"
           : p.get("color") || ""
       );
-      setDrawerMaxPrice(p.get("price") ? Number(p.get("price")) : PRICE_MAX);
+      const avail = p.get("availability");
+      setDrawerAvailability(
+        avail === "in-stock" || avail === "sold-out" ? avail : "all"
+      );
+      setDrawerMaxPrice(p.get("price") ? Number(p.get("price")) : priceCeiling);
       setDrawerSort(p.get("sort") || "featured");
     }
-  }, [isOpen, location]);
+  }, [isOpen, location, priceCeiling]);
 
   // Lock body scroll while drawer is open
   useEffect(() => {
@@ -91,6 +142,7 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
     category?: string;
     size?: string;
     color?: string;
+    availability?: AvailabilityFilter;
     maxPrice?: number;
     sort?: string;
   }) => {
@@ -98,6 +150,10 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
       category: newFilters.category !== undefined ? newFilters.category : drawerCategory,
       size: newFilters.size !== undefined ? newFilters.size : drawerSize,
       color: newFilters.color !== undefined ? newFilters.color : drawerColor,
+      availability:
+        newFilters.availability !== undefined
+          ? newFilters.availability
+          : drawerAvailability,
       maxPrice: newFilters.maxPrice !== undefined ? newFilters.maxPrice : drawerMaxPrice,
       sort: newFilters.sort !== undefined ? newFilters.sort : drawerSort,
     };
@@ -105,6 +161,9 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
     if (newFilters.category !== undefined) setDrawerCategory(newFilters.category);
     if (newFilters.size !== undefined) setDrawerSize(newFilters.size);
     if (newFilters.color !== undefined) setDrawerColor(newFilters.color);
+    if (newFilters.availability !== undefined) {
+      setDrawerAvailability(newFilters.availability);
+    }
     if (newFilters.maxPrice !== undefined) setDrawerMaxPrice(newFilters.maxPrice);
     if (newFilters.sort !== undefined) setDrawerSort(newFilters.sort);
 
@@ -117,7 +176,8 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
     setDrawerCategory("");
     setDrawerSize("");
     setDrawerColor("");
-    setDrawerMaxPrice(PRICE_MAX);
+    setDrawerAvailability("all");
+    setDrawerMaxPrice(priceCeiling);
     setDrawerSort("featured");
     onClose();
     navigate("/collections");
@@ -127,7 +187,8 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
     Number(Boolean(drawerCategory)) +
     Number(Boolean(drawerSize)) +
     Number(Boolean(drawerColor)) +
-    Number(drawerMaxPrice < PRICE_MAX) +
+    Number(drawerAvailability !== "all") +
+    Number(drawerMaxPrice < priceCeiling) +
     Number(drawerSort !== "featured");
 
   const homeConfig = NAV_CONFIG.find((item) => item.id === "home");
@@ -358,11 +419,19 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                         category={drawerCategory}
                         size={drawerSize}
                         color={drawerColor}
+                        availability={drawerAvailability}
                         maxPrice={drawerMaxPrice}
+                        maxPriceLimit={priceCeiling}
                         sort={drawerSort}
+                        availableCategories={availableCategories}
+                        availableSizes={availableSizes}
+                        availableColors={availableColors}
                         onCategoryChange={(val) => applyFiltersAndNavigate({ category: val })}
                         onSizeChange={(val) => applyFiltersAndNavigate({ size: val })}
                         onColorChange={(val) => applyFiltersAndNavigate({ color: val })}
+                        onAvailabilityChange={(val) =>
+                          applyFiltersAndNavigate({ availability: val })
+                        }
                         onPriceChange={(val) => setDrawerMaxPrice(val)}
                         onSortChange={(val) => applyFiltersAndNavigate({ sort: val })}
                         onClear={handleClearFilters}

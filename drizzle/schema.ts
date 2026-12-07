@@ -468,3 +468,22 @@ export const stockMovements = pgTable(
 );
 
 export type StockMovement = typeof stockMovements.$inferSelect;
+
+export const heroCarouselImages = pgTable(
+  "hero_carousel_images",
+  {
+    id: serial("id").primaryKey(),
+    url: text("url").notNull(),
+    alt: varchar("alt", { length: 200 })
+      .default("Main Character product photograph")
+      .notNull(),
+    position: integer("position").default(0).notNull(),
+    isActive: boolean("is_active").default(true).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("hero_carousel_images_position_idx").on(table.position),
+  ]
+);
+
+export type HeroCarouselImage = typeof heroCarouselImages.$inferSelect;
