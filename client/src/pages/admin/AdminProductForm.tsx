@@ -9,6 +9,7 @@ import {
 import {
   ArrowDown,
   ArrowLeft,
+  ArrowRight,
   ArrowUp,
   ImagePlus,
   Star,
@@ -98,7 +99,27 @@ type FormState = {
   tags: TagValue[];
 };
 
-const FIELD_TO_TAB: Record<string, string> = {
+type TabKey = "details" | "pricing" | "stock" | "images" | "policies" | "tags";
+
+const TAB_ORDER: readonly TabKey[] = [
+  "details",
+  "pricing",
+  "stock",
+  "images",
+  "policies",
+  "tags",
+] as const;
+
+const TAB_LABELS: Record<TabKey, string> = {
+  details: "Details",
+  pricing: "Pricing",
+  stock: "Stock",
+  images: "Images",
+  policies: "Policies and care",
+  tags: "Tags",
+};
+
+const FIELD_TO_TAB: Record<string, TabKey> = {
   name: "details",
   slug: "details",
   category: "details",
@@ -114,6 +135,28 @@ const FIELD_TO_TAB: Record<string, string> = {
   returnPolicy: "policies",
   sizeGuide: "policies",
   tags: "tags",
+};
+
+const FIELD_TO_INPUT_ID: Record<string, string> = {
+  name: "product-name",
+  slug: "product-slug",
+  category: "product-category",
+  color: "product-color",
+  colorHex: "product-color-hex",
+  description: "product-description",
+  priceRupees: "product-price",
+  compareAtPriceRupees: "product-compare-price",
+  sizes: "size-stock-XS",
+  careInstructions: "product-care",
+  replacementPolicy: "product-replacement-policy",
+  returnPolicy: "product-return-policy",
+  sizeGuide: "product-size-guide",
+  tags: "product-tag-new-drop",
+};
+
+type StepValidationResult = {
+  errors: Record<string, string>;
+  firstInvalidInputId: string | null;
 };
 
 function makeEmptyForm(): FormState {
@@ -269,12 +312,31 @@ export default function AdminProductForm() {
   const [isNewRoute] = useRoute("/admin/products/new");
   const [isEditRoute, editParams] = useRoute("/admin/products/:id");
 
-  const productId =
+  const routeProductId =
     !isNewRoute && isEditRoute && editParams?.id
       ? Number(editParams.id)
       : null;
-  const isEditing =
-    productId !== null && Number.isInteger(productId) && productId > 0;
+  const validRouteProductId =
+    routeProductId !== null &&
+    Number.isInteger(routeProductId) &&
+    routeProductId > 0
+      ? routeProductId
+      : null;
+  const routeKey = isNewRoute
+    ? "new"
+    : validRouteProductId !== null
+    ? String(validRouteProductId)
+    : "invalid";
+
+  const [productId, setProductId] = useState<number | null>(validRouteProductId);
+  const isEditing = productId !== null;
+  const hasInvalidEditId =
+    !isNewRoute && isEditRoute && validRouteProductId === null && productId === null;
+
+  const createdIdRef = useRef<number | null>(null);
+  const hydratedProductIdRef = useRef<number | null>(null);
+  const prevRouteKeyRef = useRef<string>(routeKey);
+  const savingRef = useRef(false);
 
   const utils = trpc.useUtils();
   const productQuery = trpc.adminProducts.get.useQuery(
@@ -290,7 +352,7 @@ export default function AdminProductForm() {
   const reorderImagesMutation = trpc.adminProducts.reorderImages.useMutation();
   const deleteImageMutation = trpc.adminProducts.deleteImage.useMutation();
 
-  const [activeTab, setActiveTab] = useState("details");
+  const [activeTab, setActiveTab] = useState<TabKey>("details");
   const [form, setForm] = useState<FormState>(() => makeEmptyForm());
   const [baselineJson, setBaselineJson] = useState(() =>
     JSON.stringify(makeEmptyForm())
@@ -313,21 +375,62 @@ export default function AdminProductForm() {
   const [deleteConfirmSlug, setDeleteConfirmSlug] = useState("");
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
 
-  // Sync loaded product into form state
+  // Sync route changes without resetting form after in-place create -> /admin/products/:id
   useEffect(() => {
-    if (!isEditing) {
+    if (prevRouteKeyRef.current === routeKey) return;
+    prevRouteKeyRef.current = routeKey;
+
+    if (
+      validRouteProductId !== null &&
+      createdIdRef.current === validRouteProductId
+    ) {
+      return;
+    }
+
+    if (isNewRoute) {
       const fresh = makeEmptyForm();
+      createdIdRef.current = null;
+      hydratedProductIdRef.current = null;
+      setProductId(null);
+      setActiveTab("details");
       setForm(fresh);
       setBaselineJson(JSON.stringify(fresh));
       setSlugEditedManually(false);
       setFieldErrors({});
       setFormError("");
       setFormSuccess("");
+      setImageError("");
+      setImageAlts({});
       return;
     }
 
+    if (validRouteProductId !== null) {
+      createdIdRef.current = null;
+      hydratedProductIdRef.current = null;
+      setProductId(validRouteProductId);
+      setActiveTab("details");
+      setFieldErrors({});
+      setFormError("");
+      setFormSuccess("");
+      setImageError("");
+      setImageAlts({});
+    }
+  }, [isNewRoute, routeKey, validRouteProductId]);
+
+  // Hydrate form once when opening an existing product; never overwrite in-session created form
+  useEffect(() => {
     const data = productQuery.data;
-    if (!data) return;
+    if (!data || productId === null || data.id !== productId) return;
+
+    setImageAlts((prev) =>
+      Object.fromEntries(
+        data.images.map((img) => [img.id, prev[img.id] ?? img.alt])
+      )
+    );
+
+    if (hydratedProductIdRef.current === data.id) {
+      return;
+    }
 
     const loaded: FormState = {
       name: data.name,
@@ -355,13 +458,11 @@ export default function AdminProductForm() {
       tags: data.tags as TagValue[],
     };
 
+    hydratedProductIdRef.current = data.id;
     setForm(loaded);
     setBaselineJson(JSON.stringify(loaded));
     setSlugEditedManually(true);
-    setImageAlts(
-      Object.fromEntries(data.images.map((img) => [img.id, img.alt]))
-    );
-  }, [isEditing, productQuery.data]);
+  }, [productId, productQuery.data]);
 
   const isDirty = useMemo(
     () => JSON.stringify(form) !== baselineJson,
@@ -386,120 +487,195 @@ export default function AdminProductForm() {
     }
   };
 
-  const validateClient = (): Record<string, string> => {
-    const errs: Record<string, string> = {};
-    const nameTrim = form.name.trim();
-    const slugTrim = form.slug.trim().toLowerCase();
-    const colorTrim = form.color.trim();
-    const colorHexTrim = form.colorHex.trim();
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => {
+      if (!(field in prev)) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
-    if (nameTrim.length < 2 || nameTrim.length > 200) {
-      errs.name = "Name must be between 2 and 200 characters.";
-    }
-    if (!/^[a-z0-9-]{2,120}$/.test(slugTrim)) {
-      errs.slug =
-        "Slug must be 2–120 characters using lowercase letters, digits, and hyphens.";
-    }
-    if (colorTrim.length < 1 || colorTrim.length > 60) {
-      errs.color = "Color is required (1–60 characters).";
-    }
-    if (colorHexTrim && !/^#[0-9a-fA-F]{6}$/.test(colorHexTrim)) {
-      errs.colorHex = "Color hex must be #RRGGBB or blank.";
-    }
-    if (form.description.length > 2000) {
-      errs.description = "Description cannot exceed 2000 characters.";
-    }
-
-    const priceNum = Number(form.priceRupees);
-    if (
-      !form.priceRupees.trim() ||
-      Number.isNaN(priceNum) ||
-      priceNum < 1 ||
-      priceNum > 1_000_000
-    ) {
-      errs.priceRupees = "Enter a price between ₹1 and ₹10,00,000.";
-    } else if (Math.abs(priceNum * 100 - Math.round(priceNum * 100)) >= 1e-6) {
-      errs.priceRupees = "Price can have at most two decimal places.";
-    }
-
-    if (form.compareAtPriceRupees.trim()) {
-      const compareNum = Number(form.compareAtPriceRupees);
-      if (
-        Number.isNaN(compareNum) ||
-        compareNum < 1 ||
-        compareNum > 1_000_000
-      ) {
-        errs.compareAtPriceRupees =
-          "Compare-at price must be between ₹1 and ₹10,00,000.";
-      } else if (
-        Math.abs(compareNum * 100 - Math.round(compareNum * 100)) >= 1e-6
-      ) {
-        errs.compareAtPriceRupees =
-          "Compare-at price can have at most two decimal places.";
-      } else if (!Number.isNaN(priceNum) && compareNum <= priceNum) {
-        errs.compareAtPriceRupees =
-          "Compare-at price must be greater than price.";
+  const focusField = (inputId: string) => {
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById(inputId);
+      if (el instanceof HTMLElement) {
+        el.focus();
       }
-    }
+    });
+  };
 
-    for (const row of form.sizes) {
-      if (row.stock.trim() !== "") {
-        const n = Number(row.stock);
-        if (!Number.isInteger(n) || n < 0 || n > 100_000) {
-          errs.sizes = `Invalid stock for size ${row.size} (0–100,000 whole number).`;
+  const validateTab = (tab: TabKey): StepValidationResult => {
+    const errors: Record<string, string> = {};
+    let firstInvalidInputId: string | null = null;
+    const recordError = (field: string, message: string, inputId?: string) => {
+      if (!errors[field]) {
+        errors[field] = message;
+      }
+      if (!firstInvalidInputId) {
+        firstInvalidInputId = inputId ?? FIELD_TO_INPUT_ID[field] ?? null;
+      }
+    };
+
+    if (tab === "details") {
+      const nameTrim = form.name.trim();
+      const slugTrim = form.slug.trim().toLowerCase();
+      const colorTrim = form.color.trim();
+      const colorHexTrim = form.colorHex.trim();
+
+      if (nameTrim.length < 2 || nameTrim.length > 200) {
+        recordError("name", "Name must be between 2 and 200 characters.");
+      }
+      if (!/^[a-z0-9-]{2,120}$/.test(slugTrim)) {
+        recordError(
+          "slug",
+          "Slug must be 2–120 characters using lowercase letters, digits, and hyphens."
+        );
+      }
+      if (colorTrim.length < 1 || colorTrim.length > 60) {
+        recordError("color", "Color is required (1–60 characters).");
+      }
+      if (colorHexTrim && !/^#[0-9a-fA-F]{6}$/.test(colorHexTrim)) {
+        recordError("colorHex", "Color hex must be #RRGGBB or blank.");
+      }
+      if (form.description.length > 2000) {
+        recordError("description", "Description cannot exceed 2000 characters.");
+      }
+    } else if (tab === "pricing") {
+      const priceNum = Number(form.priceRupees);
+      if (
+        !form.priceRupees.trim() ||
+        Number.isNaN(priceNum) ||
+        priceNum < 1 ||
+        priceNum > 1_000_000
+      ) {
+        recordError("priceRupees", "Enter a price between ₹1 and ₹10,00,000.");
+      } else if (Math.abs(priceNum * 100 - Math.round(priceNum * 100)) >= 1e-6) {
+        recordError("priceRupees", "Price can have at most two decimal places.");
+      }
+
+      if (form.compareAtPriceRupees.trim()) {
+        const compareNum = Number(form.compareAtPriceRupees);
+        if (
+          Number.isNaN(compareNum) ||
+          compareNum < 1 ||
+          compareNum > 1_000_000
+        ) {
+          recordError(
+            "compareAtPriceRupees",
+            "Compare-at price must be between ₹1 and ₹10,00,000."
+          );
+        } else if (
+          Math.abs(compareNum * 100 - Math.round(compareNum * 100)) >= 1e-6
+        ) {
+          recordError(
+            "compareAtPriceRupees",
+            "Compare-at price can have at most two decimal places."
+          );
+        } else if (!Number.isNaN(priceNum) && compareNum <= priceNum) {
+          recordError(
+            "compareAtPriceRupees",
+            "Compare-at price must be greater than price."
+          );
+        }
+      }
+    } else if (tab === "stock") {
+      for (const row of form.sizes) {
+        if (row.stock.trim() !== "") {
+          const n = Number(row.stock);
+          if (!Number.isInteger(n) || n < 0 || n > 100_000) {
+            recordError(
+              "sizes",
+              `Invalid stock for size ${row.size} (0–100,000 whole number).`,
+              `size-stock-${row.size}`
+            );
+            break;
+          }
+        }
+        const th = Number(row.lowStockThreshold || "5");
+        if (!Number.isInteger(th) || th < 0 || th > 1000) {
+          recordError(
+            "sizes",
+            `Invalid threshold for size ${row.size} (0–1,000 whole number).`,
+            `size-threshold-${row.size}`
+          );
           break;
         }
       }
-      const th = Number(row.lowStockThreshold || "5");
-      if (!Number.isInteger(th) || th < 0 || th > 1000) {
-        errs.sizes = `Invalid threshold for size ${row.size} (0–1,000 whole number).`;
-        break;
+    } else if (tab === "policies") {
+      const careLines = form.careText
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+      if (careLines.length > 10) {
+        recordError("careInstructions", "Enter at most 10 care instruction lines.");
+      } else if (careLines.some((l) => l.length > 200)) {
+        recordError(
+          "careInstructions",
+          "Each care instruction line must be 200 characters or fewer."
+        );
+      }
+
+      if (form.replacementPolicy.length > 1000) {
+        recordError(
+          "replacementPolicy",
+          "Replacement policy cannot exceed 1000 characters."
+        );
+      }
+      if (form.returnPolicy.length > 1000) {
+        recordError("returnPolicy", "Return policy cannot exceed 1000 characters.");
+      }
+      if (form.sizeGuide.length > 2000) {
+        recordError("sizeGuide", "Size guide cannot exceed 2000 characters.");
       }
     }
 
-    const careLines = form.careText
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
-    if (careLines.length > 10) {
-      errs.careInstructions = "Enter at most 10 care instruction lines.";
-    } else if (careLines.some((l) => l.length > 200)) {
-      errs.careInstructions = "Each care instruction line must be 200 characters or fewer.";
-    }
-
-    if (form.replacementPolicy.length > 1000) {
-      errs.replacementPolicy = "Replacement policy cannot exceed 1000 characters.";
-    }
-    if (form.returnPolicy.length > 1000) {
-      errs.returnPolicy = "Return policy cannot exceed 1000 characters.";
-    }
-    if (form.sizeGuide.length > 2000) {
-      errs.sizeGuide = "Size guide cannot exceed 2000 characters.";
-    }
-
-    return errs;
+    return { errors, firstInvalidInputId };
   };
 
-  const handleSave = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setFormError("");
-    setFormSuccess("");
-
-    const clientErrs = validateClient();
-    setFieldErrors(clientErrs);
-    const firstField = Object.keys(clientErrs)[0];
-    if (firstField) {
-      const targetTab = FIELD_TO_TAB[firstField];
-      if (targetTab) setActiveTab(targetTab);
-      return;
-    }
-
+  const buildPayload = (currentTab: TabKey) => {
     const careInstructions = form.careText
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
 
-    const payload = {
+    const parsedPrice = Number(form.priceRupees);
+    const hasValidPrice =
+      form.priceRupees.trim() !== "" &&
+      !Number.isNaN(parsedPrice) &&
+      parsedPrice >= 1 &&
+      parsedPrice <= 1_000_000 &&
+      Math.abs(parsedPrice * 100 - Math.round(parsedPrice * 100)) < 1e-6;
+
+    const resolvedPriceRupees =
+      currentTab === "pricing"
+        ? parsedPrice
+        : hasValidPrice
+        ? parsedPrice
+        : productQuery.data?.priceRupees ?? 1;
+
+    const parsedCompare = form.compareAtPriceRupees.trim()
+      ? Number(form.compareAtPriceRupees)
+      : null;
+    const hasValidCompare =
+      parsedCompare !== null &&
+      !Number.isNaN(parsedCompare) &&
+      parsedCompare >= 1 &&
+      parsedCompare <= 1_000_000 &&
+      Math.abs(parsedCompare * 100 - Math.round(parsedCompare * 100)) < 1e-6 &&
+      parsedCompare > resolvedPriceRupees;
+
+    const resolvedCompareAtPriceRupees =
+      currentTab === "pricing"
+        ? parsedCompare
+        : hasValidCompare
+        ? parsedCompare
+        : productQuery.data?.compareAtPriceRupees != null &&
+          productQuery.data.compareAtPriceRupees > resolvedPriceRupees
+        ? productQuery.data.compareAtPriceRupees
+        : null;
+
+    return {
       name: form.name.trim(),
       slug: form.slug.trim().toLowerCase(),
       category: form.category,
@@ -510,10 +686,8 @@ export default function AdminProductForm() {
       replacementPolicy: form.replacementPolicy.trim() || null,
       returnPolicy: form.returnPolicy.trim() || null,
       sizeGuide: form.sizeGuide.trim() || null,
-      priceRupees: Number(form.priceRupees),
-      compareAtPriceRupees: form.compareAtPriceRupees.trim()
-        ? Number(form.compareAtPriceRupees)
-        : null,
+      priceRupees: resolvedPriceRupees,
+      compareAtPriceRupees: resolvedCompareAtPriceRupees,
       isPublished: form.isPublished,
       tags: form.tags,
       sizes: form.sizes.map((row) => ({
@@ -522,21 +696,76 @@ export default function AdminProductForm() {
         lowStockThreshold: Number(row.lowStockThreshold.trim() || "5"),
       })),
     };
+  };
+
+  const currentTabIndex = TAB_ORDER.indexOf(activeTab);
+  const prevTab: TabKey | null =
+    currentTabIndex > 0 ? TAB_ORDER[currentTabIndex - 1] : null;
+  const nextTab: TabKey | null =
+    currentTabIndex < TAB_ORDER.length - 1 ? TAB_ORDER[currentTabIndex + 1] : null;
+
+  const performSave = async ({
+    advanceOnSuccess,
+  }: {
+    advanceOnSuccess: boolean;
+  }) => {
+    if (savingRef.current) return;
+    setFormError("");
+    setFormSuccess("");
+
+    const currentValidation = validateTab(activeTab);
+    if (Object.keys(currentValidation.errors).length > 0) {
+      setFieldErrors(currentValidation.errors);
+      if (currentValidation.firstInvalidInputId) {
+        focusField(currentValidation.firstInvalidInputId);
+      }
+      return;
+    }
+
+    if (productId === null && activeTab !== "details") {
+      const detailsValidation = validateTab("details");
+      if (Object.keys(detailsValidation.errors).length > 0) {
+        setFieldErrors(detailsValidation.errors);
+        setActiveTab("details");
+        if (detailsValidation.firstInvalidInputId) {
+          focusField(detailsValidation.firstInvalidInputId);
+        }
+        return;
+      }
+    }
+
+    setFieldErrors({});
+    const payload = buildPayload(activeTab);
+    savingRef.current = true;
 
     try {
-      if (isEditing && productId) {
+      if (productId !== null) {
         await updateMutation.mutateAsync({ id: productId, ...payload });
         setBaselineJson(JSON.stringify(form));
-        setFormSuccess("Product saved.");
+        if (advanceOnSuccess && nextTab) {
+          setActiveTab(nextTab);
+        }
+        setFormSuccess("Saved");
         await Promise.all([
           utils.adminProducts.get.invalidate({ id: productId }),
           utils.adminProducts.list.invalidate(),
         ]);
       } else {
         const created = await createMutation.mutateAsync(payload);
+        createdIdRef.current = created.id;
+        hydratedProductIdRef.current = created.id;
+        setProductId(created.id);
         setBaselineJson(JSON.stringify(form));
+        const targetNextTab: TabKey =
+          activeTab === "details" ? "pricing" : nextTab ?? activeTab;
+        setActiveTab(targetNextTab);
+        setFormSuccess(
+          activeTab === "details"
+            ? "Details saved. Continue with pricing."
+            : "Saved"
+        );
+        setLocation(`/admin/products/${created.id}`, { replace: true });
         await utils.adminProducts.list.invalidate();
-        setLocation(`/admin/products/${created.id}`);
       }
     } catch (err: unknown) {
       const mapped = extractServerFieldErrors(err);
@@ -544,7 +773,13 @@ export default function AdminProductForm() {
         setFieldErrors(mapped);
         const firstServerField = Object.keys(mapped)[0];
         const targetTab = FIELD_TO_TAB[firstServerField];
-        if (targetTab) setActiveTab(targetTab);
+        if (targetTab) {
+          setActiveTab(targetTab);
+        }
+        const targetInputId = FIELD_TO_INPUT_ID[firstServerField];
+        if (targetInputId) {
+          focusField(targetInputId);
+        }
       } else {
         const msg =
           err &&
@@ -555,6 +790,26 @@ export default function AdminProductForm() {
             : "Unable to save product.";
         setFormError(msg);
       }
+    } finally {
+      savingRef.current = false;
+    }
+  };
+
+  const handleSave = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void performSave({ advanceOnSuccess: false });
+  };
+
+  const handleBackStep = () => {
+    if (!prevTab) return;
+    setFormError("");
+    setFormSuccess("");
+    setActiveTab(prevTab);
+  };
+
+  const handleTabChange = (nextValue: string) => {
+    if ((TAB_ORDER as readonly string[]).includes(nextValue)) {
+      setActiveTab(nextValue as TabKey);
     }
   };
 
@@ -703,7 +958,12 @@ export default function AdminProductForm() {
     }
   };
 
-  if (isEditing && productQuery.isLoading) {
+  const isHydratingInitialEdit =
+    isEditing &&
+    createdIdRef.current !== productId &&
+    hydratedProductIdRef.current !== productId;
+
+  if (isHydratingInitialEdit && productQuery.isLoading) {
     return (
       <div className="space-y-6" aria-label="Loading product">
         <div className="skeleton-line !h-8 !w-56 !mt-0" />
@@ -715,7 +975,12 @@ export default function AdminProductForm() {
     );
   }
 
-  if (isEditing && (productQuery.isError || !productQuery.data)) {
+  if (
+    hasInvalidEditId ||
+    (isEditing &&
+      createdIdRef.current !== productId &&
+      (productQuery.isError || (!productQuery.isLoading && !productQuery.data)))
+  ) {
     return (
       <div className="space-y-4">
         <button
@@ -780,8 +1045,11 @@ export default function AdminProductForm() {
         </div>
       )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-5">
-        <TabsList className="w-full justify-start overflow-x-auto h-auto flex-wrap gap-1 bg-[var(--surface-2)] p-1.5 rounded-xl border border-[var(--line)]">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-5">
+        <TabsList
+          aria-label="Product form sections"
+          className="w-full justify-start overflow-x-auto h-auto flex-wrap gap-1 bg-[var(--surface-2)] p-1.5 rounded-xl border border-[var(--line)]"
+        >
           <TabsTrigger value="details" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
             Details
           </TabsTrigger>
@@ -819,6 +1087,8 @@ export default function AdminProductForm() {
                   value={form.name}
                   onChange={(e) => {
                     const nextName = e.target.value;
+                    clearFieldError("name");
+                    if (!slugEditedManually) clearFieldError("slug");
                     setForm((prev) => ({
                       ...prev,
                       name: nextName,
@@ -852,6 +1122,7 @@ export default function AdminProductForm() {
                   value={form.slug}
                   onChange={(e) => {
                     setSlugEditedManually(true);
+                    clearFieldError("slug");
                     setForm((prev) => ({
                       ...prev,
                       slug: e.target.value.toLowerCase(),
@@ -920,9 +1191,10 @@ export default function AdminProductForm() {
                   id="product-color"
                   type="text"
                   value={form.color}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, color: e.target.value }))
-                  }
+                  onChange={(e) => {
+                    clearFieldError("color");
+                    setForm((prev) => ({ ...prev, color: e.target.value }));
+                  }}
                   placeholder="e.g. Electric Blue, Washed Black"
                   maxLength={60}
                   aria-invalid={Boolean(fieldErrors.color)}
@@ -951,21 +1223,23 @@ export default function AdminProductForm() {
                         ? form.colorHex
                         : "#0057ff"
                     }
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      clearFieldError("colorHex");
                       setForm((prev) => ({
                         ...prev,
                         colorHex: e.target.value.toUpperCase(),
-                      }))
-                    }
+                      }));
+                    }}
                     className="w-11 h-10 rounded-lg border border-[var(--line)] bg-transparent p-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                   />
                   <input
                     id="product-color-hex"
                     type="text"
                     value={form.colorHex}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, colorHex: e.target.value }))
-                    }
+                    onChange={(e) => {
+                      clearFieldError("colorHex");
+                      setForm((prev) => ({ ...prev, colorHex: e.target.value }));
+                    }}
                     placeholder="#0057FF"
                     maxLength={7}
                     aria-invalid={Boolean(fieldErrors.colorHex)}
@@ -1020,9 +1294,10 @@ export default function AdminProductForm() {
                 id="product-description"
                 rows={4}
                 value={form.description}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, description: e.target.value }))
-                }
+                onChange={(e) => {
+                  clearFieldError("description");
+                  setForm((prev) => ({ ...prev, description: e.target.value }));
+                }}
                 maxLength={2000}
                 placeholder="Fabric weight, silhouette, fit, and design notes..."
                 aria-invalid={Boolean(fieldErrors.description)}
@@ -1072,9 +1347,10 @@ export default function AdminProductForm() {
                 min="1"
                 max="1000000"
                 value={form.priceRupees}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, priceRupees: e.target.value }))
-                }
+                onChange={(e) => {
+                  clearFieldError("priceRupees");
+                  setForm((prev) => ({ ...prev, priceRupees: e.target.value }));
+                }}
                 placeholder="e.g. 2999"
                 aria-invalid={Boolean(fieldErrors.priceRupees)}
                 aria-describedby={
@@ -1103,12 +1379,13 @@ export default function AdminProductForm() {
                 min="1"
                 max="1000000"
                 value={form.compareAtPriceRupees}
-                onChange={(e) =>
+                onChange={(e) => {
+                  clearFieldError("compareAtPriceRupees");
                   setForm((prev) => ({
                     ...prev,
                     compareAtPriceRupees: e.target.value,
-                  }))
-                }
+                  }));
+                }}
                 placeholder="Must be greater than price"
                 aria-invalid={Boolean(fieldErrors.compareAtPriceRupees)}
                 aria-describedby={
@@ -1202,6 +1479,7 @@ export default function AdminProductForm() {
                             placeholder="Not offered"
                             onChange={(e) => {
                               const val = e.target.value;
+                              clearFieldError("sizes");
                               setForm((prev) => ({
                                 ...prev,
                                 sizes: prev.sizes.map((s, i) =>
@@ -1229,6 +1507,7 @@ export default function AdminProductForm() {
                             value={row.lowStockThreshold}
                             onChange={(e) => {
                               const val = e.target.value;
+                              clearFieldError("sizes");
                               setForm((prev) => ({
                                 ...prev,
                                 sizes: prev.sizes.map((s, i) =>
@@ -1471,9 +1750,10 @@ export default function AdminProductForm() {
                 id="product-care"
                 rows={4}
                 value={form.careText}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, careText: e.target.value }))
-                }
+                onChange={(e) => {
+                  clearFieldError("careInstructions");
+                  setForm((prev) => ({ ...prev, careText: e.target.value }));
+                }}
                 placeholder={DEFAULT_CARE_INSTRUCTIONS}
                 aria-invalid={Boolean(fieldErrors.careInstructions)}
                 className={`field-input min-h-[100px] ${
@@ -1495,12 +1775,13 @@ export default function AdminProductForm() {
                 id="product-replacement-policy"
                 rows={3}
                 value={form.replacementPolicy}
-                onChange={(e) =>
+                onChange={(e) => {
+                  clearFieldError("replacementPolicy");
                   setForm((prev) => ({
                     ...prev,
                     replacementPolicy: e.target.value,
-                  }))
-                }
+                  }));
+                }}
                 maxLength={1000}
                 placeholder={DEFAULT_REPLACEMENT_POLICY}
                 aria-invalid={Boolean(fieldErrors.replacementPolicy)}
@@ -1523,9 +1804,10 @@ export default function AdminProductForm() {
                 id="product-return-policy"
                 rows={3}
                 value={form.returnPolicy}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, returnPolicy: e.target.value }))
-                }
+                onChange={(e) => {
+                  clearFieldError("returnPolicy");
+                  setForm((prev) => ({ ...prev, returnPolicy: e.target.value }));
+                }}
                 maxLength={1000}
                 placeholder={DEFAULT_RETURN_POLICY}
                 aria-invalid={Boolean(fieldErrors.returnPolicy)}
@@ -1548,9 +1830,10 @@ export default function AdminProductForm() {
                 id="product-size-guide"
                 rows={4}
                 value={form.sizeGuide}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, sizeGuide: e.target.value }))
-                }
+                onChange={(e) => {
+                  clearFieldError("sizeGuide");
+                  setForm((prev) => ({ ...prev, sizeGuide: e.target.value }));
+                }}
                 maxLength={2000}
                 placeholder="Optional fit and measurement details. Leave blank to use the default."
                 aria-invalid={Boolean(fieldErrors.sizeGuide)}
@@ -1573,6 +1856,11 @@ export default function AdminProductForm() {
             <p className="text-sm font-semibold text-foreground m-0">
               Collection & merchandising tags
             </p>
+            {fieldErrors.tags && (
+              <p role="alert" className="error-text m-0">
+                {fieldErrors.tags}
+              </p>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {TAG_OPTIONS.map((opt) => {
                 const checked = form.tags.includes(opt.value);
@@ -1610,6 +1898,47 @@ export default function AdminProductForm() {
             </div>
           </div>
         </TabsContent>
+
+        {/* Step Navigation Controls (above sticky footer) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div>
+            {prevTab && (
+              <button
+                type="button"
+                onClick={handleBackStep}
+                disabled={isSaving}
+                aria-label={`Back to ${TAB_LABELS[prevTab].toLowerCase()}`}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[var(--line)] bg-white/80 dark:bg-white/10 font-display text-xs font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+                <span>Back</span>
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() =>
+              void performSave({ advanceOnSuccess: nextTab !== null })
+            }
+            aria-label={
+              nextTab
+                ? `Save ${TAB_LABELS[activeTab].toLowerCase()} and continue to ${TAB_LABELS[nextTab].toLowerCase()}`
+                : "Save product"
+            }
+            className="button-primary inline-flex items-center gap-1.5 text-xs px-5 py-2.5"
+          >
+            <span>
+              {isSaving
+                ? "Saving..."
+                : nextTab
+                ? "Save and continue"
+                : "Save product"}
+            </span>
+            {nextTab && !isSaving && <ArrowRight size={14} aria-hidden="true" />}
+          </button>
+        </div>
       </Tabs>
 
       {/* Sticky Footer */}

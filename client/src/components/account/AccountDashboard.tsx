@@ -268,15 +268,6 @@ export default function AccountDashboard({
                     {phoneDisplay}
                   </dd>
                 </div>
-
-                <div className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
-                  <dt className="text-xs font-medium text-[var(--muted)]">
-                    Role
-                  </dt>
-                  <dd className="mt-1 ml-0 text-sm font-medium text-[var(--text)] capitalize">
-                    {user.role}
-                  </dd>
-                </div>
               </dl>
 
               <p className="mt-4 text-xs text-[var(--muted)] mb-0">

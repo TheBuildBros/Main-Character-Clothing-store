@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,19 +6,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
-  MapPin,
   MessageCircle,
   Minus,
   Plus,
-  RotateCcw,
-  ShieldCheck,
-  Truck,
+  Share2,
   X,
   ZoomIn,
 } from "lucide-react";
 import { Link, useLocation, useRoute, useSearch } from "wouter";
 import { motion } from "framer-motion";
 import { trpc } from "@/lib/trpc";
+import { shareProduct } from "@/lib/share-product";
 import {
   formatPrice,
   formatSizeLabel,
@@ -77,25 +75,16 @@ export default function Product() {
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [sizeFocusRequested, setSizeFocusRequested] = useState(false);
   const [actionNotice, setActionNotice] = useState("");
+  const [shareStatus, setShareStatus] = useState("");
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [pincodeInput, setPincodeInput] = useState("");
-  const [checkedPincode, setCheckedPincode] = useState("");
-  const [pincodeError, setPincodeError] = useState("");
   const [showStickyBar, setShowStickyBar] = useState(false);
 
   const addedTimerRef = useRef<number | null>(null);
+  const shareTimerRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
   const sizeGroupRef = useRef<HTMLDivElement | null>(null);
   const firstSelectableSizeRef = useRef<HTMLButtonElement | null>(null);
   const actionsRef = useRef<HTMLDivElement | null>(null);
-
-  const pincodeQuery = trpc.checkout.lookupPincode.useQuery(
-    { pincode: checkedPincode },
-    {
-      enabled: /^\d{6}$/.test(checkedPincode),
-      retry: false,
-      refetchOnWindowFocus: false,
-    }
-  );
 
   useEffect(() => {
     if (!product) {
@@ -121,9 +110,14 @@ export default function Product() {
     setShowSizeGuide(false);
     setSizeFocusRequested(false);
     setActionNotice("");
+    setShareStatus("");
     if (addedTimerRef.current !== null) {
       window.clearTimeout(addedTimerRef.current);
       addedTimerRef.current = null;
+    }
+    if (shareTimerRef.current !== null) {
+      window.clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = null;
     }
     // Intentionally sync selection when product data/slug changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -148,9 +142,14 @@ export default function Product() {
   }, [search, slug, product]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (addedTimerRef.current !== null) {
         window.clearTimeout(addedTimerRef.current);
+      }
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
       }
     };
   }, []);
@@ -684,7 +683,53 @@ export default function Product() {
             >
               <Heart size={18} fill={isSaved ? "currentColor" : "none"} aria-hidden="true" />
             </motion.button>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.86 }}
+              className="detail-favorite focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+              aria-label={`Share ${product.name}`}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                void (async () => {
+                  const result = await shareProduct({
+                    name: product.name,
+                    slug: product.slug,
+                  });
+                  if (!isMountedRef.current) return;
+                  if (shareTimerRef.current !== null) {
+                    window.clearTimeout(shareTimerRef.current);
+                    shareTimerRef.current = null;
+                  }
+                  if (result === "copied") {
+                    setShareStatus("Link copied");
+                    shareTimerRef.current = window.setTimeout(() => {
+                      setShareStatus("");
+                      shareTimerRef.current = null;
+                    }, 2000);
+                  } else if (result === "unavailable") {
+                    setShareStatus("Sharing is not supported here");
+                    shareTimerRef.current = window.setTimeout(() => {
+                      setShareStatus("");
+                      shareTimerRef.current = null;
+                    }, 2000);
+                  }
+                })();
+              }}
+            >
+              <Share2 size={16} aria-hidden="true" />
+            </motion.button>
           </div>
+
+          {shareStatus && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="share-status-note"
+            >
+              {shareStatus}
+            </p>
+          )}
 
           {totalProductInBag > 0 && (
             <div className="mt-3 flex items-center justify-between gap-2 text-xs text-[var(--muted)]">
@@ -702,8 +747,8 @@ export default function Product() {
             </div>
           )}
 
-          {/* Context-aware WhatsApp inquiry & Pincode Delivery Estimator */}
-          <div className="mt-5 space-y-3">
+          {/* Context-aware WhatsApp inquiry */}
+          <div className="mt-5">
             <a
               href={`https://wa.me/919597659446?text=${encodeURIComponent(
                 `Hi Main Character Studio, I have a question about "${product.name}" (${formatPrice(
@@ -719,78 +764,6 @@ export default function Product() {
               <MessageCircle size={15} className="text-[#1ebe5d]" aria-hidden="true" />
               <span>Ask about this piece on WhatsApp</span>
             </a>
-
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)]/60 p-3.5 space-y-2">
-              <form
-                onSubmit={(e: FormEvent) => {
-                  e.preventDefault();
-                  const cleanPin = pincodeInput.trim();
-                  if (!/^\d{6}$/.test(cleanPin)) {
-                    setPincodeError("Enter a valid 6-digit Indian pincode");
-                    return;
-                  }
-                  setPincodeError("");
-                  setCheckedPincode(cleanPin);
-                }}
-                className="flex items-center gap-2"
-              >
-                <MapPin size={15} className="text-[var(--blue)] shrink-0" aria-hidden="true" />
-                <label htmlFor="pdp-pincode" className="sr-only">
-                  Delivery pincode
-                </label>
-                <input
-                  id="pdp-pincode"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={pincodeInput}
-                  onChange={(e) => {
-                    setPincodeInput(e.target.value.replace(/\D/g, "").slice(0, 6));
-                    if (pincodeError) setPincodeError("");
-                  }}
-                  placeholder="Enter 6-digit pincode for delivery"
-                  className="field-input !h-9 !min-h-[36px] text-xs flex-1"
-                />
-                <button
-                  type="submit"
-                  className="px-3.5 h-9 rounded-lg border border-[#0057ff]/35 text-[var(--blue)] hover:bg-[#0057ff]/8 font-display text-xs font-medium shrink-0 transition-colors cursor-pointer"
-                >
-                  Check
-                </button>
-              </form>
-
-              {pincodeError && (
-                <p className="text-xs text-red-500 m-0">{pincodeError}</p>
-              )}
-
-              {!pincodeError && checkedPincode && pincodeQuery.isFetching && (
-                <p className="text-xs text-[var(--muted)] m-0">
-                  Checking delivery timeline for {checkedPincode}...
-                </p>
-              )}
-
-              {!pincodeError && pincodeQuery.isError && (
-                <p className="text-xs text-[var(--muted)] m-0">
-                  {pincodeQuery.error?.message || "Could not verify pincode right now."}
-                </p>
-              )}
-
-              {!pincodeError && pincodeQuery.data && (
-                <p className="text-xs text-[var(--text)] m-0">
-                  Delivery to{" "}
-                  <strong>
-                    {pincodeQuery.data.city}, {pincodeQuery.data.state}
-                  </strong>
-                  :{" "}
-                  {pincodeQuery.data.state.trim().toLowerCase() === "karnataka"
-                    ? "1–2 business days · Studio express."
-                    : "3–5 business days across India."}{" "}
-                  {priceRupees >= 5000
-                    ? "Complimentary shipping."
-                    : "Free shipping on orders ₹5,000+."}
-                </p>
-              )}
-            </div>
           </div>
 
           <div className="detail-accordion">
@@ -837,19 +810,6 @@ export default function Product() {
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
-          </div>
-
-          <div className="detail-promise">
-            <RotateCcw size={16} aria-hidden="true" />
-            <span>Easy returns within 14 days</span>
-          </div>
-          <div className="detail-promise">
-            <Truck size={16} aria-hidden="true" />
-            <span>Complimentary shipping above ₹5,000</span>
-          </div>
-          <div className="detail-promise">
-            <ShieldCheck size={16} aria-hidden="true" />
-            <span>Quality checked and dispatched from our studio</span>
           </div>
         </motion.div>
       </div>

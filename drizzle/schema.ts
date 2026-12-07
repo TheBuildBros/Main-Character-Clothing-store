@@ -487,3 +487,14 @@ export const heroCarouselImages = pgTable(
 );
 
 export type HeroCarouselImage = typeof heroCarouselImages.$inferSelect;
+
+export const siteSettings = pgTable("site_settings", {
+  key: varchar("key", { length: 80 }).primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedByUserId: integer("updated_by_user_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+});
+
+export type SiteSetting = typeof siteSettings.$inferSelect;

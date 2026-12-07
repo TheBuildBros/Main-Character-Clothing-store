@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "wouter";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { trpc } from "@/lib/trpc";
 import { ProductRail, products, useStore } from "@/store/Storefront";
 import { FlashHeroCarousel } from "@/components/FlashHeroCarousel";
 import { ScrollReveal } from "@/components/MotionPrimitives";
@@ -9,6 +10,10 @@ import { ScrollReveal } from "@/components/MotionPrimitives";
 const ModelViewer = "model-viewer" as any;
 
 const EASE_CURVE = [0.22, 1, 0.36, 1] as const;
+
+const DEFAULT_COIN_IMAGE_URL = "/images/main-character-1.webp";
+const DEFAULT_COIN_IMAGE_WIDTH = 3840;
+const DEFAULT_COIN_IMAGE_HEIGHT = 2160;
 
 const storeGalleryPhotos = [
   {
@@ -71,6 +76,19 @@ export default function Home() {
   const heroRef = useRef<HTMLElement>(null);
   const shouldReduceMotion = useReducedMotion();
   const { catalogProducts } = useStore();
+  const coinImageQuery = trpc.adminHomepage.getCoinImage.useQuery(undefined, {
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const [failedCoinImageUrl, setFailedCoinImageUrl] = useState<string | null>(
+    null
+  );
+
+  const remoteCoinImageUrl = coinImageQuery.data?.url ?? null;
+  const coinImageSrc =
+    remoteCoinImageUrl && failedCoinImageUrl !== remoteCoinImageUrl
+      ? remoteCoinImageUrl
+      : DEFAULT_COIN_IMAGE_URL;
 
   useEffect(() => {
     void import("@google/model-viewer");
@@ -122,8 +140,15 @@ export default function Home() {
           className="absolute inset-0 w-full h-full will-change-transform"
         >
           <img
-            src="/images/main-character-1.webp"
+            src={coinImageSrc}
             alt="主人公 — Wear the point of view"
+            width={DEFAULT_COIN_IMAGE_WIDTH}
+            height={DEFAULT_COIN_IMAGE_HEIGHT}
+            onError={() => {
+              if (coinImageSrc !== DEFAULT_COIN_IMAGE_URL) {
+                setFailedCoinImageUrl(coinImageSrc);
+              }
+            }}
             className="w-full h-full object-cover object-[56%_22%] sm:object-[50%_28%]"
           />
         </motion.div>

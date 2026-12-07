@@ -1,8 +1,8 @@
-import { Activity, Settings } from "lucide-react";
+import { Activity } from "lucide-react";
 import { formatIstDateTime } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
 
-export default function AdminSettings() {
+export default function AdminActivity() {
   const activityQuery = trpc.adminInventory.activityLog.useQuery();
   const entries = activityQuery.data ?? [];
 
@@ -11,30 +11,12 @@ export default function AdminSettings() {
       <div>
         <span className="eyebrow">ADMINISTRATION</span>
         <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight mt-1 mb-1">
-          Settings &amp; activity log
+          Activity log
         </h2>
         <p className="text-xs sm:text-sm text-muted-foreground m-0">
           Review recent administrative actions recorded across the studio (IST).
         </p>
       </div>
-
-      {/* Store Settings Note */}
-      <section className="glass-card p-5 flex items-start gap-3.5">
-        <div
-          className="w-10 h-10 rounded-full bg-[#0057ff]/10 text-[#0057ff] dark:text-[#6cb8ff] flex items-center justify-center shrink-0"
-          aria-hidden="true"
-        >
-          <Settings size={18} />
-        </div>
-        <div>
-          <h3 className="font-display text-base font-bold tracking-tight text-foreground m-0">
-            Store settings
-          </h3>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1 mb-0">
-            Store settings come later.
-          </p>
-        </div>
-      </section>
 
       {activityQuery.isError && (
         <div className="form-alert error" role="alert">
@@ -48,7 +30,7 @@ export default function AdminSettings() {
           <Activity size={17} className="text-[#0057ff]" aria-hidden="true" />
           <div>
             <h3 className="font-display text-base font-bold tracking-tight m-0">
-              Activity log
+              Recent entries
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5 mb-0">
               Last 100 admin audit entries (read-only).

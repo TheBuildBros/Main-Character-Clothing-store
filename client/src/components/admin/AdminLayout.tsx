@@ -4,11 +4,12 @@ import {
   ArrowLeft,
   BarChart3,
   Boxes,
+  History,
+  Home,
   Images,
   LogOut,
   Menu,
   Package,
-  Settings,
   ShoppingBag,
   Users,
   type LucideIcon,
@@ -35,7 +36,8 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: "Customers", href: "/admin/customers", icon: Users },
   { label: "Inventory", href: "/admin/inventory", icon: Boxes },
   { label: "Hero Carousel", href: "/admin/carousel", icon: Images },
-  { label: "Settings", href: "/admin/settings", icon: Settings },
+  { label: "Homepage", href: "/admin/homepage", icon: Home },
+  { label: "Activity", href: "/admin/activity", icon: History },
 ];
 
 function getPageTitle(pathname: string): string {
@@ -51,6 +53,9 @@ function getPageTitle(pathname: string): string {
   }
   if (clean.startsWith("/admin/customers/")) {
     return "Customer details";
+  }
+  if (clean === "/admin/activity") {
+    return "Activity log";
   }
   const match = ADMIN_NAV_ITEMS.find((item) => item.href === clean);
   return match ? match.label : "Admin";

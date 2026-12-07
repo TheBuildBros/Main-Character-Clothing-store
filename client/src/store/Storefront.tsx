@@ -10,7 +10,7 @@ import {
   type SetStateAction,
 } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowRight, Check, Heart } from "lucide-react";
+import { ArrowRight, Check, Heart, Share2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ScrollProgressBar, ScrollReveal, StaggerGrid, StaggerItem } from "@/components/MotionPrimitives";
 import { FloatingWhatsAppButton } from "@/components/FloatingWhatsAppButton";
@@ -18,6 +18,7 @@ import { HexagonalVault } from "@/components/HexagonalVault";
 import { BagDrawer } from "@/components/layout/BagDrawer";
 import { Navbar } from "@/components/layout/Navbar";
 import { trpc } from "@/lib/trpc";
+import { shareProduct } from "@/lib/share-product";
 import { devProducts } from "./devProducts";
 
 export type ProductStockStatus = "in_stock" | "low_stock" | "sold_out";
@@ -1121,15 +1122,48 @@ export function ProductCard({
 
   const [justAdded, setJustAdded] = useState(false);
   const [cardNotice, setCardNotice] = useState("");
+  const [shareStatus, setShareStatus] = useState("");
   const addedTimerRef = useRef<number | null>(null);
+  const shareTimerRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (addedTimerRef.current !== null) {
         window.clearTimeout(addedTimerRef.current);
       }
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+      }
     };
   }, []);
+
+  const handleShare = async () => {
+    const result = await shareProduct({
+      name: product.name,
+      slug: product.id,
+    });
+    if (!isMountedRef.current) return;
+    if (shareTimerRef.current !== null) {
+      window.clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = null;
+    }
+    if (result === "copied") {
+      setShareStatus("Link copied");
+      shareTimerRef.current = window.setTimeout(() => {
+        setShareStatus("");
+        shareTimerRef.current = null;
+      }, 2000);
+    } else if (result === "unavailable") {
+      setShareStatus("Sharing is not supported here");
+      shareTimerRef.current = window.setTimeout(() => {
+        setShareStatus("");
+        shareTimerRef.current = null;
+      }, 2000);
+    }
+  };
 
   const inBagCount = bag
     .filter((line) => line.productId === product.id)
@@ -1198,24 +1232,50 @@ export function ProductCard({
             />
           )}
         </Link>
-        <motion.button
-          whileTap={{ scale: 0.86 }}
-          className={`favorite-button z-20 ${isSaved ? "is-favorite" : ""}`}
-          type="button"
-          aria-pressed={isSaved}
-          aria-label={isSaved ? "Remove from wishlist" : "Save to wishlist"}
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            toggleFavorite(product.id);
-            toast(
-              isSaved ? "Removed from wishlist" : "Saved to wishlist",
-              "info"
-            );
-          }}
-        >
-          <Heart size={16} fill={isSaved ? "currentColor" : "none"} aria-hidden="true" />
-        </motion.button>
+        <div className="product-card-corner-stack">
+          <div className="product-card-corner-actions">
+            <motion.button
+              whileTap={{ scale: 0.86 }}
+              className={`favorite-button z-20 ${shareStatus ? "is-share-active" : ""} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]`}
+              type="button"
+              aria-label={`Share ${product.name}`}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                void handleShare();
+              }}
+            >
+              <Share2 size={16} aria-hidden="true" />
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.86 }}
+              className={`favorite-button z-20 ${isSaved ? "is-favorite" : ""}`}
+              type="button"
+              aria-pressed={isSaved}
+              aria-label={isSaved ? "Remove from wishlist" : "Save to wishlist"}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                toggleFavorite(product.id);
+                toast(
+                  isSaved ? "Removed from wishlist" : "Saved to wishlist",
+                  "info"
+                );
+              }}
+            >
+              <Heart size={16} fill={isSaved ? "currentColor" : "none"} aria-hidden="true" />
+            </motion.button>
+          </div>
+          {shareStatus && (
+            <span
+              role="status"
+              aria-live="polite"
+              className="share-status-badge"
+            >
+              {shareStatus}
+            </span>
+          )}
+        </div>
       </div>
 
       {badgeLabel && (
