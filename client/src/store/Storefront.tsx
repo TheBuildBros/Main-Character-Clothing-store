@@ -14,7 +14,6 @@ import { ArrowRight, Check, Heart, Share2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ScrollProgressBar, ScrollReveal, StaggerGrid, StaggerItem } from "@/components/MotionPrimitives";
 import { FloatingWhatsAppButton } from "@/components/FloatingWhatsAppButton";
-import { HexagonalVault } from "@/components/HexagonalVault";
 import { BagDrawer } from "@/components/layout/BagDrawer";
 import { Navbar } from "@/components/layout/Navbar";
 import { trpc } from "@/lib/trpc";
@@ -1415,6 +1414,7 @@ export function ProductRail({
   href = "/collections",
   id = "new-arrivals",
   hideSpecs = false,
+  hideHeading = false,
 }: {
   items?: Product[];
   title?: string;
@@ -1422,6 +1422,7 @@ export function ProductRail({
   href?: string;
   id?: string;
   hideSpecs?: boolean;
+  hideHeading?: boolean;
 }) {
   const { catalogProducts } = useStore();
   const displayItems =
@@ -1434,19 +1435,25 @@ export function ProductRail({
       : "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6";
 
   return (
-    <section className="section-shell arrivals-section" id={id}>
-      <ScrollReveal>
-        <div className="section-heading">
-          <div>
-            {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-            <h2>{title}</h2>
+    <section
+      className="section-shell arrivals-section"
+      id={id}
+      aria-label={hideHeading ? title : undefined}
+    >
+      {!hideHeading && (
+        <ScrollReveal>
+          <div className="section-heading">
+            <div>
+              {eyebrow && <span className="eyebrow">{eyebrow}</span>}
+              <h2>{title}</h2>
+            </div>
+            <Link href={href} className="text-link group">
+              <span>Shop all</span>
+              <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+            </Link>
           </div>
-          <Link href={href} className="text-link group">
-            <span>Shop all</span>
-            <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-          </Link>
-        </div>
-      </ScrollReveal>
+        </ScrollReveal>
+      )}
       <StaggerGrid className={gridClass}>
         {displayItems.map((product) => (
           <StaggerItem key={product.id}>
@@ -1578,7 +1585,6 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative min-h-screen flex flex-col">
-      <HexagonalVault />
       <ScrollProgressBar />
       <Navbar />
       <main className="relative z-[1] page-enter flex-1">{children}</main>

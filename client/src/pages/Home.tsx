@@ -225,6 +225,7 @@ export default function Home() {
         href="/collections"
         items={newArrivalsItems}
         hideSpecs
+        hideHeading
       />
 
       {/* Images-Only Flash Hero Carousel (editable by admin) */}
