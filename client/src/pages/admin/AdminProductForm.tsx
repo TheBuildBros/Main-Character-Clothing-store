@@ -31,6 +31,7 @@ import {
   DEFAULT_RETURN_POLICY,
 } from "@/store/policies";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 type CategoryValue =
   | "jeans"
@@ -311,6 +312,13 @@ export default function AdminProductForm() {
   const [, setLocation] = useLocation();
   const [isNewRoute] = useRoute("/admin/products/new");
   const [isEditRoute, editParams] = useRoute("/admin/products/:id");
+
+  useMeta({
+    title: isNewRoute
+      ? "Admin | MainCharacterCulture — New product"
+      : "Admin | MainCharacterCulture — Edit product",
+    robots: "noindex, nofollow",
+  });
 
   const routeProductId =
     !isNewRoute && isEditRoute && editParams?.id

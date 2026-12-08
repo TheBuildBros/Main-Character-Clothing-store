@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import {
   ArrowRight,
   Copyright,
@@ -14,12 +13,15 @@ import {
   UserCheck,
 } from "lucide-react";
 import { Link } from "wouter";
+import { useMeta } from "@/lib/use-meta";
 import { ScrollReveal } from "@/components/MotionPrimitives";
 
 export default function Terms() {
-  useEffect(() => {
-    document.title = "Terms and conditions — MainCharacterCulture";
-  }, []);
+  useMeta({
+    title: "Terms and conditions | MainCharacterCulture",
+    description:
+      "The terms that apply when you shop with MainCharacterCulture, including pricing in INR, orders, and governing law in India.",
+  });
 
   return (
     <div className="catalog-page max-w-6xl mx-auto">

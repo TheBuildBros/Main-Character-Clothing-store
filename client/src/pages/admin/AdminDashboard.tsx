@@ -1,8 +1,14 @@
 import { ArrowRight, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 export default function AdminDashboard() {
+  useMeta({
+    title: "Admin | MainCharacterCulture — Dashboard",
+    robots: "noindex, nofollow",
+  });
+
   const overviewQuery = trpc.admin.overview.useQuery();
 
   const kpis = overviewQuery.data

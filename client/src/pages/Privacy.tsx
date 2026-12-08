@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import {
   ArrowRight,
   Building2,
@@ -14,12 +13,15 @@ import {
   UserCheck,
 } from "lucide-react";
 import { Link } from "wouter";
+import { useMeta } from "@/lib/use-meta";
 import { ScrollReveal } from "@/components/MotionPrimitives";
 
 export default function Privacy() {
-  useEffect(() => {
-    document.title = "Privacy policy — MainCharacterCulture";
-  }, []);
+  useMeta({
+    title: "Privacy policy | MainCharacterCulture",
+    description:
+      "What information we collect when you shop with us, how we use it, and how you can ask us to correct or delete it. Your privacy stays yours.",
+  });
 
   return (
     <div className="catalog-page max-w-6xl mx-auto">

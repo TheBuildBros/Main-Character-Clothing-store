@@ -7,6 +7,7 @@ import {
   formatPaise,
 } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 type SortOption = "recent" | "spend" | "orders";
 
@@ -24,6 +25,11 @@ interface CustomerRow {
 }
 
 export default function AdminCustomers() {
+  useMeta({
+    title: "Admin | MainCharacterCulture — Customers",
+    robots: "noindex, nofollow",
+  });
+
   const [, setLocation] = useLocation();
   const utils = trpc.useUtils();
 

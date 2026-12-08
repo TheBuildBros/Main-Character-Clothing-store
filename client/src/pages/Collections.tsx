@@ -3,6 +3,7 @@ import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 import {
   formatSizeLabel,
   mapCatalogListItemToProduct,
@@ -446,9 +447,19 @@ export default function Collections() {
 
   const intro = getIntroDetails();
 
-  useEffect(() => {
-    document.title = `${intro.heading} — 主人公`;
-  }, [intro.heading]);
+  const metaHeading = routeCategorySlug
+    ? CATEGORY_BAR_LINKS.find((link) => link.slug === routeCategorySlug)
+        ?.label ?? intro.heading
+    : intro.heading;
+
+  useMeta({
+    title:
+      routeCategorySlug || routeTagSlug
+        ? `${metaHeading} | MainCharacterCulture`
+        : "Shop all pieces | MainCharacterCulture",
+    description:
+      "Browse every shirt, t-shirt, jean, jersey, jacket and knitwear piece. Find the one that fits your story. Delivery across India.",
+  });
 
   return (
     <div className="catalog-page max-w-7xl mx-auto">

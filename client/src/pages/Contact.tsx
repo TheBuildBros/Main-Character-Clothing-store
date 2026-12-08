@@ -11,12 +11,19 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { ScrollReveal } from "@/components/MotionPrimitives";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 const STUDIO_WHATSAPP_BOOKING_URL = `https://wa.me/919597659446?text=${encodeURIComponent(
   "Hi Main Character Studio, I'd like to book a private fitting at the Bengaluru studio."
 )}`;
 
 export default function Contact() {
+  useMeta({
+    title: "Contact and studio | MainCharacterCulture",
+    description:
+      "Reach out to MainCharacterCulture for sizing help, orders, or a studio visit. Send a message and our team will reply when you need us.",
+  });
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [topic, setTopic] = useState("Appointment");

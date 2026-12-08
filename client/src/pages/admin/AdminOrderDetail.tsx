@@ -27,6 +27,7 @@ import {
   PAYMENT_STATUS_LABELS,
 } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 type OrderStatusValue =
   | "pending_payment"
@@ -53,6 +54,11 @@ const NEXT_TRANSITIONS: Record<OrderStatusValue, OrderStatusValue[]> = {
 };
 
 export default function AdminOrderDetail() {
+  useMeta({
+    title: "Admin | MainCharacterCulture — Order detail",
+    robots: "noindex, nofollow",
+  });
+
   const [, params] = useRoute("/admin/orders/:orderNumber");
   const orderNumber = params?.orderNumber
     ? decodeURIComponent(params.orderNumber)

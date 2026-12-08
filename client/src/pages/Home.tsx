@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "wouter";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 import { ProductRail, products, useStore } from "@/store/Storefront";
 import { FlashHeroCarousel } from "@/components/FlashHeroCarousel";
 import { ScrollReveal } from "@/components/MotionPrimitives";
@@ -73,6 +74,12 @@ const storeGalleryPhotos = [
 ] as const;
 
 export default function Home() {
+  useMeta({
+    title: "MainCharacterCulture | Clothing store in Coimbatore",
+    description:
+      "Shirts, t-shirts, jeans, jerseys, jackets and knitwear, made for the way you show up. Shop online or visit us in Saravanampatti, Coimbatore.",
+  });
+
   const heroRef = useRef<HTMLElement>(null);
   const shouldReduceMotion = useReducedMotion();
   const { catalogProducts } = useStore();

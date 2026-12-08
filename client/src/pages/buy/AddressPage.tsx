@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 import { useStore, type CheckoutAddress } from "@/store/Storefront";
 
 type AddressFormValues = CheckoutAddress;
@@ -172,6 +173,13 @@ function validateAddress(
 }
 
 export default function AddressPage() {
+  useMeta({
+    title: "Checkout | MainCharacterCulture",
+    description:
+      "Complete your order securely. Confirm your delivery address, review the pieces in your bag, and place your MainCharacterCulture order.",
+    robots: "noindex, nofollow",
+  });
+
   const [, navigate] = useLocation();
   const utils = trpc.useUtils();
   const { checkoutAddress, setCheckoutAddress } = useStore();

@@ -1,8 +1,14 @@
 import { Activity } from "lucide-react";
 import { formatIstDateTime } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 export default function AdminActivity() {
+  useMeta({
+    title: "Admin | MainCharacterCulture — Activity",
+    robots: "noindex, nofollow",
+  });
+
   const activityQuery = trpc.adminInventory.activityLog.useQuery();
   const entries = activityQuery.data ?? [];
 

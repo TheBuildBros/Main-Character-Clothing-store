@@ -1,8 +1,16 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import { useMeta } from "@/lib/use-meta";
 import { useStore } from "@/store/Storefront";
 
 export default function PaymentsPage() {
+  useMeta({
+    title: "Checkout | MainCharacterCulture",
+    description:
+      "Complete your order securely. Confirm your delivery address, review the pieces in your bag, and place your MainCharacterCulture order.",
+    robots: "noindex, nofollow",
+  });
+
   const [, navigate] = useLocation();
   const { clearBag } = useStore();
 

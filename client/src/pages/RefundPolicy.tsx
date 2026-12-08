@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -8,12 +7,15 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Link } from "wouter";
+import { useMeta } from "@/lib/use-meta";
 import { ScrollReveal } from "@/components/MotionPrimitives";
 
 export default function RefundPolicy() {
-  useEffect(() => {
-    document.title = "Refund, return and replacement policy — MainCharacterCulture";
-  }, []);
+  useMeta({
+    title: "Refund, return and replacement policy | MainCharacterCulture",
+    description:
+      "Replacements within 7 days for torn or damaged items, and what our 1-year warranty covers. Clear, simple support from MainCharacterCulture.",
+  });
 
   return (
     <div className="catalog-page max-w-6xl mx-auto">

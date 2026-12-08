@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 type AdminField = "username" | "email" | "password";
 
@@ -267,6 +268,11 @@ export function AdminLoginForm({
 }
 
 export default function AdminLogin() {
+  useMeta({
+    title: "Admin | MainCharacterCulture — Sign in",
+    robots: "noindex, nofollow",
+  });
+
   return (
     <main className="min-h-screen flex items-center justify-center px-4 py-12 bg-background text-foreground">
       <div className="glass-card w-full max-w-md px-6 sm:px-8 py-8 sm:py-10">
