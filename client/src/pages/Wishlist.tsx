@@ -8,8 +8,16 @@ import {
   useStore,
 } from "@/store/Storefront";
 import { ScrollReveal } from "@/components/MotionPrimitives";
+import { useMeta } from "@/lib/use-meta";
 
 export default function Wishlist() {
+  useMeta({
+    title: "Your wishlist | MainCharacterCulture",
+    description:
+      "The pieces you have saved for later. Return to the shirts, jeans, jackets and essentials that fit your story whenever you are ready.",
+    robots: "noindex, nofollow",
+  });
+
   const {
     wishlistItems,
     wishlistLoading,

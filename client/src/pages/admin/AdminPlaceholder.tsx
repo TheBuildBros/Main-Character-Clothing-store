@@ -1,4 +1,11 @@
+import { useMeta } from "@/lib/use-meta";
+
 export default function AdminPlaceholder({ title }: { title: string }) {
+  useMeta({
+    title: `Admin | MainCharacterCulture — ${title}`,
+    robots: "noindex, nofollow",
+  });
+
   return (
     <div className="glass-card p-8 sm:p-10 max-w-2xl space-y-3">
       <span className="eyebrow">UPCOMING MODULE</span>

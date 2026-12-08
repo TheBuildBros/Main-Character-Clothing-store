@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatPaise } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 type CategoryValue =
   | "jeans"
@@ -58,6 +59,11 @@ interface ProductRow {
 }
 
 export default function AdminProducts() {
+  useMeta({
+    title: "Admin | MainCharacterCulture — Products",
+    robots: "noindex, nofollow",
+  });
+
   const utils = trpc.useUtils();
 
   const [searchInput, setSearchInput] = useState("");

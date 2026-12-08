@@ -17,6 +17,7 @@ import { Link, useLocation, useRoute, useSearch } from "wouter";
 import { motion } from "framer-motion";
 import { trpc } from "@/lib/trpc";
 import { shareProduct } from "@/lib/share-product";
+import { useMeta } from "@/lib/use-meta";
 import {
   formatPrice,
   formatSizeLabel,
@@ -39,6 +40,36 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { ScrollReveal, StaggerGrid, StaggerItem } from "@/components/MotionPrimitives";
+
+function buildProductDescription(
+  name: string,
+  rawDesc?: string | null
+): string {
+  const clean = (rawDesc ?? "").replace(/\s+/g, " ").trim();
+  if (clean.length >= 120 && clean.length <= 155) {
+    return clean;
+  }
+  if (clean.length > 0 && clean.length < 120) {
+    const base = clean.replace(/[.!?]*$/, ".");
+    const shortSuffix = `${base} Choose your size at MainCharacterCulture.`;
+    if (shortSuffix.length >= 120 && shortSuffix.length <= 155) {
+      return shortSuffix;
+    }
+    const mediumSuffix = `${base} Choose your size and add it to your bag at MainCharacterCulture.`;
+    if (mediumSuffix.length >= 120 && mediumSuffix.length <= 155) {
+      return mediumSuffix;
+    }
+  }
+  const primary = `${name} from MainCharacterCulture. Choose your size and add it to your bag, or share it with someone who would wear it.`;
+  if (primary.length <= 155) {
+    return primary;
+  }
+  const compact = `${name} from MainCharacterCulture. Choose your size and add it to your bag, or share it with someone.`;
+  if (compact.length <= 155) {
+    return compact;
+  }
+  return `${primary.slice(0, 152).replace(/\s+\S*$/, "")}...`;
+}
 
 export default function Product() {
   const [, navigate] = useLocation();
@@ -154,13 +185,20 @@ export default function Product() {
     };
   }, []);
 
-  useEffect(() => {
-    if (product?.name) {
-      document.title = `${product.name} — 主人公`;
-    } else if (productQuery.isError) {
-      document.title = "Product not found — 主人公";
-    }
-  }, [product?.name, productQuery.isError]);
+  useMeta({
+    title: product?.name
+      ? `${product.name} | MainCharacterCulture`
+      : productQuery.isError
+      ? "Product not found | MainCharacterCulture"
+      : "Product | MainCharacterCulture",
+    description: product?.name
+      ? buildProductDescription(product.name, product.description)
+      : productQuery.isError
+      ? "This piece is no longer here. Return to the MainCharacterCulture collection to explore shirts, t-shirts, jeans, jackets and knitwear."
+      : "Explore this piece from MainCharacterCulture. Choose your size, view the details, and add it to your bag when it fits your story.",
+    robots: productQuery.isError ? "noindex, follow" : "index, follow",
+    ogImage: product?.images[0]?.url ?? product?.imageUrl ?? undefined,
+  });
 
   const galleryCount =
     product && product.images.length > 0

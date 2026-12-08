@@ -9,6 +9,7 @@ import {
   PAYMENT_METHOD_LABELS,
 } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 type OrderStatusValue =
   | "pending_payment"
@@ -42,6 +43,11 @@ const ORDER_PAYMENT_FILTER_OPTIONS: ReadonlyArray<{
 ];
 
 export default function AdminOrders() {
+  useMeta({
+    title: "Admin | MainCharacterCulture — Orders",
+    robots: "noindex, nofollow",
+  });
+
   const [, setLocation] = useLocation();
   const [status, setStatus] = useState<"" | OrderStatusValue>("");
   const [paymentMethod, setPaymentMethod] = useState<"" | PaymentValue>("");

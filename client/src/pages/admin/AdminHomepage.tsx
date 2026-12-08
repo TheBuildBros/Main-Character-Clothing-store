@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 const DEFAULT_COIN_IMAGE_URL = "/images/main-character-1.webp";
 const MAX_COIN_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -59,6 +60,11 @@ function extractErrorMessage(err: unknown, fallback: string): string {
 }
 
 export default function AdminHomepage() {
+  useMeta({
+    title: "Admin | MainCharacterCulture — Homepage",
+    robots: "noindex, nofollow",
+  });
+
   const utils = trpc.useUtils();
   const coinImageQuery = trpc.adminHomepage.getCoinImage.useQuery();
   const uploadMutation = trpc.adminHomepage.uploadCoinImage.useMutation();

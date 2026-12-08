@@ -11,6 +11,7 @@ import {
   Upload,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 export const HERO_CAROUSEL_CACHE_KEY = "mc-hero-carousel-v1";
 
@@ -167,6 +168,11 @@ function optimizeExternalImageUrl(rawUrl: string): string {
 }
 
 export default function AdminCarousel() {
+  useMeta({
+    title: "Admin | MainCharacterCulture — Carousel",
+    robots: "noindex, nofollow",
+  });
+
   const utils = trpc.useUtils();
   const slidesQuery = trpc.adminCarousel.list.useQuery();
   const catalogQuery = trpc.catalog.listProducts.useQuery(

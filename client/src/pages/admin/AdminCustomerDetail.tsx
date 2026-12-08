@@ -16,8 +16,14 @@ import {
   PAYMENT_METHOD_LABELS,
 } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 export default function AdminCustomerDetail() {
+  useMeta({
+    title: "Admin | MainCharacterCulture — Customer",
+    robots: "noindex, nofollow",
+  });
+
   const [, params] = useRoute("/admin/customers/:id");
   const customerId = params?.id ? Number(params.id) : 0;
   const validId = Number.isInteger(customerId) && customerId > 0;

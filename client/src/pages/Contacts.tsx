@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import {
   Building2,
   Clock,
@@ -9,6 +8,7 @@ import {
   Star,
 } from "lucide-react";
 import { Link } from "wouter";
+import { useMeta } from "@/lib/use-meta";
 import { ScrollReveal } from "@/components/MotionPrimitives";
 
 const GOOGLE_MAPS_URL = "https://share.google/ycRTlst3e0iIlM1Vb";
@@ -37,11 +37,13 @@ function getCurrentIstWeekday(): string {
 }
 
 export default function Contacts() {
-  const todayIst = getCurrentIstWeekday();
+  useMeta({
+    title: "Contact us | MainCharacterCulture",
+    description:
+      "Visit our store in Saravanampatti, Coimbatore, call or email us, and check our store hours. We are here when you need us.",
+  });
 
-  useEffect(() => {
-    document.title = "Contact us — MainCharacterCulture";
-  }, []);
+  const todayIst = getCurrentIstWeekday();
 
   return (
     <div className="catalog-page max-w-6xl mx-auto">

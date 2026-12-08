@@ -34,6 +34,7 @@ import {
   TAG_FILTER_OPTIONS,
 } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 import { formatPrice } from "@/store/Storefront";
 
 type RangeOption = "today" | "7d" | "30d" | "custom";
@@ -147,6 +148,11 @@ function ChartCard({
 }
 
 export default function AdminSales() {
+  useMeta({
+    title: "Admin | MainCharacterCulture — Sales",
+    robots: "noindex, nofollow",
+  });
+
   const [range, setRange] = useState<RangeOption>("30d");
   const [fromDate, setFromDate] = useState(() => getIstDateInputValue(29));
   const [toDate, setToDate] = useState(() => getIstDateInputValue(0));

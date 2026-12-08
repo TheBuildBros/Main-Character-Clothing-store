@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, Eye, EyeOff, UserRound, X } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 import AccountDashboard from "@/components/account/AccountDashboard";
 
 const LazyAdminLoginForm = lazy(() =>
@@ -32,6 +33,13 @@ function getPostAuthRedirectPath(search: string): string {
 }
 
 export default function Account() {
+  useMeta({
+    title: "Your account | MainCharacterCulture",
+    description:
+      "Sign in or create an account to save your addresses, wishlist and orders. Manage your MainCharacterCulture profile and deliveries here.",
+    robots: "noindex, nofollow",
+  });
+
   const [, setLocation] = useLocation();
   const search = useSearch();
   const utils = trpc.useUtils();

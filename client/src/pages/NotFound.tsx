@@ -1,23 +1,22 @@
 import { ArrowLeft, Compass } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "wouter";
+import { useMeta } from "@/lib/use-meta";
 
 const NOT_FOUND_PATH = "/404";
 
 export default function NotFound() {
-  useEffect(() => {
-    const robots = document.createElement("meta");
-    robots.name = "robots";
-    robots.content = "noindex";
-    document.head.appendChild(robots);
+  useMeta({
+    title: "Page not found | MainCharacterCulture",
+    description:
+      "This page is not here. Let's get you back to the collection. Explore shirts, t-shirts, jeans, jerseys, jackets and knitwear from us.",
+    robots: "noindex, follow",
+  });
 
+  useEffect(() => {
     if (window.location.pathname.replace(/\/$/, "") !== NOT_FOUND_PATH) {
       window.location.replace(NOT_FOUND_PATH);
     }
-
-    return () => {
-      robots.remove();
-    };
   }, []);
 
   return (

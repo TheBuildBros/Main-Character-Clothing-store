@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/sheet";
 import { formatIstDateTime } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
+import { useMeta } from "@/lib/use-meta";
 
 type CategoryValue =
   | "jeans"
@@ -74,6 +75,11 @@ interface EditingState {
 }
 
 export default function AdminInventory() {
+  useMeta({
+    title: "Admin | MainCharacterCulture — Inventory",
+    robots: "noindex, nofollow",
+  });
+
   const utils = trpc.useUtils();
 
   const [searchInput, setSearchInput] = useState("");

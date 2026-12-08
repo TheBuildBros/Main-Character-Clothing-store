@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -12,12 +11,15 @@ import {
   Truck,
 } from "lucide-react";
 import { Link } from "wouter";
+import { useMeta } from "@/lib/use-meta";
 import { ScrollReveal } from "@/components/MotionPrimitives";
 
 export default function ShippingPolicy() {
-  useEffect(() => {
-    document.title = "Shipping policy — MainCharacterCulture";
-  }, []);
+  useMeta({
+    title: "Shipping policy | MainCharacterCulture",
+    description:
+      "Free delivery on orders of ₹5,000 or more, ₹99 below that, dispatch times, and how to track your order across India with MainCharacterCulture.",
+  });
 
   return (
     <div className="catalog-page max-w-6xl mx-auto">

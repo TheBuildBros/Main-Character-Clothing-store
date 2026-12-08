@@ -9,11 +9,19 @@ import {
   useStore,
 } from "@/store/Storefront";
 import { ScrollReveal } from "@/components/MotionPrimitives";
+import { useMeta } from "@/lib/use-meta";
 
 const FREE_SHIPPING_THRESHOLD = 5000;
 const STANDARD_SHIPPING_CHARGE = 199;
 
 export default function Bag() {
+  useMeta({
+    title: "Your bag | MainCharacterCulture",
+    description:
+      "The pieces you have chosen so far. Review your sizes, check your delivery total, and move smoothly to checkout with MainCharacterCulture.",
+    robots: "noindex, nofollow",
+  });
+
   const [, navigate] = useLocation();
   const { bag, catalogProducts, setQuantity, removeFromBag, toast } = useStore();
   const sourceProducts = catalogProducts.length > 0 ? catalogProducts : products;
