@@ -52,6 +52,7 @@ export const productCategoryEnum = pgEnum("product_category", [
   "t-shirt",
   "jersey",
   "jacket",
+  "shacket",
   "accessories",
   "knitwear",
 ]);
@@ -65,6 +66,17 @@ export const productSizeEnum = pgEnum("product_size", [
   "XXL",
   "ONE",
 ]);
+
+export const OFFERED_PRODUCT_SIZES = [
+  "S",
+  "M",
+  "L",
+  "XL",
+  "XXL",
+  "ONE",
+] as const;
+
+export type OfferedProductSize = (typeof OFFERED_PRODUCT_SIZES)[number];
 
 export const productTagEnum = pgEnum("product_tag", [
   "new-drop",

@@ -85,14 +85,15 @@ export const PAYMENT_STATUS_LABELS: Record<string, string> = {
 
 export const CATEGORY_FILTER_OPTIONS = [
   { value: "", label: "All product types" },
-  { value: "jeans", label: "Jeans" },
-  { value: "other-bottoms", label: "Other Bottoms" },
+  { value: "jeans", label: "Denim" },
+  { value: "other-bottoms", label: "Trousers" },
   { value: "shirt", label: "Shirts" },
   { value: "t-shirt", label: "T-Shirts" },
   { value: "jersey", label: "Jerseys" },
   { value: "jacket", label: "Jackets" },
+  { value: "shacket", label: "Shackets" },
   { value: "accessories", label: "Accessories" },
-  { value: "knitwear", label: "Knitwear" },
+  { value: "knitwear", label: "Hoodies" },
 ] as const;
 
 export const TAG_FILTER_OPTIONS = [

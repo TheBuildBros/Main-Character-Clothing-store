@@ -19,22 +19,24 @@ type CategoryValue =
   | "t-shirt"
   | "jersey"
   | "jacket"
+  | "shacket"
   | "accessories"
   | "knitwear";
 
-type SizeValue = "XS" | "S" | "M" | "L" | "XL" | "XXL" | "ONE";
+type SizeValue = "S" | "M" | "L" | "XL" | "XXL" | "ONE";
 type StockFilter = "all" | "low" | "out";
 type AdjustReason = "restock" | "manual_adjustment" | "return";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  jeans: "Jeans",
-  "other-bottoms": "Other bottoms",
+  jeans: "Denim",
+  "other-bottoms": "Trousers",
   shirt: "Shirt",
   "t-shirt": "T-shirt",
   jersey: "Jersey",
   jacket: "Jacket",
+  shacket: "Shacket",
   accessories: "Accessories",
-  knitwear: "Knitwear",
+  knitwear: "Hoodies",
 };
 
 const REASON_LABELS: Record<string, string> = {

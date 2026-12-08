@@ -35,6 +35,7 @@ export type CatalogCategorySlug =
   | "t-shirt"
   | "jersey"
   | "jacket"
+  | "shacket"
   | "accessories"
   | "knitwear";
 
@@ -87,8 +88,9 @@ export function formatSizeLabel(size: string): string {
 export function mapCatalogCategoryLabel(category: CatalogCategorySlug): string {
   switch (category) {
     case "jeans":
+      return "Denim";
     case "other-bottoms":
-      return "Bottoms";
+      return "Trousers";
     case "shirt":
       return "Shirts";
     case "t-shirt":
@@ -97,8 +99,10 @@ export function mapCatalogCategoryLabel(category: CatalogCategorySlug): string {
       return "Jerseys";
     case "jacket":
       return "Outerwear";
+    case "shacket":
+      return "Shackets";
     case "knitwear":
-      return "Knitwear";
+      return "Hoodies";
     case "accessories":
       return "Accessories";
   }
@@ -166,13 +170,13 @@ export type CheckoutAddress = {
 };
 
 export const baseProducts: Product[] = [
-  { id: "blue-hour-shirt", name: "Blue Hour Shirt", category: "Shirts", price: 3490, color: "Electric blue", colorHex: "#0057ff", sizes: ["XS", "S", "M", "L", "XL"], image: "/images/main-character-2.webp", tone: "#e8f0ff", tag: "New arrival", description: "A crisp, oversized cotton shirt with a relaxed line and a little more point of view." },
-  { id: "after-hours-tee", name: "After Hours Tee", category: "T-shirts", price: 2190, color: "Ice white", colorHex: "#e6e9ee", sizes: ["XS", "S", "M", "L", "XL"], image: "/images/main-character-3.webp", tone: "#f2f3f4", tag: "Bestseller", description: "Heavyweight organic cotton, cut boxy and finished with a clean, considered silhouette." },
+  { id: "blue-hour-shirt", name: "Blue Hour Shirt", category: "Shirts", price: 3490, color: "Electric blue", colorHex: "#0057ff", sizes: ["S", "M", "L", "XL"], image: "/images/main-character-2.webp", tone: "#e8f0ff", tag: "New arrival", description: "A crisp, oversized cotton shirt with a relaxed line and a little more point of view." },
+  { id: "after-hours-tee", name: "After Hours Tee", category: "T-shirts", price: 2190, color: "Ice white", colorHex: "#e6e9ee", sizes: ["S", "M", "L", "XL"], image: "/images/main-character-3.webp", tone: "#f2f3f4", tag: "Bestseller", description: "Heavyweight organic cotton, cut boxy and finished with a clean, considered silhouette." },
   { id: "still-frame-bomber", name: "Still Frame Bomber", category: "Outerwear", price: 8990, color: "Ink black", colorHex: "#0b0f1a", sizes: ["S", "M", "L", "XL"], image: "/images/main-character-4.webp", tone: "#e7e9ed", tag: "Limited", description: "A softly structured bomber with silver hardware and enough room for a second layer." },
-  { id: "off-script-denim", name: "Off Script Denim", category: "Bottoms", price: 6290, color: "Washed blue", colorHex: "#7896c9", sizes: ["XS", "S", "M", "L", "XL"], image: "/images/denim.jpg", tone: "#eaf0f8", description: "Easy straight-leg denim with a lived-in wash and a clean, modern finish." },
-  { id: "soft-focus-knit", name: "Maneki Graphic T-Shirt", category: "T-shirts", price: 5490, compareAtPrice: 6490, color: "Cream", colorHex: "#e5dfd5", sizes: ["XS", "S", "M", "L"], image: "/images/knit.jpg", tone: "#eceff3", tag: "Sale", description: "Relaxed-fit cotton short-sleeve T-shirt featuring a cobalt blue Maneki-neko graphic print." },
+  { id: "off-script-denim", name: "Off Script Denim", category: "Denim", price: 6290, color: "Washed blue", colorHex: "#7896c9", sizes: ["S", "M", "L", "XL"], image: "/images/denim.jpg", tone: "#eaf0f8", description: "Easy straight-leg denim with a lived-in wash and a clean, modern finish." },
+  { id: "soft-focus-knit", name: "Maneki Graphic T-Shirt", category: "T-shirts", price: 5490, compareAtPrice: 6490, color: "Cream", colorHex: "#e5dfd5", sizes: ["S", "M", "L"], image: "/images/knit.jpg", tone: "#eceff3", tag: "Sale", description: "Relaxed-fit cotton short-sleeve T-shirt featuring a cobalt blue Maneki-neko graphic print." },
   { id: "main-character-cap", name: "Studio Mesh Cap", category: "Accessories", price: 1890, color: "Ice white", colorHex: "#f2f3f5", sizes: ["One size"], image: "/images/cap.jpg", tone: "#f2f3f5", description: "A structured white mesh cap with a curved brim and an adjustable snapback closure." },
-  { id: "daylight-layer", name: "Daylight Layer", category: "T-shirts", price: 2590, compareAtPrice: 3290, color: "Sky glow", colorHex: "#00aeff", sizes: ["XS", "S", "M", "L", "XL"], image: "/images/tee.jpg", tone: "#e8f4ff", tag: "Flash sale", description: "A lighter-weight everyday layer in a quietly vivid shade of blue." },
+  { id: "daylight-layer", name: "Daylight Layer", category: "T-shirts", price: 2590, compareAtPrice: 3290, color: "Sky glow", colorHex: "#00aeff", sizes: ["S", "M", "L", "XL"], image: "/images/tee.jpg", tone: "#e8f4ff", tag: "Flash sale", description: "A lighter-weight everyday layer in a quietly vivid shade of blue." },
   { id: "city-lights-jacket", name: "City Lights Jacket", category: "Outerwear", price: 10990, color: "Steel", colorHex: "#8a93a0", sizes: ["S", "M", "L", "XL"], image: "/images/jacket.jpg", tone: "#e8eaed", tag: "New arrival", description: "A clean, city-ready layer with a generous cut and thoughtful utility details." },
 ];
 
@@ -199,7 +203,7 @@ export type WishlistItemDisplay = {
   sizes: ProductSizeStock[];
 };
 
-type CartSizeCode = "XS" | "S" | "M" | "L" | "XL" | "XXL" | "ONE";
+type CartSizeCode = "S" | "M" | "L" | "XL" | "XXL" | "ONE";
 
 function normalizeCartSize(size: string): CartSizeCode | null {
   const trimmed = size.trim();
@@ -207,7 +211,6 @@ function normalizeCartSize(size: string): CartSizeCode | null {
   const normalized =
     trimmed.toLowerCase() === "one size" ? "ONE" : trimmed.toUpperCase();
   if (
-    normalized === "XS" ||
     normalized === "S" ||
     normalized === "M" ||
     normalized === "L" ||

@@ -3,14 +3,16 @@ import { Check, X, ArrowDownUp } from "lucide-react";
 export const categories = [
   "T-shirts",
   "Shirts",
+  "Shackets",
   "Jerseys",
   "Outerwear",
-  "Bottoms",
-  "Knitwear",
+  "Denim",
+  "Trousers",
+  "Hoodies",
   "Accessories",
 ];
 
-export const sizes = ["XS", "S", "M", "L", "XL", "One size"];
+export const sizes = ["S", "M", "L", "XL", "XXL", "One size"];
 
 export const colors = [
   { name: "Electric blue", hex: "#0057ff" },

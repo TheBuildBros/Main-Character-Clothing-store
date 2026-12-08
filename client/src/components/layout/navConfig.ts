@@ -36,8 +36,8 @@ export const NAV_CONFIG: NavItemConfig[] = [
       {
         heading: "Bottoms",
         links: [
-          { label: "Jeans", href: "/shop/jeans", slug: "jeans" },
-          { label: "Other Bottoms", href: "/shop/other-bottoms", slug: "other-bottoms" },
+          { label: "Denim", href: "/shop/denim", slug: "denim" },
+          { label: "Trousers", href: "/shop/trousers", slug: "trousers" },
         ],
       },
       {
@@ -46,12 +46,14 @@ export const NAV_CONFIG: NavItemConfig[] = [
           { label: "Shirts", href: "/shop/shirts", slug: "shirts" },
           { label: "T-Shirts", href: "/shop/t-shirts", slug: "t-shirts" },
           { label: "Jerseys", href: "/shop/jerseys", slug: "jerseys" },
+          { label: "Hoodies", href: "/shop/hoodies", slug: "hoodies" },
         ],
       },
       {
         heading: "Outerwear",
         links: [
           { label: "Jackets", href: "/shop/jackets", slug: "jackets" },
+          { label: "Shackets", href: "/shop/shackets", slug: "shackets" },
         ],
       },
     ],

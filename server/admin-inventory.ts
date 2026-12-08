@@ -2,8 +2,8 @@ import { desc } from "drizzle-orm";
 import { z } from "zod";
 import {
   adminAuditLog,
+  OFFERED_PRODUCT_SIZES,
   productCategoryEnum,
-  productSizeEnum,
 } from "../drizzle/schema";
 import { adminProcedure, router } from "./_core/trpc";
 import {
@@ -14,7 +14,7 @@ import {
 import { db } from "./db";
 
 const CATEGORY_VALUES = productCategoryEnum.enumValues;
-const SIZE_VALUES = productSizeEnum.enumValues;
+const SIZE_VALUES = OFFERED_PRODUCT_SIZES;
 
 export const adminInventoryRouter = router({
   inventory: adminProcedure

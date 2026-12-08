@@ -17,19 +17,28 @@ function getScopedProducts(pathname: string, allProducts: Product[]): Product[] 
     const slug = shopMatch[1].toLowerCase();
     switch (slug) {
       case "jeans":
+      case "denim":
         return allProducts.filter(
           (p) =>
             p.categorySlug === "jeans" ||
+            p.category.toLowerCase() === "denim" ||
             (p.category.toLowerCase() === "bottoms" && /denim|jean/i.test(p.name))
         );
       case "other-bottoms":
+      case "trousers":
         return allProducts.filter(
           (p) =>
             p.categorySlug === "other-bottoms" ||
+            p.category.toLowerCase() === "trousers" ||
             (p.category.toLowerCase() === "bottoms" && !/denim|jean/i.test(p.name))
         );
       case "bottoms":
-        return allProducts.filter((p) => p.category.toLowerCase() === "bottoms");
+        return allProducts.filter(
+          (p) =>
+            p.category.toLowerCase() === "bottoms" ||
+            p.category.toLowerCase() === "denim" ||
+            p.category.toLowerCase() === "trousers"
+        );
       case "shirts":
         return allProducts.filter((p) => p.category.toLowerCase() === "shirts");
       case "t-shirts":
@@ -43,10 +52,24 @@ function getScopedProducts(pathname: string, allProducts: Product[]): Product[] 
       case "jackets":
       case "outerwear":
         return allProducts.filter((p) => p.category.toLowerCase() === "outerwear");
+      case "shacket":
+      case "shackets":
+        return allProducts.filter(
+          (p) =>
+            p.categorySlug === "shacket" ||
+            p.category.toLowerCase() === "shackets"
+        );
       case "accessories":
         return allProducts.filter((p) => p.category.toLowerCase() === "accessories");
       case "knitwear":
-        return allProducts.filter((p) => p.category.toLowerCase() === "knitwear");
+      case "hoodies":
+      case "hoodie":
+        return allProducts.filter(
+          (p) =>
+            p.categorySlug === "knitwear" ||
+            p.category.toLowerCase() === "hoodies" ||
+            p.category.toLowerCase() === "knitwear"
+        );
       default:
         return allProducts.filter((p) => p.category.toLowerCase() === slug);
     }

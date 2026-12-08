@@ -30,14 +30,15 @@ const TAG_VALUES = productTagEnum.enumValues;
 const PAYMENT_METHOD_VALUES = paymentMethodEnum.enumValues;
 
 const CATEGORY_LABELS: Record<string, string> = {
-  jeans: "Jeans",
-  "other-bottoms": "Other Bottoms",
+  jeans: "Denim",
+  "other-bottoms": "Trousers",
   shirt: "Shirts",
   "t-shirt": "T-Shirts",
   jersey: "Jerseys",
   jacket: "Jackets",
+  shacket: "Shackets",
   accessories: "Accessories",
-  knitwear: "Knitwear",
+  knitwear: "Hoodies",
 };
 
 const analyticsFilterSchema = z.object({

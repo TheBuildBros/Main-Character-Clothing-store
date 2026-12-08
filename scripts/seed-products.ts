@@ -18,17 +18,18 @@ type SizeCode = ProductSize["size"];
 type TagSlug = ProductTag["tag"];
 
 const CATEGORY_ROWS: Array<{ slug: CategorySlug; label: string; sortOrder: number }> = [
-  { slug: "jeans", label: "Jeans", sortOrder: 1 },
-  { slug: "other-bottoms", label: "Bottoms", sortOrder: 2 },
+  { slug: "jeans", label: "Denim", sortOrder: 1 },
+  { slug: "other-bottoms", label: "Trousers", sortOrder: 2 },
   { slug: "shirt", label: "Shirts", sortOrder: 3 },
   { slug: "t-shirt", label: "T-Shirts", sortOrder: 4 },
   { slug: "jersey", label: "Jerseys", sortOrder: 5 },
   { slug: "jacket", label: "Outerwear", sortOrder: 6 },
-  { slug: "knitwear", label: "Knitwear", sortOrder: 7 },
+  { slug: "shacket", label: "Shackets", sortOrder: 9 },
+  { slug: "knitwear", label: "Hoodies", sortOrder: 7 },
   { slug: "accessories", label: "Accessories", sortOrder: 8 },
 ];
 
-const SIZE_ORDER: SizeCode[] = ["XS", "S", "M", "L", "XL", "XXL", "ONE"];
+const SIZE_ORDER: SizeCode[] = ["S", "M", "L", "XL", "XXL", "ONE"];
 
 function toSlug(id: string, name: string): string {
   if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) {
@@ -43,6 +44,10 @@ function toSlug(id: string, name: string): string {
 
 function mapCategory(category: string, name: string): CategorySlug {
   switch (category.trim()) {
+    case "Denim":
+      return "jeans";
+    case "Trousers":
+      return "other-bottoms";
     case "Bottoms":
       return /denim|jean/i.test(name) ? "jeans" : "other-bottoms";
     case "Shirts":
@@ -53,8 +58,13 @@ function mapCategory(category: string, name: string): CategorySlug {
       return "jersey";
     case "Outerwear":
       return "jacket";
+    case "Shacket":
+    case "Shackets":
+      return "shacket";
     case "Accessories":
       return "accessories";
+    case "Hoodie":
+    case "Hoodies":
     case "Knitwear":
       return "knitwear";
     default:
@@ -92,13 +102,14 @@ function mapSizes(rawSizes: string[]): SizeCode[] {
     return ["ONE"];
   }
 
-  const mapped = new Set<SizeCode>(["XS"]);
+  const mapped = new Set<SizeCode>();
   for (const raw of rawSizes) {
     const normalized = raw.trim().toUpperCase();
-    if (normalized === "ONE SIZE") {
+    if (normalized === "XS") {
+      continue;
+    } else if (normalized === "ONE SIZE") {
       mapped.add("ONE");
     } else if (
-      normalized === "XS" ||
       normalized === "S" ||
       normalized === "M" ||
       normalized === "L" ||

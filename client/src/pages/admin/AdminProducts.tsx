@@ -20,6 +20,7 @@ type CategoryValue =
   | "t-shirt"
   | "jersey"
   | "jacket"
+  | "shacket"
   | "accessories"
   | "knitwear";
 
@@ -27,14 +28,15 @@ type StatusFilter = "all" | "published" | "draft";
 type StockFilter = "all" | "low" | "out";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  jeans: "Jeans",
-  "other-bottoms": "Other bottoms",
+  jeans: "Denim",
+  "other-bottoms": "Trousers",
   shirt: "Shirt",
   "t-shirt": "T-shirt",
   jersey: "Jersey",
   jacket: "Jacket",
+  shacket: "Shacket",
   accessories: "Accessories",
-  knitwear: "Knitwear",
+  knitwear: "Hoodies",
 };
 
 const TAG_LABELS: Record<string, string> = {

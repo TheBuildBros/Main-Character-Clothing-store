@@ -14,7 +14,6 @@ import { protectedProcedure, router } from "./_core/trpc";
 import { db } from "./db";
 
 const SIZE_ORDER: readonly ProductSize["size"][] = [
-  "XS",
   "S",
   "M",
   "L",
@@ -110,6 +109,7 @@ async function readWishlistItems(
     Array<{ size: ProductSize["size"]; stock: number; lowStockThreshold: number }>
   >();
   for (const row of sizeRows) {
+    if (row.size === "XS") continue;
     const list = rawSizesByProduct.get(row.productId) ?? [];
     list.push(row);
     rawSizesByProduct.set(row.productId, list);

@@ -40,25 +40,27 @@ type CategoryValue =
   | "t-shirt"
   | "jersey"
   | "jacket"
+  | "shacket"
   | "accessories"
   | "knitwear";
 
-type SizeValue = "XS" | "S" | "M" | "L" | "XL" | "XXL" | "ONE";
+type SizeValue = "S" | "M" | "L" | "XL" | "XXL" | "ONE";
 type TagValue = "new-drop" | "flash-sale" | "limited-edition" | "bestseller";
 type AllowedMime = "image/jpeg" | "image/png" | "image/webp";
 
 const CATEGORY_OPTIONS: { value: CategoryValue; label: string }[] = [
-  { value: "jeans", label: "Jeans" },
-  { value: "other-bottoms", label: "Other bottoms" },
+  { value: "jeans", label: "Denim" },
+  { value: "other-bottoms", label: "Trousers" },
   { value: "shirt", label: "Shirt" },
   { value: "t-shirt", label: "T-shirt" },
   { value: "jersey", label: "Jersey" },
   { value: "jacket", label: "Jacket" },
+  { value: "shacket", label: "Shacket" },
   { value: "accessories", label: "Accessories" },
-  { value: "knitwear", label: "Knitwear" },
+  { value: "knitwear", label: "Hoodies" },
 ];
 
-const ALL_SIZES: SizeValue[] = ["XS", "S", "M", "L", "XL", "XXL", "ONE"];
+const ALL_SIZES: SizeValue[] = ["S", "M", "L", "XL", "XXL", "ONE"];
 
 const TAG_OPTIONS: { value: TagValue; label: string }[] = [
   { value: "new-drop", label: "New drop" },

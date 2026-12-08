@@ -194,7 +194,7 @@ export default function Product() {
     description: product?.name
       ? buildProductDescription(product.name, product.description)
       : productQuery.isError
-      ? "This piece is no longer here. Return to the MainCharacterCulture collection to explore shirts, t-shirts, jeans, jackets and knitwear."
+      ? "This piece is no longer here. Return to the MainCharacterCulture collection to explore shirts, t-shirts, denim, trousers, jackets, shackets and hoodies."
       : "Explore this piece from MainCharacterCulture. Choose your size, view the details, and add it to your bag when it fits your story.",
     robots: productQuery.isError ? "noindex, follow" : "index, follow",
     ogImage: product?.images[0]?.url ?? product?.imageUrl ?? undefined,

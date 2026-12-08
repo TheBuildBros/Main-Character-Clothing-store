@@ -15,7 +15,6 @@ import { db } from "./db";
 const MAX_ITEM_QUANTITY = 10;
 
 const SIZE_VALUES = [
-  "XS",
   "S",
   "M",
   "L",
@@ -130,15 +129,19 @@ async function readCartItems(
     }
   }
 
-  return rows.map((row) => ({
-    productId: row.slug,
-    name: row.name,
-    size: row.size,
-    color: row.color,
-    quantity: row.quantity,
-    unitPricePaise: row.pricePaise,
-    imageUrl: primaryImageByProduct.get(row.internalProductId) ?? row.fallbackImageUrl ?? null,
-  }));
+  return rows
+    .filter(
+      (row): row is typeof row & { size: SizeCode } => row.size !== "XS"
+    )
+    .map((row) => ({
+      productId: row.slug,
+      name: row.name,
+      size: row.size,
+      color: row.color,
+      quantity: row.quantity,
+      unitPricePaise: row.pricePaise,
+      imageUrl: primaryImageByProduct.get(row.internalProductId) ?? row.fallbackImageUrl ?? null,
+    }));
 }
 
 async function findPurchasableProductSize(

@@ -3,10 +3,10 @@ import { and, asc, desc, eq, ilike, inArray, lt, ne, or, sql, type SQL } from "d
 import { z } from "zod";
 import {
   adminAuditLog,
+  OFFERED_PRODUCT_SIZES,
   productCategoryEnum,
   productImages,
   products,
-  productSizeEnum,
   productSizes,
   productTagEnum,
   productTags,
@@ -25,7 +25,7 @@ import {
 } from "./product-images";
 
 const CATEGORY_VALUES = productCategoryEnum.enumValues;
-const SIZE_VALUES = productSizeEnum.enumValues;
+const SIZE_VALUES = OFFERED_PRODUCT_SIZES;
 const TAG_VALUES = productTagEnum.enumValues;
 
 const PAGE_LIMIT = 50;
@@ -1361,6 +1361,7 @@ export async function getInventoryList(input: {
   >();
 
   for (const s of sizeRows) {
+    if (s.size === "XS") continue;
     const list = sizesByProduct.get(s.productId) ?? [];
     list.push({
       size: s.size,

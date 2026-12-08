@@ -31,6 +31,7 @@ const CATEGORY_VALUES = [
   "t-shirt",
   "jersey",
   "jacket",
+  "shacket",
   "accessories",
   "knitwear",
 ] as const satisfies readonly Product["category"][];
@@ -43,7 +44,6 @@ const TAG_VALUES = [
 ] as const satisfies readonly ProductTag["tag"][];
 
 const SIZE_ORDER: readonly ProductSize["size"][] = [
-  "XS",
   "S",
   "M",
   "L",
@@ -175,7 +175,9 @@ export const catalogRouter = router({
         position: img.position,
       }));
 
-      const sizes: PublicSizeAvailability[] = sortSizeRows(sizeRows).map((row) => ({
+      const sizes: PublicSizeAvailability[] = sortSizeRows(
+        sizeRows.filter((row) => row.size !== "XS")
+      ).map((row) => ({
         size: row.size,
         stock: row.stock,
         status: computeStockStatus(row.stock, row.lowStockThreshold),
@@ -311,6 +313,7 @@ export const catalogRouter = router({
         Array<{ size: ProductSize["size"]; stock: number; lowStockThreshold: number }>
       >();
       for (const row of allSizeRows) {
+        if (row.size === "XS") continue;
         const list = rawSizesByProduct.get(row.productId) ?? [];
         list.push(row);
         rawSizesByProduct.set(row.productId, list);

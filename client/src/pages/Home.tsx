@@ -77,7 +77,7 @@ export default function Home() {
   useMeta({
     title: "MainCharacterCulture | Clothing store in Coimbatore",
     description:
-      "Shirts, t-shirts, jeans, jerseys, jackets and knitwear, made for the way you show up. Shop online or visit us in Saravanampatti, Coimbatore.",
+      "Shirts, t-shirts, denim, trousers, jerseys, jackets, shackets and hoodies, made for the way you show up. Shop online or visit us in Saravanampatti, Coimbatore.",
   });
 
   const heroRef = useRef<HTMLElement>(null);
