@@ -6,7 +6,6 @@ import {
   formatPaise,
   getStatusBadgeClass,
   ORDER_STATUS_LABELS,
-  PAYMENT_FILTER_OPTIONS,
   PAYMENT_METHOD_LABELS,
 } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
@@ -25,7 +24,6 @@ type PaymentValue = "cod" | "upi" | "razorpay";
 
 const STATUS_CHIPS: { value: "" | OrderStatusValue; label: string }[] = [
   { value: "", label: "All" },
-  { value: "pending_payment", label: "Pending payment" },
   { value: "placed", label: "Placed" },
   { value: "paid", label: "Paid" },
   { value: "packed", label: "Packed" },
@@ -33,6 +31,14 @@ const STATUS_CHIPS: { value: "" | OrderStatusValue; label: string }[] = [
   { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
   { value: "returned", label: "Returned" },
+];
+
+const ORDER_PAYMENT_FILTER_OPTIONS: ReadonlyArray<{
+  value: "" | PaymentValue;
+  label: string;
+}> = [
+  { value: "", label: "All payment methods" },
+  { value: "razorpay", label: "Razorpay" },
 ];
 
 export default function AdminOrders() {
@@ -177,7 +183,7 @@ export default function AdminOrders() {
               }
               className="field-input"
             >
-              {PAYMENT_FILTER_OPTIONS.map((opt) => (
+              {ORDER_PAYMENT_FILTER_OPTIONS.map((opt) => (
                 <option key={opt.value || "all"} value={opt.value}>
                   {opt.label}
                 </option>

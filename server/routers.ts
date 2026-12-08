@@ -25,6 +25,7 @@ import { cartRouter } from "./cart";
 import { catalogRouter } from "./catalog";
 import { checkoutRouter } from "./checkout";
 import { contactRouter } from "./contact";
+import { customerOrdersRouter } from "./customer-orders";
 import { wishlistRouter } from "./wishlist";
 
 const email = z.string().trim().toLowerCase().email();
@@ -147,6 +148,7 @@ export const appRouter = router({
   catalog: catalogRouter,
   checkout: checkoutRouter,
   contact: contactRouter,
+  customerOrders: customerOrdersRouter,
   wishlist: wishlistRouter,
 });
 

@@ -2899,6 +2899,13 @@
   color: #60c5ff;
 }
 
+.hero-subtitle {
+  margin: 0 -0.19em 0 0;
+  font-size: clamp(8.24px, 2.029vw, 26px);
+  letter-spacing: 0.19em;
+  white-space: nowrap;
+}
+
 /* Visit Our Store Gallery */
 .store-gallery {
   display: grid;

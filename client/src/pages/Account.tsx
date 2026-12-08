@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState, useEffect, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, Eye, EyeOff, UserRound, X } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import AccountDashboard from "@/components/account/AccountDashboard";
 
@@ -23,7 +23,17 @@ function getCleanErrorMessage(err: unknown, fallback: string): string {
   return firstLine;
 }
 
+function getPostAuthRedirectPath(search: string): string {
+  const raw = new URLSearchParams(search).get("redirect")?.trim() ?? "";
+  if (raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\")) {
+    return raw;
+  }
+  return "/";
+}
+
 export default function Account() {
+  const [, setLocation] = useLocation();
+  const search = useSearch();
   const utils = trpc.useUtils();
   const meQuery = trpc.auth.me.useQuery();
   const user = meQuery.data;
@@ -115,6 +125,10 @@ export default function Account() {
     onSuccess: async () => {
       resetFormState();
       await utils.auth.me.invalidate();
+      const target = getPostAuthRedirectPath(
+        typeof window !== "undefined" ? window.location.search : search
+      );
+      setLocation(target, { replace: true });
     },
     onError: (err) => {
       setServerError(getCleanErrorMessage(err, "Registration failed. Please check your code."));
@@ -381,6 +395,10 @@ export default function Account() {
       await loginMutation.mutateAsync({ email: email.trim(), password });
       resetFormState();
       await utils.auth.me.invalidate();
+      const target = getPostAuthRedirectPath(
+        typeof window !== "undefined" ? window.location.search : search
+      );
+      setLocation(target, { replace: true });
     } catch (err: unknown) {
       setServerError(getCleanErrorMessage(err, "Failed to sign in. Please try again."));
     }

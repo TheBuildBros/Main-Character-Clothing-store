@@ -38,6 +38,9 @@ type OrderStatusValue =
   | "cancelled"
   | "returned";
 
+const DEFAULT_COURIER_NAME = "ST Courier";
+const AWB_NUMBER_RE = /^[A-Za-z0-9]{6,20}$/;
+
 const NEXT_TRANSITIONS: Record<OrderStatusValue, OrderStatusValue[]> = {
   pending_payment: ["cancelled"],
   placed: ["packed", "cancelled"],
@@ -65,7 +68,7 @@ export default function AdminOrderDetail() {
   const [actionError, setActionError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
   const [showShipForm, setShowShipForm] = useState(false);
-  const [courierName, setCourierName] = useState("");
+  const [courierName, setCourierName] = useState(DEFAULT_COURIER_NAME);
   const [trackingNumber, setTrackingNumber] = useState("");
   const [shipNote, setShipNote] = useState("");
   const [confirmTarget, setConfirmTarget] = useState<"cancelled" | "returned" | null>(
@@ -93,7 +96,7 @@ export default function AdminOrderDetail() {
         ...payload,
       });
       setShowShipForm(false);
-      setCourierName("");
+      setCourierName(DEFAULT_COURIER_NAME);
       setTrackingNumber("");
       setShipNote("");
       setConfirmTarget(null);
@@ -121,15 +124,19 @@ export default function AdminOrderDetail() {
   const handleShipSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const cleanCourier = courierName.trim();
-    const cleanTracking = trackingNumber.trim();
-    if (!cleanCourier || !cleanTracking) {
-      setActionError("Enter both courier name and tracking number.");
+    const cleanAwb = trackingNumber.trim();
+    if (!cleanCourier || !cleanAwb) {
+      setActionError("Enter both courier name and AWB number.");
+      return;
+    }
+    if (!AWB_NUMBER_RE.test(cleanAwb)) {
+      setActionError("AWB number must be 6 to 20 letters or digits.");
       return;
     }
     await runStatusUpdate({
       to: "shipped",
       courierName: cleanCourier,
-      trackingNumber: cleanTracking,
+      trackingNumber: cleanAwb,
       note: shipNote.trim() || undefined,
     });
   };
@@ -215,6 +222,7 @@ export default function AdminOrderDetail() {
                 aria-expanded={showShipForm}
                 onClick={() => {
                   setActionError("");
+                  setCourierName((prev) => prev.trim() || DEFAULT_COURIER_NAME);
                   setShowShipForm((prev) => !prev);
                 }}
                 className="button-primary inline-flex items-center gap-2 text-xs px-4 py-2.5"
@@ -319,7 +327,7 @@ export default function AdminOrderDetail() {
                 type="text"
                 value={courierName}
                 onChange={(e) => setCourierName(e.target.value)}
-                placeholder="e.g. Bluedart, Delhivery"
+                placeholder="ST Courier"
                 maxLength={80}
                 required
                 className="field-input"
@@ -330,15 +338,16 @@ export default function AdminOrderDetail() {
                 htmlFor="ship-tracking-number"
                 className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
               >
-                Tracking number <span className="text-[#1e6bff]">*</span>
+                AWB number <span className="text-[#1e6bff]">*</span>
               </label>
               <input
                 id="ship-tracking-number"
                 type="text"
                 value={trackingNumber}
                 onChange={(e) => setTrackingNumber(e.target.value)}
-                placeholder="AWB / tracking ID"
-                maxLength={64}
+                placeholder="6–20 letters or digits"
+                minLength={6}
+                maxLength={20}
                 required
                 className="field-input"
               />
@@ -536,7 +545,7 @@ export default function AdminOrderDetail() {
                 )}
                 {order.trackingNumber && (
                   <p className="text-xs text-foreground m-0">
-                    Tracking: <strong>{order.trackingNumber}</strong>
+                    AWB: <strong>{order.trackingNumber}</strong>
                   </p>
                 )}
               </div>

@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  Check,
+  Copy,
+  ExternalLink,
   Heart,
   KeyRound,
   LogOut,
@@ -10,6 +13,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { Link } from "wouter";
+import { TRACKING_URL } from "@shared/courier";
+import { trpc } from "@/lib/trpc";
 import { formatPrice, useStore } from "@/store/Storefront";
 
 export type AccountDashboardUser = {
@@ -50,6 +55,30 @@ function formatLastSignedIn(value: Date | string): string {
   }).format(date);
 }
 
+const istOrderDateFormatter = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
+
+function formatOrderDateIst(value: Date | string): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return istOrderDateFormatter.format(date);
+}
+
+const CUSTOMER_ORDER_STATUS_LABELS: Record<string, string> = {
+  pending_payment: "Pending payment",
+  placed: "Placed",
+  paid: "Paid",
+  packed: "Packed",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+  returned: "Returned",
+};
+
 const NAV_ITEMS: Array<{
   id: SectionId;
   label: string;
@@ -71,6 +100,43 @@ export default function AccountDashboard({
 }: AccountDashboardProps) {
   const { count, wishlistItems } = useStore();
   const [activeSection, setActiveSection] = useState<SectionId>("profile");
+  const ordersQuery = trpc.customerOrders.listMine.useQuery();
+  const [copiedOrderNumber, setCopiedOrderNumber] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyAwb = async (orderNumber: string, awb: string) => {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.clipboard ||
+      typeof navigator.clipboard.writeText !== "function"
+    ) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(awb);
+      setCopiedOrderNumber(orderNumber);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedOrderNumber(null);
+        copyTimerRef.current = null;
+      }, 2000);
+    } catch {
+      // Ignore clipboard write failure
+    }
+  };
+
+  const customerOrders = ordersQuery.data ?? [];
+  const trackingBaseUrl = TRACKING_URL.trim();
 
   const firstName = getFirstName(user.name);
   const initial = getUserInitial(user.name, user.email);
@@ -302,23 +368,153 @@ export default function AccountDashboard({
                 </div>
               </div>
 
-              <div className="mt-5 flex flex-col gap-4 rounded-md border border-[var(--line)] bg-[var(--surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text)] m-0">
-                    No orders yet
-                  </p>
-                  <p className="mt-1 text-xs text-[var(--muted)] m-0">
-                    Once you place an order, you can track its status here.
-                  </p>
-                </div>
-                <Link
-                  href="/collections"
-                  className="button-primary rounded-md w-full sm:w-auto shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+              {ordersQuery.isLoading ? (
+                <div
+                  className="mt-5 space-y-3"
+                  aria-label="Loading orders"
+                  role="status"
                 >
-                  <span>Continue shopping</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-              </div>
+                  {Array.from({ length: 2 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-md border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2.5"
+                    >
+                      <div className="skeleton-line !h-4 !w-36 !mt-0" />
+                      <div className="skeleton-line !h-3 !w-52 !mt-0" />
+                    </div>
+                  ))}
+                </div>
+              ) : ordersQuery.isError ? (
+                <p className="mt-5 form-alert error mb-0" role="alert">
+                  {ordersQuery.error.message || "Unable to load your orders."}
+                </p>
+              ) : customerOrders.length === 0 ? (
+                <div className="mt-5 flex flex-col gap-4 rounded-md border border-[var(--line)] bg-[var(--surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm font-semibold text-[var(--text)] m-0">
+                      No orders yet
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--muted)] m-0">
+                      Once you place an order, you can track its status here.
+                    </p>
+                  </div>
+                  <Link
+                    href="/collections"
+                    className="button-primary rounded-md w-full sm:w-auto shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                  >
+                    <span>Continue shopping</span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                </div>
+              ) : (
+                <ul className="mt-5 m-0 p-0 list-none flex flex-col gap-3">
+                  {customerOrders.map((order) => {
+                    const awb = order.trackingNumber?.trim() || "";
+                    const statusLabel =
+                      CUSTOMER_ORDER_STATUS_LABELS[order.status] ?? order.status;
+                    const isPreShipment =
+                      order.status === "placed" ||
+                      order.status === "packed" ||
+                      order.status === "paid";
+                    const isShippedOrLater =
+                      order.status === "shipped" ||
+                      order.status === "delivered" ||
+                      order.status === "returned";
+                    const canTrackShipment = Boolean(
+                      awb &&
+                        trackingBaseUrl &&
+                        (order.status === "shipped" ||
+                          order.status === "delivered")
+                    );
+                    const isCopied = copiedOrderNumber === order.orderNumber;
+
+                    return (
+                      <li
+                        key={order.orderNumber}
+                        className="rounded-md border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[var(--text)] m-0">
+                              {order.orderNumber}
+                            </p>
+                            <p className="mt-0.5 text-xs text-[var(--muted)] m-0">
+                              {formatOrderDateIst(order.createdAt)}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold uppercase tracking-wider border border-[#0057ff]/25 bg-[#0057ff]/10 text-[var(--blue)] dark:bg-[#1f6bff]/15 dark:border-[#1f6bff]/35 dark:text-[#7fb0ff]">
+                              {statusLabel}
+                            </span>
+                            <span className="text-sm font-semibold text-[var(--text)] tabular-nums">
+                              {formatPrice(Math.round(order.totalPaise) / 100)}
+                            </span>
+                          </div>
+                        </div>
+
+                        {awb ? (
+                          <div className="pt-2.5 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text)]">
+                              <span>
+                                ST Courier AWB:{" "}
+                                <strong className="font-semibold">{awb}</strong>
+                              </span>
+                              <button
+                                type="button"
+                                aria-label="Copy AWB number"
+                                onClick={() =>
+                                  void handleCopyAwb(order.orderNumber, awb)
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--line)] bg-[var(--page)] text-[11px] font-medium text-[var(--text)] hover:border-[var(--blue)] hover:text-[var(--blue)] dark:hover:text-[#7fb0ff] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                              >
+                                {isCopied ? (
+                                  <>
+                                    <Check size={12} aria-hidden="true" />
+                                    <span>Copied</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy size={12} aria-hidden="true" />
+                                    <span>Copy</span>
+                                  </>
+                                )}
+                              </button>
+                              {isCopied && (
+                                <span role="status" className="sr-only">
+                                  AWB number copied
+                                </span>
+                              )}
+                            </div>
+
+                            {canTrackShipment && (
+                              <a
+                                href={trackingBaseUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="Track on ST Courier, opens in a new tab"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                              >
+                                <span>Track on ST Courier</span>
+                                <ExternalLink size={12} aria-hidden="true" />
+                              </a>
+                            )}
+                          </div>
+                        ) : isPreShipment ? (
+                          <p className="pt-2.5 border-t border-[var(--line)] text-xs text-[var(--muted)] m-0">
+                            AWB number will be available once your product is
+                            shipped.
+                          </p>
+                        ) : isShippedOrLater ? (
+                          <p className="pt-2.5 border-t border-[var(--line)] text-xs text-[var(--muted)] m-0">
+                            AWB number is being updated. Please check back
+                            shortly.
+                          </p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </section>
 
             {/* c. Wishlist */}

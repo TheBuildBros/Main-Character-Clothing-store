@@ -203,8 +203,8 @@ export default function Home() {
               <h1 lang="ja" className="hero-wordmark m-0 leading-[0.92]">
                 主人公<span>。</span>
               </h1>
-              <p className="m-0 pl-[0.22em] sm:pl-[0.26em] font-display text-base sm:text-xl md:text-2xl lg:text-[26px] font-semibold leading-[1.5] tracking-[0.22em] sm:tracking-[0.26em] uppercase text-white/95 drop-shadow-[0_2px_12px_rgba(6,24,61,0.45)]">
-                Main Character
+              <p className="hero-subtitle font-display font-semibold leading-[1.5] uppercase text-white/95 drop-shadow-[0_2px_12px_rgba(6,24,61,0.45)]">
+                MAIN CHARACTER CULTURE
               </p>
             </div>
           </motion.div>
