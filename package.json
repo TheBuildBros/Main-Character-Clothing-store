@@ -19,7 +19,9 @@
     "create-admin": "tsx scripts/create-admin.ts",
     "hash-admin-password": "tsx scripts/hash-admin-password.ts",
     "seed:products": "tsx scripts/seed-products.ts",
-    "seed:sample-orders": "tsx scripts/seed-sample-orders.ts"
+    "seed:sample-orders": "tsx scripts/seed-sample-orders.ts",
+    "update:bottom-sizes": "tsx scripts/update-bottom-sizes.ts",
+    "backfill:variants": "tsx scripts/backfill-variants.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1164.0",

@@ -16,6 +16,7 @@ import {
   FilterPanel,
   PRICE_MAX,
   sizes as defaultSizes,
+  sizesForCategoryFilter,
   buildFilterUrl,
   type AvailabilityFilter,
 } from "@/components/FilterPanel";
@@ -48,14 +49,30 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
     return ordered.length ? ordered : defaultCategories;
   }, [sourceProducts]);
 
+  // Drawer filter states synchronized with URL
+  const [drawerCategory, setDrawerCategory] = useState("");
+  const [drawerSize, setDrawerSize] = useState("");
+  const [drawerColor, setDrawerColor] = useState("");
+  const [drawerAvailability, setDrawerAvailability] = useState<AvailabilityFilter>("all");
+  const [drawerMaxPrice, setDrawerMaxPrice] = useState(PRICE_MAX);
+  const [drawerSort, setDrawerSort] = useState("featured");
+
   const availableSizes = useMemo(() => {
+    const categorySizes = sizesForCategoryFilter(drawerCategory);
+    const scoped = drawerCategory
+      ? sourceProducts.filter(
+          (p) => p.category.toLowerCase() === drawerCategory.toLowerCase()
+        )
+      : sourceProducts;
     const present = new Set<string>();
-    sourceProducts.forEach((p) =>
+    scoped.forEach((p) =>
       p.sizes.forEach((s) => present.add(formatSizeLabel(s)))
     );
-    const ordered = defaultSizes.filter((s) => present.has(s));
-    return ordered.length ? ordered : defaultSizes;
-  }, [sourceProducts]);
+    const ordered = (drawerCategory ? categorySizes : defaultSizes).filter((s) =>
+      present.has(s)
+    );
+    return ordered.length ? ordered : categorySizes;
+  }, [sourceProducts, drawerCategory]);
 
   const availableColors = useMemo(() => {
     const map = new Map<string, string>();
@@ -69,14 +86,6 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
       .map(([name, hex]) => ({ name, hex }));
     return [...fromDefaults, ...extras];
   }, [sourceProducts]);
-
-  // Drawer filter states synchronized with URL
-  const [drawerCategory, setDrawerCategory] = useState("");
-  const [drawerSize, setDrawerSize] = useState("");
-  const [drawerColor, setDrawerColor] = useState("");
-  const [drawerAvailability, setDrawerAvailability] = useState<AvailabilityFilter>("all");
-  const [drawerMaxPrice, setDrawerMaxPrice] = useState(PRICE_MAX);
-  const [drawerSort, setDrawerSort] = useState("featured");
 
   // Sync filters from URL parameters when drawer opens or location changes
   useEffect(() => {

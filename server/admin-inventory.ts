@@ -35,6 +35,7 @@ export const adminInventoryRouter = router({
     .input(
       z.object({
         productId: z.number().int().positive(),
+        variantId: z.number().int().positive(),
         size: z.enum(SIZE_VALUES),
         newStock: z
           .number()

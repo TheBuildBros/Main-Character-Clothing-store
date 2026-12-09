@@ -10,6 +10,7 @@ import {
   productSizes,
   productTagEnum,
   productTags,
+  productVariants,
   stockMovements,
 } from "../drizzle/schema";
 import { adminProcedure, router } from "./_core/trpc";
@@ -23,6 +24,11 @@ import {
   uploadProductImage,
   type AllowedImageMime,
 } from "./product-images";
+import {
+  TOP_SIZES,
+  isSizeValidForCategory,
+  sizesForCategory,
+} from "../shared/product-config";
 
 const CATEGORY_VALUES = productCategoryEnum.enumValues;
 const SIZE_VALUES = productSizeEnum.enumValues;
@@ -32,6 +38,36 @@ const PAGE_LIMIT = 50;
 const MAX_IMAGES_PER_PRODUCT = 10;
 const SLUG_RE = /^[a-z0-9-]{2,120}$/;
 const HEX_COLOR_RE = /^(#[0-9a-fA-F]{6})?$/;
+
+const VALID_CATEGORY_SIZE_SQL = sql`(
+  (${products.category} IN ('jeans', 'other-bottoms') AND ps.size IN ('28', '30', '32', '34', '36'))
+  OR (${products.category} = 'accessories' AND ps.size = 'ONE')
+  OR (${products.category} NOT IN ('jeans', 'other-bottoms', 'accessories') AND ps.size IN ('XS', 'S', 'M', 'L', 'XL'))
+) AND EXISTS (
+  SELECT 1 FROM product_variants pv WHERE pv.id = ps.variant_id AND pv.is_published = true
+)`;
+
+function isTopCategory(category: string): boolean {
+  return (
+    category !== "jeans" &&
+    category !== "other-bottoms" &&
+    category !== "accessories"
+  );
+}
+
+function assertSizesValidForCategory(
+  category: string,
+  sizes: Array<{ size: string }>
+): void {
+  for (const entry of sizes) {
+    if (!isSizeValidForCategory(category, entry.size)) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Size not valid for this category",
+      });
+    }
+  }
+}
 
 function escapeLike(raw: string): string {
   return raw.replace(/[\\%_]/g, (ch) => `\\${ch}`);
@@ -114,6 +150,22 @@ const sizeInputSchema = z.object({
     .default(5),
 });
 
+const variantInputSchema = z.object({
+  id: z.number().int().positive().optional(),
+  color: z
+    .string()
+    .trim()
+    .min(1, "Color is required")
+    .max(60, "Color cannot exceed 60 characters"),
+  colorHex: z
+    .string()
+    .trim()
+    .regex(HEX_COLOR_RE, "Color hex must be #RRGGBB or empty")
+    .optional()
+    .nullable(),
+  sizes: z.array(sizeInputSchema).default([]),
+});
+
 const productPayloadBaseSchema = z.object({
   slug: z
     .string()
@@ -128,17 +180,9 @@ const productPayloadBaseSchema = z.object({
     .min(2, "Name must be at least 2 characters")
     .max(200, "Name cannot exceed 200 characters"),
   category: z.enum(CATEGORY_VALUES),
-  color: z
-    .string()
-    .trim()
-    .min(1, "Color is required")
-    .max(60, "Color cannot exceed 60 characters"),
-  colorHex: z
-    .string()
-    .trim()
-    .regex(HEX_COLOR_RE, "Color hex must be #RRGGBB or empty")
-    .optional()
-    .nullable(),
+  variants: z
+    .array(variantInputSchema)
+    .min(1, "At least one colour is required"),
   description: z
     .string()
     .max(2000, "Description cannot exceed 2000 characters")
@@ -173,7 +217,6 @@ const productPayloadBaseSchema = z.object({
   compareAtPriceRupees: priceRupeesSchema.optional().nullable(),
   isPublished: z.boolean().default(false),
   tags: z.array(z.enum(TAG_VALUES)).default([]),
-  sizes: z.array(sizeInputSchema).default([]),
 });
 
 function validateCompareAtPrice<T extends z.ZodTypeAny>(schema: T) {
@@ -181,7 +224,10 @@ function validateCompareAtPrice<T extends z.ZodTypeAny>(schema: T) {
     const val = data as {
       priceRupees: number;
       compareAtPriceRupees?: number | null;
-      sizes: Array<{ size: string }>;
+      variants: Array<{
+        color: string;
+        sizes: Array<{ size: string }>;
+      }>;
     };
     if (
       val.compareAtPriceRupees != null &&
@@ -193,17 +239,32 @@ function validateCompareAtPrice<T extends z.ZodTypeAny>(schema: T) {
         message: "Compare-at price must be greater than price",
       });
     }
-    const seen = new Set<string>();
-    for (const s of val.sizes) {
-      if (seen.has(s.size)) {
+    const seenColors = new Set<string>();
+    for (let i = 0; i < val.variants.length; i++) {
+      const variant = val.variants[i];
+      const colorKey = variant.color.trim().toLowerCase();
+      if (seenColors.has(colorKey)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["sizes"],
-          message: `Duplicate size entry: ${s.size}`,
+          path: ["variants"],
+          message: `Duplicate colour name: ${variant.color.trim()}`,
         });
         break;
       }
-      seen.add(s.size);
+      seenColors.add(colorKey);
+
+      const seenSizes = new Set<string>();
+      for (const s of variant.sizes) {
+        if (seenSizes.has(s.size)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["variants"],
+            message: `Duplicate size entry (${s.size}) in colour ${variant.color.trim()}`,
+          });
+          return;
+        }
+        seenSizes.add(s.size);
+      }
     }
   });
 }
@@ -274,11 +335,11 @@ export const adminProductsRouter = router({
 
       if (input.stock === "out") {
         conditions.push(
-          sql`COALESCE((SELECT SUM(ps.stock) FROM product_sizes ps WHERE ps.product_id = ${products.id}), 0) = 0`
+          sql`COALESCE((SELECT SUM(ps.stock) FROM product_sizes ps WHERE ps.product_id = ${products.id} AND ${VALID_CATEGORY_SIZE_SQL}), 0) = 0`
         );
       } else if (input.stock === "low") {
         conditions.push(
-          sql`EXISTS (SELECT 1 FROM product_sizes ps WHERE ps.product_id = ${products.id} AND ps.stock > 0 AND ps.stock <= ps.low_stock_threshold)`
+          sql`EXISTS (SELECT 1 FROM product_sizes ps WHERE ps.product_id = ${products.id} AND ${VALID_CATEGORY_SIZE_SQL} AND ps.stock > 0 AND ps.stock <= ps.low_stock_threshold)`
         );
       }
 
@@ -312,10 +373,27 @@ export const adminProductsRouter = router({
 
       const ids = pageRows.map((p) => p.id);
 
-      const [sizeRows, tagRows, mainImageRows] = await Promise.all([
+      const [variantRows, sizeRows, tagRows, mainImageRows] = await Promise.all([
+        db
+          .select({
+            id: productVariants.id,
+            productId: productVariants.productId,
+            color: productVariants.color,
+            position: productVariants.position,
+          })
+          .from(productVariants)
+          .where(
+            and(
+              inArray(productVariants.productId, ids),
+              eq(productVariants.isPublished, true)
+            )
+          )
+          .orderBy(asc(productVariants.position), asc(productVariants.id)),
         db
           .select({
             productId: productSizes.productId,
+            variantId: productSizes.variantId,
+            size: productSizes.size,
             stock: productSizes.stock,
             lowStockThreshold: productSizes.lowStockThreshold,
           })
@@ -342,11 +420,32 @@ export const adminProductsRouter = router({
           ),
       ]);
 
+      const publishedVariantIds = new Set(variantRows.map((v) => v.id));
+      const variantCountByProduct = new Map<number, number>();
+      const primaryColorByProduct = new Map<number, string>();
+      for (const v of variantRows) {
+        variantCountByProduct.set(
+          v.productId,
+          (variantCountByProduct.get(v.productId) ?? 0) + 1
+        );
+        if (!primaryColorByProduct.has(v.productId)) {
+          primaryColorByProduct.set(v.productId, v.color);
+        }
+      }
+
+      const categoryById = new Map(pageRows.map((row) => [row.id, row.category]));
       const stockByProduct = new Map<
         number,
         { totalStock: number; lowStock: boolean }
       >();
       for (const s of sizeRows) {
+        if (!publishedVariantIds.has(s.variantId)) {
+          continue;
+        }
+        const productCategory = categoryById.get(s.productId);
+        if (!productCategory || !isSizeValidForCategory(productCategory, s.size)) {
+          continue;
+        }
         const entry = stockByProduct.get(s.productId) ?? {
           totalStock: 0,
           lowStock: false,
@@ -381,7 +480,8 @@ export const adminProductsRouter = router({
             slug: row.slug,
             name: row.name,
             category: row.category,
-            color: row.color,
+            color: primaryColorByProduct.get(row.id) ?? row.color,
+            variantCount: variantCountByProduct.get(row.id) ?? 0,
             pricePaise: row.pricePaise,
             totalStock: stockInfo.totalStock,
             lowStock: stockInfo.lowStock,
@@ -407,9 +507,26 @@ export const adminProductsRouter = router({
         throw new TRPCError({ code: "NOT_FOUND", message: "Product not found." });
       }
 
-      const [sizeRows, tagRows, imageRows] = await Promise.all([
+      const [variantRows, sizeRows, tagRows, imageRows] = await Promise.all([
         db
           .select({
+            id: productVariants.id,
+            color: productVariants.color,
+            colorHex: productVariants.colorHex,
+            position: productVariants.position,
+            isPublished: productVariants.isPublished,
+          })
+          .from(productVariants)
+          .where(
+            and(
+              eq(productVariants.productId, product.id),
+              eq(productVariants.isPublished, true)
+            )
+          )
+          .orderBy(asc(productVariants.position), asc(productVariants.id)),
+        db
+          .select({
+            variantId: productSizes.variantId,
             size: productSizes.size,
             stock: productSizes.stock,
             lowStockThreshold: productSizes.lowStockThreshold,
@@ -432,15 +549,48 @@ export const adminProductsRouter = router({
           .orderBy(asc(productImages.position)),
       ]);
 
-      const sizeMap = new Map(sizeRows.map((row) => [row.size, row]));
+      const sizesByVariant = new Map<
+        number,
+        Map<string, { stock: number; lowStockThreshold: number }>
+      >();
+      for (const row of sizeRows) {
+        const map = sizesByVariant.get(row.variantId) ?? new Map();
+        map.set(row.size, {
+          stock: row.stock,
+          lowStockThreshold: row.lowStockThreshold,
+        });
+        sizesByVariant.set(row.variantId, map);
+      }
+
+      const categorySizes = sizesForCategory(product.category);
+      const variants = variantRows.map((variant) => {
+        const sizeMap = sizesByVariant.get(variant.id) ?? new Map();
+        return {
+          id: variant.id,
+          color: variant.color,
+          colorHex: variant.colorHex ?? "",
+          position: variant.position,
+          isPublished: variant.isPublished,
+          sizes: categorySizes.map((size) => {
+            const row = sizeMap.get(size);
+            return {
+              size,
+              stock: row ? row.stock : null,
+              lowStockThreshold: row ? row.lowStockThreshold : 5,
+            };
+          }),
+        };
+      });
+
+      const primaryVariant = variants[0];
 
       return {
         id: product.id,
         slug: product.slug,
         name: product.name,
         category: product.category,
-        color: product.color,
-        colorHex: product.colorHex ?? "",
+        color: primaryVariant?.color ?? product.color,
+        colorHex: primaryVariant?.colorHex ?? product.colorHex ?? "",
         description: product.description ?? "",
         careInstructions: parseCareLines(product.careInstructions),
         replacementPolicy: product.replacementPolicy ?? "",
@@ -456,14 +606,14 @@ export const adminProductsRouter = router({
         createdAt: product.createdAt,
         updatedAt: product.updatedAt,
         tags: tagRows.map((t) => t.tag),
-        sizes: SIZE_VALUES.map((size) => {
-          const row = sizeMap.get(size);
-          return {
+        variants,
+        sizes:
+          primaryVariant?.sizes ??
+          categorySizes.map((size) => ({
             size,
-            stock: row ? row.stock : null,
-            lowStockThreshold: row ? row.lowStockThreshold : 5,
-          };
-        }),
+            stock: null,
+            lowStockThreshold: 5,
+          })),
         images: imageRows.map((img) => ({
           id: img.id,
           url: img.url,
@@ -476,6 +626,17 @@ export const adminProductsRouter = router({
   create: adminProcedure
     .input(createProductSchema)
     .mutation(async ({ input }) => {
+      if (input.category === "jersey") {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "The jersey category is hidden and cannot be used for new products.",
+        });
+      }
+
+      for (const variant of input.variants) {
+        assertSizesValidForCategory(input.category, variant.sizes);
+      }
+
       const [existingSlug] = await db
         .select({ id: products.id })
         .from(products)
@@ -489,6 +650,7 @@ export const adminProductsRouter = router({
         });
       }
 
+      const firstVariant = input.variants[0];
       const careText =
         input.careInstructions.length > 0
           ? input.careInstructions.join("\n")
@@ -508,8 +670,8 @@ export const adminProductsRouter = router({
               slug: input.slug,
               name: input.name,
               category: input.category,
-              color: input.color,
-              colorHex: normalizeOptionalText(input.colorHex),
+              color: firstVariant.color,
+              colorHex: normalizeOptionalText(firstVariant.colorHex),
               description: normalizeOptionalText(input.description),
               careInstructions: careText,
               replacementPolicy: normalizeOptionalText(input.replacementPolicy),
@@ -522,23 +684,38 @@ export const adminProductsRouter = router({
             })
             .returning({ id: products.id, slug: products.slug });
 
-          for (const s of input.sizes) {
-            if (s.stock === null) continue;
-            await tx.insert(productSizes).values({
-              productId: created.id,
-              size: s.size,
-              stock: s.stock,
-              lowStockThreshold: s.lowStockThreshold,
-            });
-            if (s.stock !== 0) {
-              await tx.insert(stockMovements).values({
+          for (let pos = 0; pos < input.variants.length; pos++) {
+            const v = input.variants[pos];
+            const [createdVariant] = await tx
+              .insert(productVariants)
+              .values({
                 productId: created.id,
+                color: v.color,
+                colorHex: normalizeOptionalText(v.colorHex),
+                position: pos,
+                isPublished: true,
+              })
+              .returning({ id: productVariants.id });
+
+            for (const s of v.sizes) {
+              if (s.stock === null) continue;
+              await tx.insert(productSizes).values({
+                productId: created.id,
+                variantId: createdVariant.id,
                 size: s.size,
-                change: s.stock,
-                reason: "manual_adjustment",
-                referenceId: "product-form",
-                createdByUserId: null,
+                stock: s.stock,
+                lowStockThreshold: s.lowStockThreshold,
               });
+              if (s.stock !== 0) {
+                await tx.insert(stockMovements).values({
+                  productId: created.id,
+                  size: s.size,
+                  change: s.stock,
+                  reason: "manual_adjustment",
+                  referenceId: `variant:${createdVariant.id}:product-form`.slice(0, 64),
+                  createdByUserId: null,
+                });
+              }
             }
           }
 
@@ -551,6 +728,17 @@ export const adminProductsRouter = router({
             );
           }
 
+          const createdFields = [
+            "slug",
+            "name",
+            "category",
+            "color",
+            "pricePaise",
+            "isPublished",
+            "variants",
+            ...(uniqueTags.length > 0 ? ["tags"] : []),
+          ];
+
           await tx.insert(adminAuditLog).values({
             actorUserId: null,
             action: "product.create",
@@ -558,7 +746,7 @@ export const adminProductsRouter = router({
             targetId: String(created.id),
             details: {
               actor: "env-admin",
-              slug: created.slug,
+              changedFields: createdFields,
             },
           });
 
@@ -588,6 +776,17 @@ export const adminProductsRouter = router({
         throw new TRPCError({ code: "NOT_FOUND", message: "Product not found." });
       }
 
+      if (input.category === "jersey" && existing.category !== "jersey") {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Products cannot be moved into the hidden jersey category.",
+        });
+      }
+
+      for (const variant of input.variants) {
+        assertSizesValidForCategory(input.category, variant.sizes);
+      }
+
       if (input.slug !== existing.slug) {
         const [slugConflict] = await db
           .select({ id: products.id })
@@ -603,7 +802,9 @@ export const adminProductsRouter = router({
         }
       }
 
-      const nextColorHex = normalizeOptionalText(input.colorHex);
+      const firstVariant = input.variants[0];
+      const nextColor = firstVariant.color;
+      const nextColorHex = normalizeOptionalText(firstVariant.colorHex);
       const nextDescription = normalizeOptionalText(input.description);
       const nextCare =
         input.careInstructions.length > 0
@@ -621,9 +822,21 @@ export const adminProductsRouter = router({
 
       try {
         return await db.transaction(async (tx) => {
-          const [existingSizes, existingTags] = await Promise.all([
+          const [existingVariants, existingSizes, existingTags] = await Promise.all([
             tx
               .select({
+                id: productVariants.id,
+                color: productVariants.color,
+                colorHex: productVariants.colorHex,
+                position: productVariants.position,
+                isPublished: productVariants.isPublished,
+              })
+              .from(productVariants)
+              .where(eq(productVariants.productId, input.id))
+              .orderBy(asc(productVariants.position), asc(productVariants.id)),
+            tx
+              .select({
+                variantId: productSizes.variantId,
                 size: productSizes.size,
                 stock: productSizes.stock,
                 lowStockThreshold: productSizes.lowStockThreshold,
@@ -640,7 +853,7 @@ export const adminProductsRouter = router({
           if (existing.slug !== input.slug) changedFields.push("slug");
           if (existing.name !== input.name) changedFields.push("name");
           if (existing.category !== input.category) changedFields.push("category");
-          if (existing.color !== input.color) changedFields.push("color");
+          if (existing.color !== nextColor) changedFields.push("color");
           if ((existing.colorHex ?? null) !== nextColorHex) changedFields.push("colorHex");
           if ((existing.description ?? null) !== nextDescription)
             changedFields.push("description");
@@ -665,7 +878,7 @@ export const adminProductsRouter = router({
               slug: input.slug,
               name: input.name,
               category: input.category,
-              color: input.color,
+              color: nextColor,
               colorHex: nextColorHex,
               description: nextDescription,
               careInstructions: nextCare,
@@ -679,60 +892,168 @@ export const adminProductsRouter = router({
             })
             .where(eq(products.id, input.id));
 
-          // Update sizes without ever deleting product_sizes rows
-          const existingSizeMap = new Map(existingSizes.map((s) => [s.size, s]));
+          const existingVariantById = new Map(
+            existingVariants.map((v) => [v.id, v])
+          );
+          const existingVariantByLowerColor = new Map(
+            existingVariants.map((v) => [v.color.trim().toLowerCase(), v])
+          );
+          const existingSizeByVariantAndSize = new Map(
+            existingSizes.map((s) => [`${s.variantId}::${s.size}`, s])
+          );
+
+          const matchedAssignments: Array<{
+            incoming: (typeof input.variants)[number];
+            position: number;
+            matched: (typeof existingVariants)[number] | null;
+          }> = [];
+          const retainedVariantIds = new Set<number>();
+
+          for (let pos = 0; pos < input.variants.length; pos++) {
+            const incoming = input.variants[pos];
+            let matched: (typeof existingVariants)[number] | null = null;
+            if (incoming.id && existingVariantById.has(incoming.id)) {
+              const candidate = existingVariantById.get(incoming.id)!;
+              if (!retainedVariantIds.has(candidate.id)) {
+                matched = candidate;
+              }
+            }
+            if (!matched) {
+              const byColor = existingVariantByLowerColor.get(
+                incoming.color.trim().toLowerCase()
+              );
+              if (byColor && !retainedVariantIds.has(byColor.id)) {
+                matched = byColor;
+              }
+            }
+            if (matched) {
+              retainedVariantIds.add(matched.id);
+            }
+            matchedAssignments.push({ incoming, position: pos, matched });
+          }
+
+          let variantsChanged = false;
           let sizesChanged = false;
 
-          for (const s of input.sizes) {
-            const prev = existingSizeMap.get(s.size);
-            if (prev) {
-              const targetStock = s.stock === null ? 0 : s.stock;
-              const diff = targetStock - prev.stock;
-              if (diff !== 0 || s.lowStockThreshold !== prev.lowStockThreshold) {
-                sizesChanged = true;
+          // Unpublish removed variants without deleting variant rows or stock history
+          for (const prevVariant of existingVariants) {
+            if (!retainedVariantIds.has(prevVariant.id) && prevVariant.isPublished) {
+              variantsChanged = true;
+              await tx
+                .update(productVariants)
+                .set({ isPublished: false })
+                .where(eq(productVariants.id, prevVariant.id));
+            }
+          }
+
+          // Avoid unique (product_id, color) collisions when renaming existing variants
+          const existingColorSet = new Set(existingVariants.map((v) => v.color));
+          for (const item of matchedAssignments) {
+            if (
+              item.matched &&
+              item.matched.color !== item.incoming.color &&
+              existingColorSet.has(item.incoming.color)
+            ) {
+              await tx
+                .update(productVariants)
+                .set({ color: `__tmp_${item.matched.id}_${Date.now()}`.slice(0, 60) })
+                .where(eq(productVariants.id, item.matched.id));
+            }
+          }
+
+          for (const { incoming, position, matched } of matchedAssignments) {
+            const incomingColorHex = normalizeOptionalText(incoming.colorHex);
+            let variantId: number;
+
+            if (matched) {
+              variantId = matched.id;
+              if (
+                matched.color !== incoming.color ||
+                (matched.colorHex ?? null) !== incomingColorHex ||
+                matched.position !== position ||
+                !matched.isPublished
+              ) {
+                variantsChanged = true;
                 await tx
-                  .update(productSizes)
+                  .update(productVariants)
                   .set({
-                    stock: targetStock,
-                    lowStockThreshold: s.lowStockThreshold,
+                    color: incoming.color,
+                    colorHex: incomingColorHex,
+                    position,
+                    isPublished: true,
                   })
-                  .where(
-                    and(
-                      eq(productSizes.productId, input.id),
-                      eq(productSizes.size, s.size)
-                    )
-                  );
+                  .where(eq(productVariants.id, variantId));
               }
-              if (diff !== 0) {
-                await tx.insert(stockMovements).values({
+            } else {
+              variantsChanged = true;
+              const [createdVariant] = await tx
+                .insert(productVariants)
+                .values({
                   productId: input.id,
-                  size: s.size,
-                  change: diff,
-                  reason: "manual_adjustment",
-                  referenceId: "product-form",
-                  createdByUserId: null,
-                });
-              }
-            } else if (s.stock !== null) {
-              sizesChanged = true;
-              await tx.insert(productSizes).values({
-                productId: input.id,
-                size: s.size,
-                stock: s.stock,
-                lowStockThreshold: s.lowStockThreshold,
-              });
-              if (s.stock !== 0) {
-                await tx.insert(stockMovements).values({
+                  color: incoming.color,
+                  colorHex: incomingColorHex,
+                  position,
+                  isPublished: true,
+                })
+                .returning({ id: productVariants.id });
+              variantId = createdVariant.id;
+            }
+
+            // Update sizes for this variant without ever deleting product_sizes rows
+            for (const s of incoming.sizes) {
+              const prev = existingSizeByVariantAndSize.get(`${variantId}::${s.size}`);
+              if (prev) {
+                const targetStock = s.stock === null ? 0 : s.stock;
+                const diff = targetStock - prev.stock;
+                if (diff !== 0 || s.lowStockThreshold !== prev.lowStockThreshold) {
+                  sizesChanged = true;
+                  await tx
+                    .update(productSizes)
+                    .set({
+                      stock: targetStock,
+                      lowStockThreshold: s.lowStockThreshold,
+                    })
+                    .where(
+                      and(
+                        eq(productSizes.variantId, variantId),
+                        eq(productSizes.size, s.size)
+                      )
+                    );
+                }
+                if (diff !== 0) {
+                  await tx.insert(stockMovements).values({
+                    productId: input.id,
+                    size: s.size,
+                    change: diff,
+                    reason: "manual_adjustment",
+                    referenceId: `variant:${variantId}:product-form`.slice(0, 64),
+                    createdByUserId: null,
+                  });
+                }
+              } else if (s.stock !== null) {
+                sizesChanged = true;
+                await tx.insert(productSizes).values({
                   productId: input.id,
+                  variantId,
                   size: s.size,
-                  change: s.stock,
-                  reason: "manual_adjustment",
-                  referenceId: "product-form",
-                  createdByUserId: null,
+                  stock: s.stock,
+                  lowStockThreshold: s.lowStockThreshold,
                 });
+                if (s.stock !== 0) {
+                  await tx.insert(stockMovements).values({
+                    productId: input.id,
+                    size: s.size,
+                    change: s.stock,
+                    reason: "manual_adjustment",
+                    referenceId: `variant:${variantId}:product-form`.slice(0, 64),
+                    createdByUserId: null,
+                  });
+                }
               }
             }
           }
+
+          if (variantsChanged) changedFields.push("variants");
           if (sizesChanged) changedFields.push("sizes");
 
           // Replace tags in the same transaction
@@ -1253,6 +1574,7 @@ export const adminProductsRouter = router({
     .input(
       z.object({
         productId: z.number().int().positive(),
+        variantId: z.number().int().positive(),
         size: z.enum(SIZE_VALUES),
         newStock: z
           .number()
@@ -1298,11 +1620,11 @@ export async function getInventoryList(input: {
   }
   if (input.stock === "out") {
     conditions.push(
-      sql`COALESCE((SELECT SUM(ps.stock) FROM product_sizes ps WHERE ps.product_id = ${products.id}), 0) = 0`
+      sql`COALESCE((SELECT SUM(ps.stock) FROM product_sizes ps WHERE ps.product_id = ${products.id} AND ${VALID_CATEGORY_SIZE_SQL}), 0) = 0`
     );
   } else if (input.stock === "low") {
     conditions.push(
-      sql`EXISTS (SELECT 1 FROM product_sizes ps WHERE ps.product_id = ${products.id} AND ps.stock > 0 AND ps.stock <= ps.low_stock_threshold)`
+      sql`EXISTS (SELECT 1 FROM product_sizes ps WHERE ps.product_id = ${products.id} AND ${VALID_CATEGORY_SIZE_SQL} AND ps.stock > 0 AND ps.stock <= ps.low_stock_threshold)`
     );
   }
   if (input.cursor) {
@@ -1333,10 +1655,27 @@ export async function getInventoryList(input: {
   }
 
   const ids = pageRows.map((p) => p.id);
-  const [sizeRows, mainImageRows] = await Promise.all([
+  const [variantRows, sizeRows, mainImageRows] = await Promise.all([
+    db
+      .select({
+        id: productVariants.id,
+        productId: productVariants.productId,
+        color: productVariants.color,
+        colorHex: productVariants.colorHex,
+        position: productVariants.position,
+      })
+      .from(productVariants)
+      .where(
+        and(
+          inArray(productVariants.productId, ids),
+          eq(productVariants.isPublished, true)
+        )
+      )
+      .orderBy(asc(productVariants.position), asc(productVariants.id)),
     db
       .select({
         productId: productSizes.productId,
+        variantId: productSizes.variantId,
         size: productSizes.size,
         stock: productSizes.stock,
         lowStockThreshold: productSizes.lowStockThreshold,
@@ -1354,44 +1693,72 @@ export async function getInventoryList(input: {
       ),
   ]);
 
-  const sizeOrder = new Map<string, number>(SIZE_VALUES.map((s, idx) => [s, idx]));
-  const sizesByProduct = new Map<
+  const sizesByVariant = new Map<
     number,
     Array<{ size: (typeof SIZE_VALUES)[number]; stock: number; lowStockThreshold: number }>
   >();
 
   for (const s of sizeRows) {
-    const list = sizesByProduct.get(s.productId) ?? [];
+    const list = sizesByVariant.get(s.variantId) ?? [];
     list.push({
       size: s.size,
       stock: s.stock,
       lowStockThreshold: s.lowStockThreshold,
     });
-    sizesByProduct.set(s.productId, list);
+    sizesByVariant.set(s.variantId, list);
+  }
+
+  const variantsByProduct = new Map<
+    number,
+    Array<{
+      id: number;
+      color: string;
+      colorHex: string | null;
+      position: number;
+    }>
+  >();
+  for (const v of variantRows) {
+    const list = variantsByProduct.get(v.productId) ?? [];
+    list.push(v);
+    variantsByProduct.set(v.productId, list);
   }
 
   const mainImageByProduct = new Map(mainImageRows.map((i) => [i.productId, i.url]));
 
   return {
     items: pageRows.map((row) => {
-      const sizes = (sizesByProduct.get(row.id) ?? []).sort(
-        (a, b) => (sizeOrder.get(a.size) ?? 99) - (sizeOrder.get(b.size) ?? 99)
-      );
-      const totalStock = sizes.reduce((sum, s) => sum + s.stock, 0);
-      const hasLowStock = sizes.some(
-        (s) => s.stock > 0 && s.stock <= s.lowStockThreshold
-      );
+      const allowedSizes = sizesForCategory(row.category) as readonly string[];
+      const productVariantList = (variantsByProduct.get(row.id) ?? []).map((v) => {
+        const vSizes = (sizesByVariant.get(v.id) ?? [])
+          .filter((s) => allowedSizes.includes(s.size))
+          .sort((a, b) => allowedSizes.indexOf(a.size) - allowedSizes.indexOf(b.size));
+        const vTotalStock = vSizes.reduce((sum, s) => sum + s.stock, 0);
+        const vHasLowStock = vSizes.some(
+          (s) => s.stock > 0 && s.stock <= s.lowStockThreshold
+        );
+        return {
+          id: v.id,
+          color: v.color,
+          colorHex: v.colorHex,
+          totalStock: vTotalStock,
+          hasLowStock: vHasLowStock,
+          sizes: vSizes,
+        };
+      });
+      const totalStock = productVariantList.reduce((sum, v) => sum + v.totalStock, 0);
+      const hasLowStock = productVariantList.some((v) => v.hasLowStock);
       return {
         id: row.id,
         slug: row.slug,
         name: row.name,
         category: row.category,
-        color: row.color,
+        color: productVariantList[0]?.color ?? row.color,
         isPublished: row.isPublished,
         imageUrl: mainImageByProduct.get(row.id) ?? row.imageUrl ?? null,
         totalStock,
         hasLowStock,
-        sizes,
+        variants: productVariantList,
+        sizes: productVariantList[0]?.sizes ?? [],
       };
     }),
     nextCursor,
@@ -1400,6 +1767,7 @@ export async function getInventoryList(input: {
 
 export async function runAdjustStock(input: {
   productId: number;
+  variantId: number;
   size: (typeof SIZE_VALUES)[number];
   newStock: number;
   reason: "restock" | "manual_adjustment" | "return";
@@ -1414,9 +1782,58 @@ export async function runAdjustStock(input: {
 
   try {
     return await db.transaction(async (tx) => {
+      const [product] = await tx
+        .select({
+          id: products.id,
+          category: products.category,
+        })
+        .from(products)
+        .where(eq(products.id, input.productId))
+        .limit(1);
+
+      if (!product) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Product not found.",
+        });
+      }
+
+      const [variant] = await tx
+        .select({
+          id: productVariants.id,
+          isPublished: productVariants.isPublished,
+        })
+        .from(productVariants)
+        .where(
+          and(
+            eq(productVariants.id, input.variantId),
+            eq(productVariants.productId, input.productId)
+          )
+        )
+        .limit(1);
+
+      if (!variant) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Colour variant not found for this product.",
+        });
+      }
+
+      if (!isSizeValidForCategory(product.category, input.size)) {
+        const isRetiredTopSize =
+          isTopCategory(product.category) && input.size === "XXL";
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: isRetiredTopSize
+            ? "Size not offered for this colour"
+            : "Size not valid for this category",
+        });
+      }
+
       const [existing] = await tx
         .select({
           productId: productSizes.productId,
+          variantId: productSizes.variantId,
           size: productSizes.size,
           stock: productSizes.stock,
           lowStockThreshold: productSizes.lowStockThreshold,
@@ -1424,7 +1841,7 @@ export async function runAdjustStock(input: {
         .from(productSizes)
         .where(
           and(
-            eq(productSizes.productId, input.productId),
+            eq(productSizes.variantId, input.variantId),
             eq(productSizes.size, input.size)
           )
         )
@@ -1433,7 +1850,7 @@ export async function runAdjustStock(input: {
       if (!existing) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Size not offered for this product",
+          message: "Size not offered for this colour",
         });
       }
 
@@ -1450,7 +1867,7 @@ export async function runAdjustStock(input: {
         .set({ stock: input.newStock })
         .where(
           and(
-            eq(productSizes.productId, input.productId),
+            eq(productSizes.variantId, input.variantId),
             eq(productSizes.size, input.size)
           )
         );
@@ -1460,7 +1877,7 @@ export async function runAdjustStock(input: {
         size: input.size,
         change,
         reason: input.reason,
-        referenceId: input.note.slice(0, 64),
+        referenceId: `variant:${input.variantId}:${input.note}`.slice(0, 64),
         createdByUserId: null,
       });
 
@@ -1471,15 +1888,14 @@ export async function runAdjustStock(input: {
         targetId: String(input.productId),
         details: {
           actor: "env-admin",
-          size: input.size,
-          reason: input.reason,
-          change,
+          changedFields: ["stock"],
         },
       });
 
       invalidateCatalogCache();
       return {
         productId: input.productId,
+        variantId: input.variantId,
         size: input.size,
         stock: input.newStock,
         change,
@@ -1499,6 +1915,17 @@ export async function getStockHistory(input: {
   productId: number;
   limit: number;
 }) {
+  const [product] = await db
+    .select({ category: products.category })
+    .from(products)
+    .where(eq(products.id, input.productId))
+    .limit(1);
+
+  const conditions: SQL[] = [eq(stockMovements.productId, input.productId)];
+  if (product && isTopCategory(product.category)) {
+    conditions.push(inArray(stockMovements.size, [...TOP_SIZES]));
+  }
+
   const rows = await db
     .select({
       id: stockMovements.id,
@@ -1509,7 +1936,7 @@ export async function getStockHistory(input: {
       createdAt: stockMovements.createdAt,
     })
     .from(stockMovements)
-    .where(eq(stockMovements.productId, input.productId))
+    .where(and(...conditions))
     .orderBy(desc(stockMovements.createdAt), desc(stockMovements.id))
     .limit(input.limit);
 

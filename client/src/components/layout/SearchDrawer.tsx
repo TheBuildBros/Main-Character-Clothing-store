@@ -17,29 +17,36 @@ function getScopedProducts(pathname: string, allProducts: Product[]): Product[] 
     const slug = shopMatch[1].toLowerCase();
     switch (slug) {
       case "jeans":
+      case "denim":
         return allProducts.filter(
           (p) =>
             p.categorySlug === "jeans" ||
+            p.category.toLowerCase() === "denim" ||
             (p.category.toLowerCase() === "bottoms" && /denim|jean/i.test(p.name))
         );
       case "other-bottoms":
+      case "trousers":
         return allProducts.filter(
           (p) =>
             p.categorySlug === "other-bottoms" ||
+            p.category.toLowerCase() === "trousers" ||
             (p.category.toLowerCase() === "bottoms" && !/denim|jean/i.test(p.name))
         );
       case "bottoms":
-        return allProducts.filter((p) => p.category.toLowerCase() === "bottoms");
+        return allProducts.filter(
+          (p) =>
+            p.categorySlug === "jeans" ||
+            p.categorySlug === "other-bottoms" ||
+            p.category.toLowerCase() === "denim" ||
+            p.category.toLowerCase() === "trousers" ||
+            p.category.toLowerCase() === "bottoms"
+        );
       case "shirts":
         return allProducts.filter((p) => p.category.toLowerCase() === "shirts");
       case "t-shirts":
       case "tshirts":
       case "tees":
         return allProducts.filter((p) => p.category.toLowerCase() === "t-shirts");
-      case "jerseys":
-        return allProducts.filter(
-          (p) => /jersey/i.test(p.name) || /jersey/i.test(p.category)
-        );
       case "jackets":
       case "outerwear":
         return allProducts.filter((p) => p.category.toLowerCase() === "outerwear");

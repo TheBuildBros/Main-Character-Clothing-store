@@ -13,6 +13,7 @@ import {
   type CatalogTagSlug,
   type Product,
 } from "@/store/Storefront";
+import { CATEGORY_LABELS } from "@shared/product-config";
 import {
   availabilityOptions,
   categories as defaultCategories,
@@ -20,6 +21,7 @@ import {
   FilterPanel,
   PRICE_MAX,
   sizes as defaultSizes,
+  sizesForCategoryFilter,
   sortOptions,
   type AvailabilityFilter,
 } from "@/components/FilterPanel";
@@ -27,22 +29,27 @@ import { ScrollReveal, StaggerGrid, StaggerItem } from "@/components/MotionPrimi
 
 const CATEGORY_BAR_LINKS = [
   { label: "All", href: "/collections", slug: "" },
-  { label: "Shirts", href: "/shop/shirts", slug: "shirts" },
-  { label: "T-Shirts", href: "/shop/t-shirts", slug: "t-shirts" },
-  { label: "Jerseys", href: "/shop/jerseys", slug: "jerseys" },
-  { label: "Jeans", href: "/shop/jeans", slug: "jeans" },
-  { label: "Bottoms", href: "/shop/other-bottoms", slug: "other-bottoms" },
-  { label: "Outerwear", href: "/shop/outerwear", slug: "outerwear" },
-  { label: "Knitwear", href: "/shop/knitwear", slug: "knitwear" },
-  { label: "Accessories", href: "/shop/accessories", slug: "accessories" },
+  { label: CATEGORY_LABELS.shirt, href: "/shop/shirts", slug: "shirts" },
+  { label: CATEGORY_LABELS["t-shirt"], href: "/shop/t-shirts", slug: "t-shirts" },
+  { label: CATEGORY_LABELS.jeans, href: "/shop/jeans", slug: "jeans" },
+  {
+    label: CATEGORY_LABELS["other-bottoms"],
+    href: "/shop/other-bottoms",
+    slug: "other-bottoms",
+  },
+  { label: CATEGORY_LABELS.jacket, href: "/shop/outerwear", slug: "outerwear" },
+  { label: CATEGORY_LABELS.knitwear, href: "/shop/knitwear", slug: "knitwear" },
+  { label: CATEGORY_LABELS.accessories, href: "/shop/accessories", slug: "accessories" },
 ];
 
 function routeSlugToCatalogCategory(slug?: string): CatalogCategorySlug | undefined {
   if (!slug) return undefined;
   switch (slug.toLowerCase()) {
     case "jeans":
+    case "denim":
       return "jeans";
     case "other-bottoms":
+    case "trousers":
       return "other-bottoms";
     case "shirts":
     case "shirt":
@@ -52,9 +59,6 @@ function routeSlugToCatalogCategory(slug?: string): CatalogCategorySlug | undefi
     case "tees":
     case "t-shirt":
       return "t-shirt";
-    case "jerseys":
-    case "jersey":
-      return "jersey";
     case "jackets":
     case "jacket":
     case "outerwear":
@@ -90,25 +94,33 @@ function matchCategorySlug(slug: string, product: Product): boolean {
   const s = slug.toLowerCase();
   switch (s) {
     case "jeans":
+    case "denim":
       return (
         product.categorySlug === "jeans" ||
+        product.category.toLowerCase() === "denim" ||
         (product.category.toLowerCase() === "bottoms" && /denim|jean/i.test(product.name))
       );
     case "other-bottoms":
+    case "trousers":
       return (
         product.categorySlug === "other-bottoms" ||
+        product.category.toLowerCase() === "trousers" ||
         (product.category.toLowerCase() === "bottoms" && !/denim|jean/i.test(product.name))
       );
     case "bottoms":
-      return product.category.toLowerCase() === "bottoms";
+      return (
+        product.categorySlug === "jeans" ||
+        product.categorySlug === "other-bottoms" ||
+        product.category.toLowerCase() === "denim" ||
+        product.category.toLowerCase() === "trousers" ||
+        product.category.toLowerCase() === "bottoms"
+      );
     case "shirts":
       return product.category.toLowerCase() === "shirts";
     case "t-shirts":
     case "tshirts":
     case "tees":
       return product.category.toLowerCase() === "t-shirts";
-    case "jerseys":
-      return /jersey/i.test(product.name) || /jersey/i.test(product.category);
     case "jackets":
     case "outerwear":
       return product.category.toLowerCase() === "outerwear";
@@ -292,13 +304,16 @@ export default function Collections() {
   }, [products, routeTagSlug]);
 
   const availableSizes = useMemo(() => {
+    const activeCategory = routeCategorySlug || category;
+    const expectedSizes = sizesForCategoryFilter(activeCategory);
     const present = new Set<string>();
     categoryScopedProducts.forEach((p) =>
       p.sizes.forEach((s) => present.add(formatSizeLabel(s)))
     );
-    const ordered = defaultSizes.filter((s) => present.has(s));
-    return ordered.length ? ordered : defaultSizes;
-  }, [categoryScopedProducts]);
+    const baseList = activeCategory ? expectedSizes : defaultSizes;
+    const ordered = baseList.filter((s) => present.has(s));
+    return ordered.length ? ordered : expectedSizes;
+  }, [categoryScopedProducts, routeCategorySlug, category]);
 
   const availableColors = useMemo(() => {
     const map = new Map<string, string>();
@@ -400,12 +415,17 @@ export default function Collections() {
 
   const getIntroDetails = () => {
     if (routeCategorySlug) {
-      const title = routeCategorySlug.replace(/-/g, " ");
-      const formatted = title.charAt(0).toUpperCase() + title.slice(1);
+      const catalogCategory = routeSlugToCatalogCategory(routeCategorySlug);
+      const formatted = catalogCategory
+        ? CATEGORY_LABELS[catalogCategory]
+        : (() => {
+            const title = routeCategorySlug.replace(/-/g, " ");
+            return title.charAt(0).toUpperCase() + title.slice(1);
+          })();
       return {
-        breadcrumbs: `HOME / SHOP / ${title.toUpperCase()}`,
+        breadcrumbs: `HOME / SHOP / ${formatted.toUpperCase()}`,
         heading: formatted,
-        sub: `Browse ${title.toLowerCase()} in our current collection.`,
+        sub: `Browse ${formatted.toLowerCase()} in our current collection.`,
       };
     }
     if (routeTagSlug) {
@@ -458,7 +478,7 @@ export default function Collections() {
         ? `${metaHeading} | MainCharacterCulture`
         : "Shop all pieces | MainCharacterCulture",
     description:
-      "Browse every shirt, t-shirt, jean, jersey, jacket and knitwear piece. Find the one that fits your story. Delivery across India.",
+      "Browse every shirt, t-shirt, denim, trousers, jacket and knitwear piece. Find the one that fits your story. Delivery across India.",
   });
 
   return (

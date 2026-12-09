@@ -1,3 +1,5 @@
+import { CATEGORY_LABELS } from "@shared/product-config";
+
 export interface NavSubItem {
   label: string;
   href: string;
@@ -36,22 +38,25 @@ export const NAV_CONFIG: NavItemConfig[] = [
       {
         heading: "Bottoms",
         links: [
-          { label: "Jeans", href: "/shop/jeans", slug: "jeans" },
-          { label: "Other Bottoms", href: "/shop/other-bottoms", slug: "other-bottoms" },
+          { label: CATEGORY_LABELS.jeans, href: "/shop/jeans", slug: "jeans" },
+          {
+            label: CATEGORY_LABELS["other-bottoms"],
+            href: "/shop/other-bottoms",
+            slug: "other-bottoms",
+          },
         ],
       },
       {
         heading: "Tops",
         links: [
-          { label: "Shirts", href: "/shop/shirts", slug: "shirts" },
-          { label: "T-Shirts", href: "/shop/t-shirts", slug: "t-shirts" },
-          { label: "Jerseys", href: "/shop/jerseys", slug: "jerseys" },
+          { label: CATEGORY_LABELS.shirt, href: "/shop/shirts", slug: "shirts" },
+          { label: CATEGORY_LABELS["t-shirt"], href: "/shop/t-shirts", slug: "t-shirts" },
         ],
       },
       {
         heading: "Outerwear",
         links: [
-          { label: "Jackets", href: "/shop/jackets", slug: "jackets" },
+          { label: CATEGORY_LABELS.jacket, href: "/shop/jackets", slug: "jackets" },
         ],
       },
     ],

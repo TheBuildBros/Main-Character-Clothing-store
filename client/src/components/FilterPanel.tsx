@@ -1,16 +1,60 @@
 import { Check, X, ArrowDownUp } from "lucide-react";
+import {
+  APPAREL_SIZES,
+  BOTTOM_SIZES,
+  CATEGORY_LABELS,
+  sizesForCategory,
+} from "@shared/product-config";
 
 export const categories = [
-  "T-shirts",
-  "Shirts",
-  "Jerseys",
-  "Outerwear",
-  "Bottoms",
-  "Knitwear",
-  "Accessories",
+  CATEGORY_LABELS["t-shirt"],
+  CATEGORY_LABELS.shirt,
+  CATEGORY_LABELS.jeans,
+  CATEGORY_LABELS["other-bottoms"],
+  CATEGORY_LABELS.jacket,
+  CATEGORY_LABELS.knitwear,
+  CATEGORY_LABELS.accessories,
 ];
 
-export const sizes = ["XS", "S", "M", "L", "XL", "One size"];
+export const sizes: string[] = [...APPAREL_SIZES, ...BOTTOM_SIZES, "One size"];
+
+export function sizesForCategoryFilter(categoryLabelOrSlug?: string): string[] {
+  if (!categoryLabelOrSlug) {
+    return sizes;
+  }
+  const normalized = categoryLabelOrSlug.trim().toLowerCase();
+  let key: string | null = null;
+  if (normalized === "jeans" || normalized === "denim") {
+    key = "jeans";
+  } else if (
+    normalized === "other-bottoms" ||
+    normalized === "trousers" ||
+    normalized === "bottoms"
+  ) {
+    key = "other-bottoms";
+  } else if (normalized === "accessories") {
+    key = "accessories";
+  } else if (
+    normalized === "shirt" ||
+    normalized === "shirts" ||
+    normalized === "t-shirt" ||
+    normalized === "t-shirts" ||
+    normalized === "tshirts" ||
+    normalized === "tees" ||
+    normalized === "jacket" ||
+    normalized === "jackets" ||
+    normalized === "outerwear" ||
+    normalized === "knitwear"
+  ) {
+    key = "shirt";
+  }
+  if (!key) {
+    return sizes;
+  }
+  return sizesForCategory(key).map((size) =>
+    size === "ONE" ? "One size" : size
+  );
+}
 
 export const colors = [
   { name: "Electric blue", hex: "#0057ff" },
@@ -109,7 +153,7 @@ export function FilterPanel({
   availability = "all",
   sort = "featured",
   availableCategories = categories,
-  availableSizes = sizes,
+  availableSizes,
   availableColors = colors,
   hideCategoryFilter = false,
   onCategoryChange,
@@ -126,6 +170,7 @@ export function FilterPanel({
 }: FilterPanelProps) {
   const effectiveCeiling = Math.max(PRICE_MAX, maxPriceLimit);
   const clampedPrice = Math.min(maxPrice, effectiveCeiling);
+  const resolvedSizes = availableSizes ?? sizesForCategoryFilter(category);
 
   if (isDrawer) {
     return (
@@ -190,7 +235,7 @@ export function FilterPanel({
             Size
           </h3>
           <div className="flex flex-wrap gap-1.5">
-            {availableSizes.map((item) => (
+            {resolvedSizes.map((item) => (
               <button
                 key={item}
                 type="button"
@@ -384,7 +429,7 @@ export function FilterPanel({
         <div className="filter-group">
           <h3>Size</h3>
           <div className="filter-options size-options">
-            {availableSizes.map((item) => (
+            {resolvedSizes.map((item) => (
               <button
                 key={item}
                 type="button"

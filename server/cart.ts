@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import {
   cartItems,
@@ -7,22 +7,19 @@ import {
   productImages,
   products,
   productSizes,
+  productVariants,
   type ProductSize,
 } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { db } from "./db";
+import {
+  ALL_PRODUCT_SIZES,
+  isSizeValidForCategory,
+} from "../shared/product-config";
 
 const MAX_ITEM_QUANTITY = 10;
 
-const SIZE_VALUES = [
-  "XS",
-  "S",
-  "M",
-  "L",
-  "XL",
-  "XXL",
-  "ONE",
-] as const satisfies readonly ProductSize["size"][];
+const SIZE_VALUES = ALL_PRODUCT_SIZES satisfies readonly ProductSize["size"][];
 
 type SizeCode = (typeof SIZE_VALUES)[number];
 
@@ -97,7 +94,8 @@ async function readCartItems(
       internalProductId: products.id,
       slug: products.slug,
       name: products.name,
-      color: products.color,
+      itemColor: cartItems.color,
+      fallbackColor: products.color,
       size: cartItems.size,
       quantity: cartItems.quantity,
       pricePaise: products.pricePaise,
@@ -134,7 +132,7 @@ async function readCartItems(
     productId: row.slug,
     name: row.name,
     size: row.size,
-    color: row.color,
+    color: row.itemColor ?? row.fallbackColor,
     quantity: row.quantity,
     unitPricePaise: row.pricePaise,
     imageUrl: primaryImageByProduct.get(row.internalProductId) ?? row.fallbackImageUrl ?? null,
@@ -144,29 +142,70 @@ async function readCartItems(
 async function findPurchasableProductSize(
   executor: DbExecutor,
   slug: string,
-  size: SizeCode
-): Promise<{ productId: number } | null> {
+  size: SizeCode,
+  requestedColor?: string
+): Promise<{ productId: number; color: string } | null> {
   const [product] = await executor
-    .select({ id: products.id })
+    .select({
+      id: products.id,
+      category: products.category,
+      color: products.color,
+    })
     .from(products)
-    .where(and(eq(products.slug, slug), eq(products.isPublished, true)))
+    .where(
+      and(
+        eq(products.slug, slug),
+        eq(products.isPublished, true),
+        ne(products.category, "jersey")
+      )
+    )
     .limit(1);
 
-  if (!product) {
+  if (!product || !isSizeValidForCategory(product.category, size)) {
+    return null;
+  }
+
+  const publishedVariants = await executor
+    .select({
+      id: productVariants.id,
+      color: productVariants.color,
+    })
+    .from(productVariants)
+    .where(
+      and(
+        eq(productVariants.productId, product.id),
+        eq(productVariants.isPublished, true)
+      )
+    )
+    .orderBy(asc(productVariants.position), asc(productVariants.id));
+
+  const trimmedColor = requestedColor?.trim();
+  const matchedVariant = trimmedColor
+    ? publishedVariants.find(
+        (v) => v.color.trim().toLowerCase() === trimmedColor.toLowerCase()
+      )
+    : publishedVariants[0];
+
+  if (!matchedVariant) {
     return null;
   }
 
   const [sizeRow] = await executor
     .select({ stock: productSizes.stock })
     .from(productSizes)
-    .where(and(eq(productSizes.productId, product.id), eq(productSizes.size, size)))
+    .where(
+      and(
+        eq(productSizes.variantId, matchedVariant.id),
+        eq(productSizes.size, size)
+      )
+    )
     .limit(1);
 
   if (!sizeRow || sizeRow.stock <= 0) {
     return null;
   }
 
-  return { productId: product.id };
+  return { productId: product.id, color: matchedVariant.color };
 }
 
 export const cartRouter = router({
@@ -181,14 +220,24 @@ export const cartRouter = router({
       z.object({
         slug: z.string().trim().min(1),
         size: sizeInputSchema,
+        color: z.string().trim().max(60).optional(),
         quantity: quantityInputSchema.default(1),
       })
     )
     .mutation(async ({ ctx, input }) => {
       const [product] = await db
-        .select({ id: products.id })
+        .select({
+          id: products.id,
+          category: products.category,
+        })
         .from(products)
-        .where(and(eq(products.slug, input.slug), eq(products.isPublished, true)))
+        .where(
+          and(
+            eq(products.slug, input.slug),
+            eq(products.isPublished, true),
+            ne(products.category, "jersey")
+          )
+        )
         .limit(1);
 
       if (!product) {
@@ -198,12 +247,47 @@ export const cartRouter = router({
         });
       }
 
+      if (!isSizeValidForCategory(product.category, input.size)) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Selected size is not available for this product",
+        });
+      }
+
+      const publishedVariants = await db
+        .select({
+          id: productVariants.id,
+          color: productVariants.color,
+        })
+        .from(productVariants)
+        .where(
+          and(
+            eq(productVariants.productId, product.id),
+            eq(productVariants.isPublished, true)
+          )
+        )
+        .orderBy(asc(productVariants.position), asc(productVariants.id));
+
+      const requestedColor = input.color?.trim();
+      const matchedVariant = requestedColor
+        ? publishedVariants.find(
+            (v) => v.color.trim().toLowerCase() === requestedColor.toLowerCase()
+          )
+        : publishedVariants[0];
+
+      if (!matchedVariant) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Selected colour is currently unavailable",
+        });
+      }
+
       const [sizeRow] = await db
         .select({ stock: productSizes.stock })
         .from(productSizes)
         .where(
           and(
-            eq(productSizes.productId, product.id),
+            eq(productSizes.variantId, matchedVariant.id),
             eq(productSizes.size, input.size)
           )
         )
@@ -216,6 +300,8 @@ export const cartRouter = router({
         });
       }
 
+      const resolvedColor = matchedVariant.color;
+
       const items = await db.transaction(async (tx) => {
         const cartId = await getOrCreateCartId(tx, ctx.user.id);
         const [existing] = await tx
@@ -225,6 +311,7 @@ export const cartRouter = router({
             and(
               eq(cartItems.cartId, cartId),
               eq(cartItems.productId, product.id),
+              eq(cartItems.color, resolvedColor),
               eq(cartItems.size, input.size)
             )
           )
@@ -243,6 +330,7 @@ export const cartRouter = router({
           await tx.insert(cartItems).values({
             cartId,
             productId: product.id,
+            color: resolvedColor,
             size: input.size,
             quantity: Math.min(MAX_ITEM_QUANTITY, input.quantity),
           });
@@ -264,6 +352,7 @@ export const cartRouter = router({
       z.object({
         slug: z.string().trim().min(1),
         size: sizeInputSchema,
+        color: z.string().trim().max(60).optional(),
         quantity: quantityInputSchema,
       })
     )
@@ -282,7 +371,7 @@ export const cartRouter = router({
       }
 
       const [product] = await db
-        .select({ id: products.id })
+        .select({ id: products.id, color: products.color })
         .from(products)
         .where(eq(products.slug, input.slug))
         .limit(1);
@@ -294,17 +383,54 @@ export const cartRouter = router({
         });
       }
 
-      const updated = await db
-        .update(cartItems)
-        .set({ quantity: input.quantity })
-        .where(
-          and(
-            eq(cartItems.cartId, cart.id),
-            eq(cartItems.productId, product.id),
-            eq(cartItems.size, input.size)
+      const trimmedColor = input.color?.trim();
+      let updated: Array<{ id: number }> = [];
+
+      if (trimmedColor) {
+        updated = await db
+          .update(cartItems)
+          .set({ quantity: input.quantity })
+          .where(
+            and(
+              eq(cartItems.cartId, cart.id),
+              eq(cartItems.productId, product.id),
+              eq(cartItems.color, trimmedColor),
+              eq(cartItems.size, input.size)
+            )
           )
-        )
-        .returning({ id: cartItems.id });
+          .returning({ id: cartItems.id });
+
+        if (
+          updated.length === 0 &&
+          trimmedColor.toLowerCase() === product.color.trim().toLowerCase()
+        ) {
+          updated = await db
+            .update(cartItems)
+            .set({ quantity: input.quantity })
+            .where(
+              and(
+                eq(cartItems.cartId, cart.id),
+                eq(cartItems.productId, product.id),
+                isNull(cartItems.color),
+                eq(cartItems.size, input.size)
+              )
+            )
+            .returning({ id: cartItems.id });
+        }
+      } else {
+        updated = await db
+          .update(cartItems)
+          .set({ quantity: input.quantity })
+          .where(
+            and(
+              eq(cartItems.cartId, cart.id),
+              eq(cartItems.productId, product.id),
+              isNull(cartItems.color),
+              eq(cartItems.size, input.size)
+            )
+          )
+          .returning({ id: cartItems.id });
+      }
 
       if (updated.length === 0) {
         throw new TRPCError({
@@ -327,6 +453,7 @@ export const cartRouter = router({
       z.object({
         slug: z.string().trim().min(1),
         size: sizeInputSchema,
+        color: z.string().trim().max(60).optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -341,21 +468,53 @@ export const cartRouter = router({
       }
 
       const [product] = await db
-        .select({ id: products.id })
+        .select({ id: products.id, color: products.color })
         .from(products)
         .where(eq(products.slug, input.slug))
         .limit(1);
 
       if (product) {
-        await db
-          .delete(cartItems)
-          .where(
-            and(
-              eq(cartItems.cartId, cart.id),
-              eq(cartItems.productId, product.id),
-              eq(cartItems.size, input.size)
+        const trimmedColor = input.color?.trim();
+        if (trimmedColor) {
+          const deleted = await db
+            .delete(cartItems)
+            .where(
+              and(
+                eq(cartItems.cartId, cart.id),
+                eq(cartItems.productId, product.id),
+                eq(cartItems.color, trimmedColor),
+                eq(cartItems.size, input.size)
+              )
             )
-          );
+            .returning({ id: cartItems.id });
+
+          if (
+            deleted.length === 0 &&
+            trimmedColor.toLowerCase() === product.color.trim().toLowerCase()
+          ) {
+            await db
+              .delete(cartItems)
+              .where(
+                and(
+                  eq(cartItems.cartId, cart.id),
+                  eq(cartItems.productId, product.id),
+                  isNull(cartItems.color),
+                  eq(cartItems.size, input.size)
+                )
+              );
+          }
+        } else {
+          await db
+            .delete(cartItems)
+            .where(
+              and(
+                eq(cartItems.cartId, cart.id),
+                eq(cartItems.productId, product.id),
+                isNull(cartItems.color),
+                eq(cartItems.size, input.size)
+              )
+            );
+        }
 
         await db
           .update(carts)
@@ -393,6 +552,7 @@ export const cartRouter = router({
             z.object({
               slug: z.string().trim().min(1),
               size: z.string().trim().min(1),
+              color: z.string().trim().max(60).optional(),
               quantity: quantityInputSchema,
             })
           )
@@ -410,7 +570,8 @@ export const cartRouter = router({
           const valid = await findPurchasableProductSize(
             tx,
             entry.slug,
-            normalizedSize
+            normalizedSize,
+            entry.color
           );
           if (!valid) continue;
 
@@ -421,6 +582,7 @@ export const cartRouter = router({
               and(
                 eq(cartItems.cartId, cartId),
                 eq(cartItems.productId, valid.productId),
+                eq(cartItems.color, valid.color),
                 eq(cartItems.size, normalizedSize)
               )
             )
@@ -439,6 +601,7 @@ export const cartRouter = router({
             await tx.insert(cartItems).values({
               cartId,
               productId: valid.productId,
+              color: valid.color,
               size: normalizedSize,
               quantity: Math.min(MAX_ITEM_QUANTITY, entry.quantity),
             });

@@ -99,6 +99,7 @@ export default function Product() {
   } = useStore();
 
   const [size, setSize] = useState("");
+  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const [selectedColor, setSelectedColor] = useState("");
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [added, setAdded] = useState(false);
@@ -120,21 +121,42 @@ export default function Product() {
   useEffect(() => {
     if (!product) {
       setSize("");
+      setSelectedVariantId(null);
       setSelectedColor("");
       return;
     }
 
-    const selectable = product.sizes.filter((row) => row.status !== "sold_out");
+    const variants =
+      product.variants && product.variants.length > 0
+        ? product.variants
+        : [
+            {
+              id: 0,
+              color: product.color,
+              colorHex: product.colorHex,
+              sizes: product.sizes,
+            },
+          ];
+
+    const firstInStockVariant =
+      variants.find((v) => v.sizes.some((row) => row.status !== "sold_out")) ??
+      null;
+
+    const initialVariant = firstInStockVariant;
+    const selectable = (initialVariant?.sizes ?? []).filter(
+      (row) => row.status !== "sold_out"
+    );
     const saved = selectedSizes[product.slug];
     const nextSize =
       saved && selectable.some((row) => row.size === saved)
         ? saved
-        : product.sizes.length === 1 && selectable.length === 1
+        : (initialVariant?.sizes.length ?? 0) === 1 && selectable.length === 1
         ? selectable[0].size
         : "";
 
+    setSelectedVariantId(initialVariant ? initialVariant.id : null);
+    setSelectedColor(initialVariant ? initialVariant.color : "");
     setSize(nextSize);
-    setSelectedColor(product.color);
     setActiveImageIndex(0);
     setAdded(false);
     setQuantity(MIN_BAG_QUANTITY);
@@ -152,7 +174,7 @@ export default function Product() {
     }
     // Intentionally sync selection when product data/slug changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug, product?.slug, product?.color, product?.sizes]);
+  }, [slug, product?.slug, product?.color, product?.variants]);
 
   useEffect(() => {
     if (!product) return;
@@ -194,7 +216,7 @@ export default function Product() {
     description: product?.name
       ? buildProductDescription(product.name, product.description)
       : productQuery.isError
-      ? "This piece is no longer here. Return to the MainCharacterCulture collection to explore shirts, t-shirts, jeans, jackets and knitwear."
+      ? "This piece is no longer here. Return to the MainCharacterCulture collection to explore shirts, t-shirts, denim, trousers, jackets and knitwear."
       : "Explore this piece from MainCharacterCulture. Choose your size, view the details, and add it to your bag when it fits your story.",
     robots: productQuery.isError ? "noindex, follow" : "index, follow",
     ogImage: product?.images[0]?.url ?? product?.imageUrl ?? undefined,
@@ -284,16 +306,40 @@ export default function Product() {
     );
   }
 
-  const sizeRows = product.sizes;
-  const hasNoSizes = sizeRows.length === 0;
-  const selectableSizes = sizeRows.filter((row) => row.status !== "sold_out");
-  const isAllSoldOut = sizeRows.length > 0 && selectableSizes.length === 0;
+  const productVariants =
+    product.variants && product.variants.length > 0
+      ? product.variants
+      : [
+          {
+            id: 0,
+            color: product.color,
+            colorHex: product.colorHex,
+            sizes: product.sizes,
+          },
+        ];
+
+  const activeVariant =
+    productVariants.find((v) => v.id === selectedVariantId) ?? null;
+
+  const hasAnyVariantWithSizes = productVariants.some((v) => v.sizes.length > 0);
+  const hasAnyVariantInStock = productVariants.some((v) =>
+    v.sizes.some((row) => row.status !== "sold_out")
+  );
+  const hasNoSizes = !hasAnyVariantWithSizes;
+  const isAllSoldOut = hasAnyVariantWithSizes && !hasAnyVariantInStock;
   const isUnavailable = hasNoSizes || isAllSoldOut;
   const unavailableReason = hasNoSizes
     ? "Size not available yet"
     : isAllSoldOut
     ? "This product is sold out"
     : "";
+
+  const sizeRows = activeVariant
+    ? activeVariant.sizes
+    : isAllSoldOut
+    ? productVariants[0]?.sizes ?? []
+    : [];
+  const selectableSizes = sizeRows.filter((row) => row.status !== "sold_out");
 
   const isSaved = favorites.includes(product.slug);
   const priceRupees = Math.round(product.pricePaise / 100);
@@ -353,13 +399,13 @@ export default function Product() {
 
   const onAdd = () => {
     if (isUnavailable) return;
+    if (!selectedColor.trim() || !activeVariant) {
+      setActionNotice("Please select a colour first");
+      return;
+    }
     if (!size) {
       setActionNotice("Please select a size first");
       focusSizePicker();
-      return;
-    }
-    if (!selectedColor.trim()) {
-      setActionNotice("Please select a color first");
       return;
     }
     setActionNotice("");
@@ -376,13 +422,13 @@ export default function Product() {
 
   const onBuyNow = () => {
     if (isUnavailable) return;
+    if (!selectedColor.trim() || !activeVariant) {
+      setActionNotice("Please select a colour first");
+      return;
+    }
     if (!size) {
       setActionNotice("Please select a size first");
       focusSizePicker();
-      return;
-    }
-    if (!selectedColor.trim()) {
-      setActionNotice("Please select a color first");
       return;
     }
     setActionNotice("");
@@ -526,24 +572,73 @@ export default function Product() {
           )}
 
           <div className="detail-color">
-            <span>Color</span>
-            <button
-              type="button"
-              aria-pressed={selectedColor === product.color}
-              aria-label={`Select color ${product.color}`}
-              onClick={() => setSelectedColor(product.color)}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] font-medium cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
-                selectedColor === product.color
-                  ? "border-[var(--blue)] bg-[var(--surface-2)] text-[var(--text)]"
-                  : "border-[var(--line)] bg-transparent text-[var(--muted)]"
-              }`}
+            <span>Colour</span>
+            <div
+              className="flex flex-wrap gap-2"
+              role="group"
+              aria-label="Available colours"
             >
-              <i
-                style={{ background: product.colorHex ?? "#0057ff" }}
-                aria-hidden="true"
-              />
-              <span>{product.color}</span>
-            </button>
+              {productVariants.map((variant) => {
+                const variantHasStock = variant.sizes.some(
+                  (row) => row.status !== "sold_out"
+                );
+                const isSelected =
+                  variantHasStock && selectedVariantId === variant.id;
+                return (
+                  <button
+                    key={variant.id || variant.color}
+                    type="button"
+                    disabled={!variantHasStock}
+                    aria-disabled={!variantHasStock}
+                    aria-pressed={isSelected}
+                    aria-label={
+                      variantHasStock
+                        ? `Select colour ${variant.color}`
+                        : `${variant.color}, Sold out`
+                    }
+                    onClick={() => {
+                      if (!variantHasStock) return;
+                      setSelectedVariantId(variant.id);
+                      setSelectedColor(variant.color);
+                      const nextSelectable = variant.sizes.filter(
+                        (row) => row.status !== "sold_out"
+                      );
+                      setSize((prev) => {
+                        if (
+                          prev &&
+                          nextSelectable.some((row) => row.size === prev)
+                        ) {
+                          return prev;
+                        }
+                        return variant.sizes.length === 1 &&
+                          nextSelectable.length === 1
+                          ? nextSelectable[0].size
+                          : "";
+                      });
+                      setActionNotice("");
+                    }}
+                    className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
+                      !variantHasStock
+                        ? "border-[var(--line)] bg-transparent text-[var(--muted)] opacity-55 cursor-not-allowed"
+                        : isSelected
+                        ? "border-[var(--blue)] bg-[var(--surface-2)] text-[var(--text)] cursor-pointer"
+                        : "border-[var(--line)] bg-transparent text-[var(--muted)] hover:border-[var(--blue)] hover:text-[var(--text)] cursor-pointer"
+                    }`}
+                  >
+                    <i
+                      style={{ background: variant.colorHex ?? "#0057ff" }}
+                      aria-hidden="true"
+                    />
+                    <span>{variant.color}</span>
+                    {!variantHasStock && (
+                      <span className="text-[11px] uppercase tracking-wider text-[var(--muted)]">
+                        Sold out
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="size-heading">

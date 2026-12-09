@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Route, Switch, useLocation } from "wouter";
+import { Redirect, Route, Switch, useLocation } from "wouter";
 import { AdminGuard } from "./components/admin/AdminGuard";
 import { AdminLayout } from "./components/admin/AdminLayout";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -126,6 +126,8 @@ function Router() {
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/collections" component={Collections} />
+          <Route path="/shop/jersey">{() => <Redirect to="/collections" replace />}</Route>
+          <Route path="/shop/jerseys">{() => <Redirect to="/collections" replace />}</Route>
           <Route path="/shop/:category" component={Collections} />
           <Route path="/limited/:tag" component={Collections} />
           <Route path="/contact" component={Contact} />
