@@ -1731,15 +1731,12 @@ export default function Account() {
               }}
             >
               <div className="flex items-center justify-between gap-4 mb-6">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center">
                   <span
                     className="brand-wordmark text-base font-extrabold"
                     lang="ja"
                   >
                     主人公
-                  </span>
-                  <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-muted-foreground">
-                    STUDIO
                   </span>
                 </div>
                 <button

@@ -35,18 +35,13 @@ import { trpc } from "@/lib/trpc";
 import { useMeta } from "@/lib/use-meta";
 import {
   CATEGORY_LABELS,
+  ORDERED_ACTIVE_CATEGORIES,
   sizesForCategory,
+  type ActiveCategoryKey,
   type ProductSizeCode,
 } from "@shared/product-config";
 
-type ActiveCategoryValue =
-  | "jeans"
-  | "other-bottoms"
-  | "shirt"
-  | "t-shirt"
-  | "jacket"
-  | "accessories"
-  | "knitwear";
+type ActiveCategoryValue = ActiveCategoryKey;
 
 type CategoryValue = ActiveCategoryValue | "jersey";
 
@@ -54,15 +49,11 @@ type SizeValue = ProductSizeCode;
 type TagValue = "new-drop" | "flash-sale" | "limited-edition" | "bestseller";
 type AllowedMime = "image/jpeg" | "image/png" | "image/webp";
 
-const CATEGORY_OPTIONS: { value: ActiveCategoryValue; label: string }[] = [
-  { value: "jeans", label: CATEGORY_LABELS.jeans },
-  { value: "other-bottoms", label: CATEGORY_LABELS["other-bottoms"] },
-  { value: "shirt", label: CATEGORY_LABELS.shirt },
-  { value: "t-shirt", label: CATEGORY_LABELS["t-shirt"] },
-  { value: "jacket", label: CATEGORY_LABELS.jacket },
-  { value: "accessories", label: CATEGORY_LABELS.accessories },
-  { value: "knitwear", label: CATEGORY_LABELS.knitwear },
-];
+const CATEGORY_OPTIONS: { value: ActiveCategoryValue; label: string }[] =
+  ORDERED_ACTIVE_CATEGORIES.map((value) => ({
+    value,
+    label: CATEGORY_LABELS[value],
+  }));
 
 const TAG_OPTIONS: { value: TagValue; label: string }[] = [
   { value: "new-drop", label: "New drop" },
@@ -159,7 +150,7 @@ const FIELD_TO_INPUT_ID: Record<string, string> = {
   description: "product-description",
   priceRupees: "product-price",
   compareAtPriceRupees: "product-compare-price",
-  sizes: "variant-0-size-stock-XS",
+  sizes: "variant-0-size-stock-S",
   careInstructions: "product-care",
   replacementPolicy: "product-replacement-policy",
   returnPolicy: "product-return-policy",
@@ -931,7 +922,7 @@ export default function AdminProductForm() {
         }
         const targetInputId =
           firstServerField === "sizes"
-            ? `variant-0-size-stock-${form.variants[0]?.sizes[0]?.size ?? "XS"}`
+            ? `variant-0-size-stock-${form.variants[0]?.sizes[0]?.size ?? "S"}`
             : FIELD_TO_INPUT_ID[firstServerField];
         if (targetInputId) {
           focusField(targetInputId);
@@ -1728,7 +1719,7 @@ export default function AdminProductForm() {
                   deleted). Enter 0 for sold out.
                 </p>
                 <p className="text-xs text-muted-foreground mt-1 mb-0">
-                  Trousers and denim use waist sizes 28 to 36. XXL is no longer
+                  Trousers and denim use waist sizes 28 to 36. XS is no longer
                   offered for tops.
                 </p>
               </div>

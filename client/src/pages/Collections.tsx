@@ -13,7 +13,10 @@ import {
   type CatalogTagSlug,
   type Product,
 } from "@/store/Storefront";
-import { CATEGORY_LABELS } from "@shared/product-config";
+import {
+  CATEGORY_LABELS,
+  ORDERED_ACTIVE_CATEGORIES,
+} from "@shared/product-config";
 import {
   availabilityOptions,
   categories as defaultCategories,
@@ -27,19 +30,19 @@ import {
 } from "@/components/FilterPanel";
 import { ScrollReveal, StaggerGrid, StaggerItem } from "@/components/MotionPrimitives";
 
-const CATEGORY_BAR_LINKS = [
+const CATEGORY_BAR_LINKS: Array<{
+  label: string;
+  href: string;
+  slug: string;
+  categoryKey?: CatalogCategorySlug;
+}> = [
   { label: "All", href: "/collections", slug: "" },
-  { label: CATEGORY_LABELS.shirt, href: "/shop/shirts", slug: "shirts" },
-  { label: CATEGORY_LABELS["t-shirt"], href: "/shop/t-shirts", slug: "t-shirts" },
-  { label: CATEGORY_LABELS.jeans, href: "/shop/jeans", slug: "jeans" },
-  {
-    label: CATEGORY_LABELS["other-bottoms"],
-    href: "/shop/other-bottoms",
-    slug: "other-bottoms",
-  },
-  { label: CATEGORY_LABELS.jacket, href: "/shop/outerwear", slug: "outerwear" },
-  { label: CATEGORY_LABELS.knitwear, href: "/shop/knitwear", slug: "knitwear" },
-  { label: CATEGORY_LABELS.accessories, href: "/shop/accessories", slug: "accessories" },
+  ...ORDERED_ACTIVE_CATEGORIES.map((key) => ({
+    label: CATEGORY_LABELS[key],
+    href: `/shop/${key}`,
+    slug: key,
+    categoryKey: key as CatalogCategorySlug,
+  })),
 ];
 
 function routeSlugToCatalogCategory(slug?: string): CatalogCategorySlug | undefined {
@@ -58,12 +61,18 @@ function routeSlugToCatalogCategory(slug?: string): CatalogCategorySlug | undefi
     case "tshirts":
     case "tees":
     case "t-shirt":
+    case "drop-shoulders":
       return "t-shirt";
     case "jackets":
     case "jacket":
     case "outerwear":
       return "jacket";
+    case "shacket":
+    case "shackets":
+      return "shacket";
     case "knitwear":
+    case "hoodie":
+    case "hoodies":
       return "knitwear";
     case "accessories":
       return "accessories";
@@ -92,45 +101,37 @@ function routeSlugToCatalogTag(slug?: string): CatalogTagSlug | undefined {
 
 function matchCategorySlug(slug: string, product: Product): boolean {
   const s = slug.toLowerCase();
-  switch (s) {
-    case "jeans":
-    case "denim":
+  if (s === "bottoms") {
+    return (
+      product.categorySlug === "jeans" ||
+      product.categorySlug === "other-bottoms" ||
+      product.category.toLowerCase() === CATEGORY_LABELS.jeans.toLowerCase() ||
+      product.category.toLowerCase() === CATEGORY_LABELS["other-bottoms"].toLowerCase() ||
+      product.category.toLowerCase() === "bottoms"
+    );
+  }
+  const mappedKey = routeSlugToCatalogCategory(s);
+  if (mappedKey) {
+    if (mappedKey === "jeans") {
       return (
         product.categorySlug === "jeans" ||
-        product.category.toLowerCase() === "denim" ||
+        product.category.toLowerCase() === CATEGORY_LABELS.jeans.toLowerCase() ||
         (product.category.toLowerCase() === "bottoms" && /denim|jean/i.test(product.name))
       );
-    case "other-bottoms":
-    case "trousers":
+    }
+    if (mappedKey === "other-bottoms") {
       return (
         product.categorySlug === "other-bottoms" ||
-        product.category.toLowerCase() === "trousers" ||
+        product.category.toLowerCase() === CATEGORY_LABELS["other-bottoms"].toLowerCase() ||
         (product.category.toLowerCase() === "bottoms" && !/denim|jean/i.test(product.name))
       );
-    case "bottoms":
-      return (
-        product.categorySlug === "jeans" ||
-        product.categorySlug === "other-bottoms" ||
-        product.category.toLowerCase() === "denim" ||
-        product.category.toLowerCase() === "trousers" ||
-        product.category.toLowerCase() === "bottoms"
-      );
-    case "shirts":
-      return product.category.toLowerCase() === "shirts";
-    case "t-shirts":
-    case "tshirts":
-    case "tees":
-      return product.category.toLowerCase() === "t-shirts";
-    case "jackets":
-    case "outerwear":
-      return product.category.toLowerCase() === "outerwear";
-    case "accessories":
-      return product.category.toLowerCase() === "accessories";
-    case "knitwear":
-      return product.category.toLowerCase() === "knitwear";
-    default:
-      return product.category.toLowerCase() === s;
+    }
+    return (
+      product.categorySlug === mappedKey ||
+      product.category.toLowerCase() === CATEGORY_LABELS[mappedKey].toLowerCase()
+    );
   }
+  return product.category.toLowerCase() === s;
 }
 
 function matchTagSlug(tagSlug: string, product: Product): boolean {
@@ -467,10 +468,12 @@ export default function Collections() {
 
   const intro = getIntroDetails();
 
-  const metaHeading = routeCategorySlug
-    ? CATEGORY_BAR_LINKS.find((link) => link.slug === routeCategorySlug)
-        ?.label ?? intro.heading
-    : intro.heading;
+  const metaHeading = queryCategory
+    ? CATEGORY_LABELS[queryCategory]
+    : routeCategorySlug
+      ? CATEGORY_BAR_LINKS.find((link) => link.slug === routeCategorySlug)
+          ?.label ?? intro.heading
+      : intro.heading;
 
   useMeta({
     title:
@@ -478,7 +481,7 @@ export default function Collections() {
         ? `${metaHeading} | MainCharacterCulture`
         : "Shop all pieces | MainCharacterCulture",
     description:
-      "Browse every shirt, t-shirt, denim, trousers, jacket and knitwear piece. Find the one that fits your story. Delivery across India.",
+      "Browse every denim, trouser, shirt, drop shoulder, jacket, shacket, hoodie and accessory piece. Find the one that fits your story. Delivery across India.",
   });
 
   return (
@@ -509,9 +512,7 @@ export default function Collections() {
             (!routeTagSlug || routeTagSlug.toLowerCase() === "all") &&
             !category;
           const matchesRoute =
-            Boolean(item.slug) &&
-            (routeCategorySlug?.toLowerCase() === item.slug ||
-              (item.slug === "outerwear" && routeCategorySlug?.toLowerCase() === "jackets"));
+            Boolean(item.categoryKey) && queryCategory === item.categoryKey;
           const isActive =
             isAll ||
             matchesRoute ||

@@ -13,7 +13,6 @@ const Product = lazy(() => import("./pages/Product"));
 const Bag = lazy(() => import("./pages/Bag"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Account = lazy(() => import("./pages/Account"));
-const Contact = lazy(() => import("./pages/Contact"));
 const Contacts = lazy(() => import("./pages/Contacts"));
 const RefundPolicy = lazy(() => import("./pages/RefundPolicy"));
 const Terms = lazy(() => import("./pages/Terms"));
@@ -130,7 +129,7 @@ function Router() {
           <Route path="/shop/jerseys">{() => <Redirect to="/collections" replace />}</Route>
           <Route path="/shop/:category" component={Collections} />
           <Route path="/limited/:tag" component={Collections} />
-          <Route path="/contact" component={Contact} />
+          <Route path="/contact">{() => <Redirect to="/contacts" replace />}</Route>
           <Route path="/contacts" component={Contacts} />
           <Route path="/refund-policy" component={RefundPolicy} />
           <Route path="/terms" component={Terms} />

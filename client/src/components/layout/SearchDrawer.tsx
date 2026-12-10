@@ -41,19 +41,52 @@ function getScopedProducts(pathname: string, allProducts: Product[]): Product[] 
             p.category.toLowerCase() === "trousers" ||
             p.category.toLowerCase() === "bottoms"
         );
+      case "shirt":
       case "shirts":
-        return allProducts.filter((p) => p.category.toLowerCase() === "shirts");
+        return allProducts.filter(
+          (p) =>
+            p.categorySlug === "shirt" ||
+            p.category.toLowerCase() === "shirts"
+        );
+      case "t-shirt":
       case "t-shirts":
       case "tshirts":
       case "tees":
-        return allProducts.filter((p) => p.category.toLowerCase() === "t-shirts");
+      case "drop-shoulders":
+        return allProducts.filter(
+          (p) =>
+            p.categorySlug === "t-shirt" ||
+            p.category.toLowerCase() === "drop shoulders"
+        );
+      case "jacket":
       case "jackets":
       case "outerwear":
-        return allProducts.filter((p) => p.category.toLowerCase() === "outerwear");
-      case "accessories":
-        return allProducts.filter((p) => p.category.toLowerCase() === "accessories");
+        return allProducts.filter(
+          (p) =>
+            p.categorySlug === "jacket" ||
+            p.category.toLowerCase() === "jackets"
+        );
+      case "shacket":
+      case "shackets":
+        return allProducts.filter(
+          (p) =>
+            p.categorySlug === "shacket" ||
+            p.category.toLowerCase() === "shackets"
+        );
       case "knitwear":
-        return allProducts.filter((p) => p.category.toLowerCase() === "knitwear");
+      case "hoodie":
+      case "hoodies":
+        return allProducts.filter(
+          (p) =>
+            p.categorySlug === "knitwear" ||
+            p.category.toLowerCase() === "hoodies"
+        );
+      case "accessories":
+        return allProducts.filter(
+          (p) =>
+            p.categorySlug === "accessories" ||
+            p.category.toLowerCase() === "accessories"
+        );
       default:
         return allProducts.filter((p) => p.category.toLowerCase() === slug);
     }

@@ -42,7 +42,10 @@ const HEX_COLOR_RE = /^(#[0-9a-fA-F]{6})?$/;
 const VALID_CATEGORY_SIZE_SQL = sql`(
   (${products.category} IN ('jeans', 'other-bottoms') AND ps.size IN ('28', '30', '32', '34', '36'))
   OR (${products.category} = 'accessories' AND ps.size = 'ONE')
-  OR (${products.category} NOT IN ('jeans', 'other-bottoms', 'accessories') AND ps.size IN ('XS', 'S', 'M', 'L', 'XL'))
+  OR (${products.category} NOT IN ('jeans', 'other-bottoms', 'accessories') AND ps.size IN (${sql.join(
+    TOP_SIZES.map((size) => sql`${size}`),
+    sql`, `
+  )}))
 ) AND EXISTS (
   SELECT 1 FROM product_variants pv WHERE pv.id = ps.variant_id AND pv.is_published = true
 )`;
@@ -1821,11 +1824,11 @@ export async function runAdjustStock(input: {
 
       if (!isSizeValidForCategory(product.category, input.size)) {
         const isRetiredTopSize =
-          isTopCategory(product.category) && input.size === "XXL";
+          isTopCategory(product.category) && input.size === "XS";
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: isRetiredTopSize
-            ? "Size not offered for this colour"
+            ? "Size not offered for this product"
             : "Size not valid for this category",
         });
       }

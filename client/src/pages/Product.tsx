@@ -216,7 +216,7 @@ export default function Product() {
     description: product?.name
       ? buildProductDescription(product.name, product.description)
       : productQuery.isError
-      ? "This piece is no longer here. Return to the MainCharacterCulture collection to explore shirts, t-shirts, denim, trousers, jackets and knitwear."
+      ? "This piece is no longer here. Return to the MainCharacterCulture collection to explore denim, trousers, shirts, drop shoulders, jackets, shackets, hoodies and accessories."
       : "Explore this piece from MainCharacterCulture. Choose your size, view the details, and add it to your bag when it fits your story.",
     robots: productQuery.isError ? "noindex, follow" : "index, follow",
     ogImage: product?.images[0]?.url ?? product?.imageUrl ?? undefined,
@@ -884,7 +884,7 @@ export default function Product() {
           <div className="mt-5">
             <a
               href={`https://wa.me/919597659446?text=${encodeURIComponent(
-                `Hi Main Character Studio, I have a question about "${product.name}" (${formatPrice(
+                `Hi Main Character, I have a question about "${product.name}" (${formatPrice(
                   priceRupees
                 )}${size ? `, Size ${formatSizeLabel(size)}` : ""}).${
                   typeof window !== "undefined" ? ` ${window.location.href}` : ""

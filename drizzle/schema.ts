@@ -52,6 +52,7 @@ export const productCategoryEnum = pgEnum("product_category", [
   "t-shirt",
   "jersey",
   "jacket",
+  "shacket",
   "accessories",
   "knitwear",
 ]);

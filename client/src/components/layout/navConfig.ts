@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS } from "@shared/product-config";
+import { CATEGORY_LABELS, CATEGORY_MENU_GROUPS } from "@shared/product-config";
 
 export interface NavSubItem {
   label: string;
@@ -10,7 +10,8 @@ export interface NavSubItem {
 }
 
 export interface MegaMenuColumn {
-  heading: string;
+  id?: string;
+  heading: string | null;
   links: NavSubItem[];
 }
 
@@ -34,32 +35,15 @@ export const NAV_CONFIG: NavItemConfig[] = [
     id: "essentials",
     label: "Main Character Essentials",
     type: "mega-menu",
-    columns: [
-      {
-        heading: "Bottoms",
-        links: [
-          { label: CATEGORY_LABELS.jeans, href: "/shop/jeans", slug: "jeans" },
-          {
-            label: CATEGORY_LABELS["other-bottoms"],
-            href: "/shop/other-bottoms",
-            slug: "other-bottoms",
-          },
-        ],
-      },
-      {
-        heading: "Tops",
-        links: [
-          { label: CATEGORY_LABELS.shirt, href: "/shop/shirts", slug: "shirts" },
-          { label: CATEGORY_LABELS["t-shirt"], href: "/shop/t-shirts", slug: "t-shirts" },
-        ],
-      },
-      {
-        heading: "Outerwear",
-        links: [
-          { label: CATEGORY_LABELS.jacket, href: "/shop/jackets", slug: "jackets" },
-        ],
-      },
-    ],
+    columns: CATEGORY_MENU_GROUPS.map((group) => ({
+      id: group.key,
+      heading: group.heading,
+      links: group.categories.map((categoryKey) => ({
+        label: CATEGORY_LABELS[categoryKey],
+        href: `/shop/${categoryKey}`,
+        slug: categoryKey,
+      })),
+    })),
   },
   {
     id: "limited",
@@ -84,7 +68,7 @@ export const NAV_CONFIG: NavItemConfig[] = [
   {
     id: "contact",
     label: "Contact",
-    href: "/contact",
+    href: "/contacts",
     type: "link",
   },
 ];

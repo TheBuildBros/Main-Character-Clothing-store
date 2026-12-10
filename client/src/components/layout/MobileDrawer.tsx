@@ -306,21 +306,27 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                         </span>
                       </AccordionTrigger>
                       <AccordionContent className="pt-2 pb-4 space-y-5 pl-2">
-                        {essentialsConfig.columns.map((column) => (
-                          <div key={column.heading} className="space-y-2">
-                            <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground block">
-                              {column.heading}
-                            </span>
-                            <ul className="space-y-2 pl-2">
+                        {essentialsConfig.columns.map((column, colIndex) => (
+                          <div key={column.id ?? column.heading ?? colIndex} className="space-y-2">
+                            {column.heading && (
+                              <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground block">
+                                {column.heading}
+                              </span>
+                            )}
+                            <ul className={column.heading ? "space-y-2 pl-2" : "space-y-2"}>
                               {column.links.map((link) => (
                                 <li key={link.href}>
                                   <Link
                                     href={link.href}
                                     onClick={onClose}
-                                    className={`text-sm font-normal block py-1 transition-colors ${
+                                    className={`text-sm block py-1 transition-colors ${
+                                      column.heading ? "font-normal" : "font-medium"
+                                    } ${
                                       location === link.href
                                         ? "text-[#1e6bff] dark:text-[#4fa3ff]"
-                                        : "text-muted-foreground hover:text-foreground"
+                                        : column.heading
+                                          ? "text-muted-foreground hover:text-foreground"
+                                          : "text-foreground hover:text-[#1e6bff]"
                                     }`}
                                   >
                                     {link.label}
@@ -395,7 +401,7 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                 {contactConfig && (
                   <div className="border-b border-black/5 dark:border-white/5 py-1">
                     <Link
-                      href={contactConfig.href || "/contact"}
+                      href={contactConfig.href || "/contacts"}
                       onClick={onClose}
                       className={`block py-2 text-sm font-medium uppercase tracking-wider transition-colors ${
                         isNavItemActive(contactConfig, location)
@@ -493,7 +499,7 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
               </button>
 
               <p className="text-[10px] text-muted-foreground/70 pt-1">
-                © 2026 主人公 Studio. Main Character Clothing.
+                © 2026 主人公. Main Character Clothing.
               </p>
             </div>
           </motion.div>

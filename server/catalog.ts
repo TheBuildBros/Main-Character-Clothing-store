@@ -34,6 +34,7 @@ const CATEGORY_VALUES = [
   "shirt",
   "t-shirt",
   "jacket",
+  "shacket",
   "accessories",
   "knitwear",
 ] as const satisfies readonly Product["category"][];

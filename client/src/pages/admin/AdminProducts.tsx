@@ -12,16 +12,13 @@ import {
 import { formatPaise } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
 import { useMeta } from "@/lib/use-meta";
-import { CATEGORY_LABELS } from "@shared/product-config";
+import {
+  CATEGORY_LABELS,
+  ORDERED_ACTIVE_CATEGORIES,
+  type ActiveCategoryKey,
+} from "@shared/product-config";
 
-type CategoryValue =
-  | "jeans"
-  | "other-bottoms"
-  | "shirt"
-  | "t-shirt"
-  | "jacket"
-  | "accessories"
-  | "knitwear";
+type CategoryValue = ActiveCategoryKey;
 
 type StatusFilter = "all" | "published" | "draft";
 type StockFilter = "all" | "low" | "out";
@@ -265,9 +262,9 @@ export default function AdminProducts() {
               className="field-input"
             >
               <option value="">All categories</option>
-              {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
+              {ORDERED_ACTIVE_CATEGORIES.map((val) => (
                 <option key={val} value={val}>
-                  {label}
+                  {CATEGORY_LABELS[val]}
                 </option>
               ))}
             </select>

@@ -13,17 +13,12 @@ import { trpc } from "@/lib/trpc";
 import { useMeta } from "@/lib/use-meta";
 import {
   CATEGORY_LABELS,
+  ORDERED_ACTIVE_CATEGORIES,
+  type ActiveCategoryKey,
   type ProductSizeCode,
 } from "@shared/product-config";
 
-type CategoryValue =
-  | "jeans"
-  | "other-bottoms"
-  | "shirt"
-  | "t-shirt"
-  | "jacket"
-  | "accessories"
-  | "knitwear";
+type CategoryValue = ActiveCategoryKey;
 
 type SizeValue = ProductSizeCode;
 type StockFilter = "all" | "low" | "out";
@@ -359,9 +354,9 @@ export default function AdminInventory() {
               className="field-input"
             >
               <option value="">All categories</option>
-              {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
+              {ORDERED_ACTIVE_CATEGORIES.map((val) => (
                 <option key={val} value={val}>
-                  {label}
+                  {CATEGORY_LABELS[val]}
                 </option>
               ))}
             </select>

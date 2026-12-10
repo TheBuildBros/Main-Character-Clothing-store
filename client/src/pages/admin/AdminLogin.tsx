@@ -277,12 +277,9 @@ export default function AdminLogin() {
     <main className="min-h-screen flex items-center justify-center px-4 py-12 bg-background text-foreground">
       <div className="glass-card w-full max-w-md px-6 sm:px-8 py-8 sm:py-10">
         <div className="flex flex-col items-center text-center mb-7">
-          <div className="flex items-center gap-2 mb-5">
+          <div className="flex items-center justify-center mb-5">
             <span className="brand-wordmark text-lg font-extrabold" lang="ja">
               主人公
-            </span>
-            <span className="font-display text-xs font-bold tracking-[0.18em] uppercase text-muted-foreground">
-              STUDIO
             </span>
           </div>
 

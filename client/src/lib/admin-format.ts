@@ -91,8 +91,9 @@ export const CATEGORY_FILTER_OPTIONS = [
   { value: "shirt", label: CATEGORY_LABELS.shirt },
   { value: "t-shirt", label: CATEGORY_LABELS["t-shirt"] },
   { value: "jacket", label: CATEGORY_LABELS.jacket },
-  { value: "accessories", label: CATEGORY_LABELS.accessories },
+  { value: "shacket", label: CATEGORY_LABELS.shacket },
   { value: "knitwear", label: CATEGORY_LABELS.knitwear },
+  { value: "accessories", label: CATEGORY_LABELS.accessories },
 ] as const;
 
 export const TAG_FILTER_OPTIONS = [

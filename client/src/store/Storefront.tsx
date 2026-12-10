@@ -22,6 +22,8 @@ import {
   ALL_PRODUCT_SIZES,
   BOTTOM_SIZES,
   CATEGORY_LABELS,
+  TOP_SIZES,
+  type ActiveCategoryKey,
   type ProductSizeCode,
 } from "@shared/product-config";
 import { devProducts } from "./devProducts";
@@ -34,14 +36,7 @@ export type ProductSizeStock = {
   status: ProductStockStatus;
 };
 
-export type CatalogCategorySlug =
-  | "jeans"
-  | "other-bottoms"
-  | "shirt"
-  | "t-shirt"
-  | "jacket"
-  | "accessories"
-  | "knitwear";
+export type CatalogCategorySlug = ActiveCategoryKey;
 
 export type CatalogTagSlug =
   | "new-drop"
@@ -100,6 +95,7 @@ export function formatSizeLabel(size: string): string {
 }
 
 export function mapCatalogCategoryLabel(category: string): string {
+  if (category === "jersey") return "Collection";
   return (CATEGORY_LABELS as Record<string, string>)[category] ?? "Collection";
 }
 
@@ -166,14 +162,14 @@ export type CheckoutAddress = {
 };
 
 export const baseProducts: Product[] = [
-  { id: "blue-hour-shirt", name: "Blue Hour Shirt", category: "Shirts", price: 3490, color: "Electric blue", colorHex: "#0057ff", sizes: ["XS", "S", "M", "L", "XL"], image: "/images/main-character-2.webp", tone: "#e8f0ff", tag: "New arrival", description: "A crisp, oversized cotton shirt with a relaxed line and a little more point of view." },
-  { id: "after-hours-tee", name: "After Hours Tee", category: "T-shirts", price: 2190, color: "Ice white", colorHex: "#e6e9ee", sizes: ["XS", "S", "M", "L", "XL"], image: "/images/main-character-3.webp", tone: "#f2f3f4", tag: "Bestseller", description: "Heavyweight organic cotton, cut boxy and finished with a clean, considered silhouette." },
-  { id: "still-frame-bomber", name: "Still Frame Bomber", category: "Outerwear", price: 8990, color: "Ink black", colorHex: "#0b0f1a", sizes: ["S", "M", "L", "XL"], image: "/images/main-character-4.webp", tone: "#e7e9ed", tag: "Limited", description: "A softly structured bomber with silver hardware and enough room for a second layer." },
+  { id: "blue-hour-shirt", name: "Blue Hour Shirt", category: CATEGORY_LABELS.shirt, categorySlug: "shirt", price: 3490, color: "Electric blue", colorHex: "#0057ff", sizes: [...TOP_SIZES], image: "/images/main-character-2.webp", tone: "#e8f0ff", tag: "New arrival", description: "A crisp, oversized cotton shirt with a relaxed line and a little more point of view." },
+  { id: "after-hours-tee", name: "After Hours Tee", category: CATEGORY_LABELS["t-shirt"], categorySlug: "t-shirt", price: 2190, color: "Ice white", colorHex: "#e6e9ee", sizes: [...TOP_SIZES], image: "/images/main-character-3.webp", tone: "#f2f3f4", tag: "Bestseller", description: "Heavyweight organic cotton, cut boxy and finished with a clean, considered silhouette." },
+  { id: "still-frame-bomber", name: "Still Frame Bomber", category: CATEGORY_LABELS.jacket, categorySlug: "jacket", price: 8990, color: "Ink black", colorHex: "#0b0f1a", sizes: [...TOP_SIZES], image: "/images/main-character-4.webp", tone: "#e7e9ed", tag: "Limited", description: "A softly structured bomber with silver hardware and enough room for a second layer." },
   { id: "off-script-denim", name: "Off Script Denim", category: CATEGORY_LABELS.jeans, categorySlug: "jeans", price: 6290, color: "Washed blue", colorHex: "#7896c9", sizes: [...BOTTOM_SIZES], image: "/images/denim.jpg", tone: "#eaf0f8", description: "Easy straight-leg denim with a lived-in wash and a clean, modern finish." },
-  { id: "soft-focus-knit", name: "Maneki Graphic T-Shirt", category: "T-shirts", price: 5490, compareAtPrice: 6490, color: "Cream", colorHex: "#e5dfd5", sizes: ["XS", "S", "M", "L"], image: "/images/knit.jpg", tone: "#eceff3", tag: "Sale", description: "Relaxed-fit cotton short-sleeve T-shirt featuring a cobalt blue Maneki-neko graphic print." },
-  { id: "main-character-cap", name: "Studio Mesh Cap", category: "Accessories", price: 1890, color: "Ice white", colorHex: "#f2f3f5", sizes: ["One size"], image: "/images/cap.jpg", tone: "#f2f3f5", description: "A structured white mesh cap with a curved brim and an adjustable snapback closure." },
-  { id: "daylight-layer", name: "Daylight Layer", category: "T-shirts", price: 2590, compareAtPrice: 3290, color: "Sky glow", colorHex: "#00aeff", sizes: ["XS", "S", "M", "L", "XL"], image: "/images/tee.jpg", tone: "#e8f4ff", tag: "Flash sale", description: "A lighter-weight everyday layer in a quietly vivid shade of blue." },
-  { id: "city-lights-jacket", name: "City Lights Jacket", category: "Outerwear", price: 10990, color: "Steel", colorHex: "#8a93a0", sizes: ["S", "M", "L", "XL"], image: "/images/jacket.jpg", tone: "#e8eaed", tag: "New arrival", description: "A clean, city-ready layer with a generous cut and thoughtful utility details." },
+  { id: "soft-focus-knit", name: "Maneki Graphic T-Shirt", category: CATEGORY_LABELS["t-shirt"], categorySlug: "t-shirt", price: 5490, compareAtPrice: 6490, color: "Cream", colorHex: "#e5dfd5", sizes: [...TOP_SIZES], image: "/images/knit.jpg", tone: "#eceff3", tag: "Sale", description: "Relaxed-fit cotton short-sleeve T-shirt featuring a cobalt blue Maneki-neko graphic print." },
+  { id: "main-character-cap", name: "Studio Mesh Cap", category: CATEGORY_LABELS.accessories, categorySlug: "accessories", price: 1890, color: "Ice white", colorHex: "#f2f3f5", sizes: ["One size"], image: "/images/cap.jpg", tone: "#f2f3f5", description: "A structured white mesh cap with a curved brim and an adjustable snapback closure." },
+  { id: "daylight-layer", name: "Daylight Layer", category: CATEGORY_LABELS["t-shirt"], categorySlug: "t-shirt", price: 2590, compareAtPrice: 3290, color: "Sky glow", colorHex: "#00aeff", sizes: [...TOP_SIZES], image: "/images/tee.jpg", tone: "#e8f4ff", tag: "Flash sale", description: "A lighter-weight everyday layer in a quietly vivid shade of blue." },
+  { id: "city-lights-jacket", name: "City Lights Jacket", category: CATEGORY_LABELS.jacket, categorySlug: "jacket", price: 10990, color: "Steel", colorHex: "#8a93a0", sizes: [...TOP_SIZES], image: "/images/jacket.jpg", tone: "#e8eaed", tag: "New arrival", description: "A clean, city-ready layer with a generous cut and thoughtful utility details." },
 ];
 
 export const products: Product[] = import.meta.env.DEV
@@ -182,16 +178,58 @@ export const products: Product[] = import.meta.env.DEV
       ...devProducts
         .filter((item) => item.category.toLowerCase() !== "jerseys")
         .map((item) => {
-          if (item.category !== "Bottoms") return item;
-          const isDenim = /denim|jean/i.test(item.name);
-          return {
-            ...item,
-            category: isDenim
-              ? CATEGORY_LABELS.jeans
-              : CATEGORY_LABELS["other-bottoms"],
-            categorySlug: (isDenim ? "jeans" : "other-bottoms") as CatalogCategorySlug,
-            sizes: [...BOTTOM_SIZES],
-          };
+          const lower = item.category.toLowerCase();
+          if (lower === "bottoms") {
+            const isDenim = /denim|jean/i.test(item.name);
+            return {
+              ...item,
+              category: isDenim
+                ? CATEGORY_LABELS.jeans
+                : CATEGORY_LABELS["other-bottoms"],
+              categorySlug: (isDenim ? "jeans" : "other-bottoms") as CatalogCategorySlug,
+              sizes: [...BOTTOM_SIZES],
+            };
+          }
+          if (lower === "t-shirts") {
+            return {
+              ...item,
+              category: CATEGORY_LABELS["t-shirt"],
+              categorySlug: "t-shirt" as CatalogCategorySlug,
+              sizes: [...TOP_SIZES],
+            };
+          }
+          if (lower === "outerwear") {
+            return {
+              ...item,
+              category: CATEGORY_LABELS.jacket,
+              categorySlug: "jacket" as CatalogCategorySlug,
+              sizes: [...TOP_SIZES],
+            };
+          }
+          if (lower === "knitwear") {
+            return {
+              ...item,
+              category: CATEGORY_LABELS.knitwear,
+              categorySlug: "knitwear" as CatalogCategorySlug,
+              sizes: [...TOP_SIZES],
+            };
+          }
+          if (lower === "shirts") {
+            return {
+              ...item,
+              category: CATEGORY_LABELS.shirt,
+              categorySlug: "shirt" as CatalogCategorySlug,
+              sizes: [...TOP_SIZES],
+            };
+          }
+          if (lower === "accessories") {
+            return {
+              ...item,
+              category: CATEGORY_LABELS.accessories,
+              categorySlug: "accessories" as CatalogCategorySlug,
+            };
+          }
+          return item;
         }),
     ]
   : baseProducts;
@@ -1640,13 +1678,10 @@ export function Footer() {
           <div>
             <Link
               href="/"
-              className="brand-logo-link footer-brand-logo inline-flex items-center gap-2.5"
+              className="brand-logo-link footer-brand-logo inline-flex items-center"
               aria-label="主人公 Home"
             >
               <span className="brand-wordmark" lang="ja">主人公</span>
-              <span className="px-2.5 py-0.5 rounded text-[11px] font-medium tracking-[0.16em] uppercase bg-white/10 border border-white/15 text-white/90">
-                Studio
-              </span>
             </Link>
             <p className="text-sm text-white/75 mt-3 font-normal">
               Wear the point of view.
@@ -1692,8 +1727,8 @@ export function Footer() {
           </div>
         </div>
         <div className="border-t border-white/15 pt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-white/65">
-          <span>© 2026 主人公 Studio</span>
-          <Link href="/contact" className="hover:text-white transition-colors">
+          <span>© 2026 主人公</span>
+          <Link href="/contacts" className="hover:text-white transition-colors">
             Contact &amp; Studio Appointments
           </Link>
         </div>
@@ -1725,8 +1760,8 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       document.title = "Wishlist — 主人公";
     } else if (clean === "/account") {
       document.title = "Account — 主人公";
-    } else if (clean === "/contact") {
-      document.title = "Contact & Studio — 主人公";
+    } else if (clean === "/contacts") {
+      document.title = "Contact us | MainCharacterCulture";
     } else if (clean === "/address") {
       document.title = "Delivery Address — 主人公";
     } else if (clean === "/confirm") {
@@ -1734,7 +1769,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
     } else if (clean === "/payments") {
       document.title = "Payment — 主人公";
     } else if (!clean.startsWith("/product/") && !clean.startsWith("/shop/") && !clean.startsWith("/limited/")) {
-      document.title = "主人公 Studio";
+      document.title = "主人公";
     }
   }, [location]);
 

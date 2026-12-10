@@ -139,14 +139,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <div className="h-16 px-5 border-b border-[#0057ff]/15 flex items-center justify-between gap-2">
           <Link
             href="/admin"
-            className="flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] rounded-md"
-            aria-label="主人公 STUDIO Admin home"
+            className="flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] rounded-md"
+            aria-label="主人公 Admin home"
           >
             <span className="brand-wordmark text-base font-extrabold" lang="ja">
               主人公
-            </span>
-            <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-muted-foreground">
-              STUDIO
             </span>
           </Link>
           <span className="px-2 py-0.5 rounded-full text-[9px] font-display font-bold uppercase tracking-widest bg-[#0057ff]/12 text-[#0057ff] dark:text-[#6cb8ff] border border-[#0057ff]/20">
@@ -194,9 +191,6 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                     <SheetTitle className="flex items-center gap-2 text-base">
                       <span className="brand-wordmark font-extrabold" lang="ja">
                         主人公
-                      </span>
-                      <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-muted-foreground">
-                        STUDIO
                       </span>
                       <span className="px-2 py-0.5 rounded-full text-[9px] font-display font-bold uppercase tracking-widest bg-[#0057ff]/12 text-[#0057ff] dark:text-[#6cb8ff]">
                         Admin

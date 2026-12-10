@@ -3,18 +3,13 @@ import {
   APPAREL_SIZES,
   BOTTOM_SIZES,
   CATEGORY_LABELS,
+  ORDERED_ACTIVE_CATEGORIES,
   sizesForCategory,
 } from "@shared/product-config";
 
-export const categories = [
-  CATEGORY_LABELS["t-shirt"],
-  CATEGORY_LABELS.shirt,
-  CATEGORY_LABELS.jeans,
-  CATEGORY_LABELS["other-bottoms"],
-  CATEGORY_LABELS.jacket,
-  CATEGORY_LABELS.knitwear,
-  CATEGORY_LABELS.accessories,
-];
+export const categories: string[] = ORDERED_ACTIVE_CATEGORIES.map(
+  (key) => CATEGORY_LABELS[key]
+);
 
 export const sizes: string[] = [...APPAREL_SIZES, ...BOTTOM_SIZES, "One size"];
 
@@ -41,10 +36,16 @@ export function sizesForCategoryFilter(categoryLabelOrSlug?: string): string[] {
     normalized === "t-shirts" ||
     normalized === "tshirts" ||
     normalized === "tees" ||
+    normalized === "drop shoulders" ||
+    normalized === "drop-shoulders" ||
     normalized === "jacket" ||
     normalized === "jackets" ||
     normalized === "outerwear" ||
-    normalized === "knitwear"
+    normalized === "shacket" ||
+    normalized === "shackets" ||
+    normalized === "knitwear" ||
+    normalized === "hoodie" ||
+    normalized === "hoodies"
   ) {
     key = "shirt";
   }
