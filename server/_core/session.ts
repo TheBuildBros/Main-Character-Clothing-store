@@ -10,6 +10,7 @@ export function setSessionCookie(res: Response, openId: string) {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
+    path: "/",
     maxAge: MAX_AGE_MS,
   });
 }

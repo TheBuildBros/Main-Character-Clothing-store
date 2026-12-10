@@ -9,9 +9,9 @@ import {
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 
 const INVALID_CREDENTIALS_MSG = "Incorrect username, email, or password.";
-const LOCKED_OUT_MSG = "Too many attempts. Try again in 15 minutes.";
+const LOCKED_OUT_MSG = "Too many attempts. Try again in 10 minutes.";
 const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_MS = 15 * 60 * 1000;
+const LOCKOUT_MS = 10 * 60 * 1000;
 const ENV_ADMIN_SUBJECT = "env-admin";
 
 let failedAttempts = 0;
