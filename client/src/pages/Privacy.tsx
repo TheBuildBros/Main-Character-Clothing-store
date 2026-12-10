@@ -1,15 +1,14 @@
 import {
   ArrowRight,
   Building2,
-  Clock,
   Cookie,
   CreditCard,
   Database,
+  Globe,
   History,
   ListChecks,
   Lock,
   Share2,
-  ShieldAlert,
   UserCheck,
 } from "lucide-react";
 import { Link } from "wouter";
@@ -18,9 +17,9 @@ import { ScrollReveal } from "@/components/MotionPrimitives";
 
 export default function Privacy() {
   useMeta({
-    title: "Privacy policy | MainCharacterCulture",
+    title: "Privacy Policy | Main Character Culture",
     description:
-      "What information we collect when you shop with us, how we use it, and how you can ask us to correct or delete it. Your privacy stays yours.",
+      "How Main Character Culture collects, uses, stores, and protects customer information when you visit our website or purchase our products.",
   });
 
   return (
@@ -38,75 +37,20 @@ export default function Privacy() {
       <ScrollReveal>
         <div className="mb-10 sm:mb-12">
           <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-3 text-[var(--text)]">
-            Privacy policy
+            Privacy Policy
           </h1>
-          <p className="text-sm text-[var(--muted)] m-0">
-            Last updated: [PLACEHOLDER: date]
+          <p className="text-[15px] text-[var(--muted)] max-w-3xl leading-relaxed m-0">
+            Main Character Culture respects the privacy of our customers. This
+            Privacy Policy explains how we collect, use, store and protect
+            customer information when they visit our website or purchase our
+            products.
           </p>
         </div>
       </ScrollReveal>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-        {/* 1. Who we are */}
+        {/* 1. Information We Collect */}
         <ScrollReveal>
-          <section
-            aria-labelledby="privacy-who-heading"
-            className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
-          >
-            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
-              <div
-                aria-hidden="true"
-                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
-              >
-                <Building2 size={18} aria-hidden="true" />
-              </div>
-              <h2
-                id="privacy-who-heading"
-                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
-              >
-                Who we are
-              </h2>
-            </div>
-
-            <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              <li>
-                This website is operated by MainCharacterCulture, a business
-                based in Coimbatore, Tamil Nadu, India. Proprietor:{" "}
-                <span className="text-[var(--muted)]">
-                  [PLACEHOLDER: proprietor name]
-                </span>
-                .
-              </li>
-              <li>
-                Contact for privacy questions:{" "}
-                <a
-                  href="mailto:maincharacterculture@gmail.com"
-                  className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline break-all rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-                >
-                  maincharacterculture@gmail.com
-                </a>{" "}
-                or{" "}
-                <a
-                  href="tel:+919597659446"
-                  className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline whitespace-nowrap rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-                >
-                  +91 95976 59446
-                </a>
-                . You can also visit our{" "}
-                <Link
-                  href="/contacts"
-                  className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-                >
-                  Contacts page
-                </Link>
-                .
-              </li>
-            </ul>
-          </section>
-        </ScrollReveal>
-
-        {/* 2. Information we collect */}
-        <ScrollReveal delay={0.03}>
           <section
             aria-labelledby="privacy-collect-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
@@ -122,44 +66,29 @@ export default function Privacy() {
                 id="privacy-collect-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                Information we collect
+                1. Information We Collect
               </h2>
             </div>
 
+            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              We may collect the following information:
+            </p>
             <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              <li>Customer name.</li>
+              <li>Mobile number.</li>
+              <li>Email address.</li>
+              <li>Billing and delivery address.</li>
+              <li>Order and purchase details.</li>
+              <li>Payment transaction status.</li>
               <li>
-                Account details: name, email address, phone number (optional),
-                account password (stored securely hashed), and one-time email
-                verification codes.
-              </li>
-              <li>
-                Delivery details: full name, mobile number, pincode, city,
-                state, address lines (house/building, road/area, optional
-                landmark), and address type (Home or Work), saved for your
-                orders and, if you choose, for future orders.
-              </li>
-              <li>
-                Order details: products, sizes, quantities, prices, order
-                history, and payment status.
-              </li>
-              <li>
-                Contact and inquiry details: name, email address, topic, and
-                message when you reach out through our inquiry form.
-              </li>
-              <li>
-                Technical details: basic device and browser information needed
-                to run the site, and a session cookie that keeps you signed in.
-              </li>
-              <li>
-                Wishlist and bag items, stored on your device and, when you are
-                signed in, on our servers.
+                Information voluntarily shared with our customer support team.
               </li>
             </ul>
           </section>
         </ScrollReveal>
 
-        {/* 3. How we use your information */}
-        <ScrollReveal delay={0.05}>
+        {/* 2. How We Use Your Information */}
+        <ScrollReveal delay={0.03}>
           <section
             aria-labelledby="privacy-use-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
@@ -175,33 +104,27 @@ export default function Privacy() {
                 id="privacy-use-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                How we use your information
+                2. How We Use Your Information
               </h2>
             </div>
 
+            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              Customer information may be used for:
+            </p>
             <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              <li>
-                To create and manage your account, process and deliver orders,
-                and send one-time codes and order updates by email.
-              </li>
-              <li>
-                To handle{" "}
-                <Link
-                  href="/refund-policy"
-                  className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-                >
-                  replacements
-                </Link>{" "}
-                and customer support.
-              </li>
-              <li>To keep the site secure and prevent fraud.</li>
-              <li>We do not sell your personal information.</li>
+              <li>Processing and confirming orders.</li>
+              <li>Arranging product delivery.</li>
+              <li>Providing order updates.</li>
+              <li>Handling exchange and replacement requests.</li>
+              <li>Providing warranty support.</li>
+              <li>Responding to customer enquiries.</li>
+              <li>Improving our products and shopping experience.</li>
             </ul>
           </section>
         </ScrollReveal>
 
-        {/* 4. Payments */}
-        <ScrollReveal delay={0.07}>
+        {/* 3. Payment Security */}
+        <ScrollReveal delay={0.05}>
           <section
             aria-labelledby="privacy-payments-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
@@ -217,26 +140,30 @@ export default function Privacy() {
                 id="privacy-payments-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                Payments
+                3. Payment Security
               </h2>
             </div>
 
-            <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              <li>
-                Payments are processed by Razorpay. We do not store your card,
-                UPI, or bank details. Razorpay&apos;s own privacy policy applies
-                to the payment step.
-              </li>
-              <li>
-                Cash on Delivery orders are paid directly to the delivery
-                partner.
-              </li>
-            </ul>
+            <div className="space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              <p className="m-0">
+                Payments are processed through authorised payment service
+                providers.
+              </p>
+              <p className="m-0">
+                Main Character Culture does not intend to collect or store
+                customers&apos; complete card details, UPI PINs or banking
+                passwords.
+              </p>
+              <p className="m-0">
+                Customers should never share their confidential payment
+                credentials with anyone claiming to represent our store.
+              </p>
+            </div>
           </section>
         </ScrollReveal>
 
-        {/* 5. Who we share information with */}
-        <ScrollReveal delay={0.09}>
+        {/* 4. Sharing of Information */}
+        <ScrollReveal delay={0.07}>
           <section
             aria-labelledby="privacy-sharing-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
@@ -252,27 +179,29 @@ export default function Privacy() {
                 id="privacy-sharing-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                Who we share information with
+                4. Sharing of Information
               </h2>
             </div>
 
+            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              We do not sell or rent customer personal information.
+            </p>
+            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              Information may be shared only when necessary with:
+            </p>
             <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              <li>Razorpay, for payment processing.</li>
+              <li>Delivery and courier partners.</li>
+              <li>Payment service providers.</li>
+              <li>Website and technology service providers.</li>
               <li>
-                Delivery and courier partners, for shipping your order. They
-                receive only the details needed to deliver it.
+                Government or legal authorities when required by applicable law.
               </li>
-              <li>Supabase, which stores our database and images.</li>
-              <li>
-                Brevo, which sends our verification and account emails.
-              </li>
-              <li>We may share information if required by law.</li>
             </ul>
           </section>
         </ScrollReveal>
 
-        {/* 6. Cookies and local storage */}
-        <ScrollReveal delay={0.11}>
+        {/* 5. Cookies & Website Information */}
+        <ScrollReveal delay={0.09}>
           <section
             aria-labelledby="privacy-cookies-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
@@ -288,28 +217,28 @@ export default function Privacy() {
                 id="privacy-cookies-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                Cookies and local storage
+                5. Cookies &amp; Website Information
               </h2>
             </div>
 
-            <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              <li>We use a session cookie to keep you signed in.</li>
-              <li>
-                We use your browser&apos;s local storage to keep your bag and
-                wishlist when you are not signed in.
-              </li>
-              <li className="text-[var(--muted)]">
-                [PLACEHOLDER: add any analytics or third-party cookies if you
-                add them later.]
-              </li>
-            </ul>
+            <div className="space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              <p className="m-0">
+                Our website may use cookies or similar technologies to improve
+                website functionality, understand visitor activity and enhance
+                the shopping experience.
+              </p>
+              <p className="m-0">
+                Customers can manage cookies through their browser settings
+                where available.
+              </p>
+            </div>
           </section>
         </ScrollReveal>
 
-        {/* 7. How long we keep information */}
-        <ScrollReveal delay={0.13}>
+        {/* 6. Data Protection */}
+        <ScrollReveal delay={0.11}>
           <section
-            aria-labelledby="privacy-retention-heading"
+            aria-labelledby="privacy-protection-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
           >
             <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
@@ -317,35 +246,31 @@ export default function Privacy() {
                 aria-hidden="true"
                 className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
               >
-                <Clock size={18} aria-hidden="true" />
+                <Lock size={18} aria-hidden="true" />
               </div>
               <h2
-                id="privacy-retention-heading"
+                id="privacy-protection-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                How long we keep information
+                6. Data Protection
               </h2>
             </div>
 
-            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              Account and order records are kept while your account is active
-              and for as long as needed for tax, accounting, and{" "}
-              <Link
-                href="/refund-policy"
-                className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-              >
-                warranty purposes
-              </Link>
-              .{" "}
-              <span className="text-[var(--muted)]">
-                [PLACEHOLDER: confirm retention period.]
-              </span>
-            </p>
+            <div className="space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              <p className="m-0">
+                We take reasonable steps to protect customer information against
+                unauthorised access, misuse, disclosure or alteration.
+              </p>
+              <p className="m-0">
+                However, no online transmission or electronic storage method can
+                be guaranteed to be completely secure.
+              </p>
+            </div>
           </section>
         </ScrollReveal>
 
-        {/* 8. Your rights */}
-        <ScrollReveal delay={0.15}>
+        {/* 7. Customer Rights */}
+        <ScrollReveal delay={0.13}>
           <section
             aria-labelledby="privacy-rights-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
@@ -361,93 +286,59 @@ export default function Privacy() {
                 id="privacy-rights-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                Your rights
+                7. Customer Rights
               </h2>
             </div>
 
+            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              Customers may contact us to:
+            </p>
             <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              <li>Request access to their personal information.</li>
+              <li>Request correction of inaccurate information.</li>
               <li>
-                You can ask to see, correct, or delete your personal information
-                by emailing{" "}
-                <a
-                  href="mailto:maincharacterculture@gmail.com"
-                  className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline break-all rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-                >
-                  maincharacterculture@gmail.com
-                </a>
-                . We will respond within{" "}
-                <span className="text-[var(--muted)]">[PLACEHOLDER: number]</span>{" "}
-                days.
+                Request deletion of information, subject to applicable legal and
+                transaction-record retention requirements.
               </li>
-              <li>
-                Some information must be kept for legal or tax reasons even
-                after a deletion request.
-              </li>
+              <li>Raise privacy-related concerns.</li>
             </ul>
           </section>
         </ScrollReveal>
 
-        {/* 9. Security */}
+        {/* 8. Third-Party Services */}
+        <ScrollReveal delay={0.15}>
+          <section
+            aria-labelledby="privacy-thirdparty-heading"
+            className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
+          >
+            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
+              <div
+                aria-hidden="true"
+                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
+              >
+                <Globe size={18} aria-hidden="true" />
+              </div>
+              <h2
+                id="privacy-thirdparty-heading"
+                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
+              >
+                8. Third-Party Services
+              </h2>
+            </div>
+
+            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              Our website may use third-party payment gateways, courier services
+              and other service providers. Their privacy practices are governed
+              by their respective privacy policies.
+            </p>
+          </section>
+        </ScrollReveal>
+
+        {/* 9. Policy Updates */}
         <ScrollReveal delay={0.17}>
           <section
-            aria-labelledby="privacy-security-heading"
+            aria-labelledby="privacy-updates-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
-          >
-            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
-              <div
-                aria-hidden="true"
-                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
-              >
-                <Lock size={18} aria-hidden="true" />
-              </div>
-              <h2
-                id="privacy-security-heading"
-                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
-              >
-                Security
-              </h2>
-            </div>
-
-            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              We use encryption in transit (HTTPS) and restrict access to
-              personal data. No online service is completely secure, so please
-              keep your login details private.
-            </p>
-          </section>
-        </ScrollReveal>
-
-        {/* 10. Children */}
-        <ScrollReveal delay={0.19}>
-          <section
-            aria-labelledby="privacy-children-heading"
-            className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
-          >
-            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
-              <div
-                aria-hidden="true"
-                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
-              >
-                <ShieldAlert size={18} aria-hidden="true" />
-              </div>
-              <h2
-                id="privacy-children-heading"
-                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
-              >
-                Children
-              </h2>
-            </div>
-
-            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              Our services are not intended for children under 18.
-            </p>
-          </section>
-        </ScrollReveal>
-
-        {/* 11. Changes to this policy */}
-        <ScrollReveal delay={0.21} className="md:col-span-2">
-          <section
-            aria-labelledby="privacy-changes-heading"
-            className="glass-card p-6 sm:p-8 flex flex-col gap-5"
           >
             <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
               <div
@@ -457,17 +348,68 @@ export default function Privacy() {
                 <History size={18} aria-hidden="true" />
               </div>
               <h2
-                id="privacy-changes-heading"
+                id="privacy-updates-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                Changes to this policy
+                9. Policy Updates
               </h2>
             </div>
 
             <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              We may update this policy. The date at the top shows when it last
-              changed.
+              Main Character Culture reserves the right to update this Privacy
+              Policy when necessary. Updated versions will be published on our
+              website.
             </p>
+          </section>
+        </ScrollReveal>
+
+        {/* 10. Contact Information */}
+        <ScrollReveal delay={0.19}>
+          <section
+            aria-labelledby="privacy-contact-heading"
+            className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
+          >
+            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
+              <div
+                aria-hidden="true"
+                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
+              >
+                <Building2 size={18} aria-hidden="true" />
+              </div>
+              <h2
+                id="privacy-contact-heading"
+                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
+              >
+                10. Contact Information
+              </h2>
+            </div>
+
+            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              For privacy-related questions or concerns, customers can contact
+              Main Character Culture through the{" "}
+              <Link
+                href="/contacts"
+                className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+              >
+                official contact details
+              </Link>{" "}
+              provided on our website.
+            </p>
+
+            <div className="space-y-1 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              <p className="m-0">
+                <strong className="font-semibold">Business Name:</strong> Main
+                Character Culture
+              </p>
+              <p className="m-0">
+                <strong className="font-semibold">Proprietor:</strong> Syed
+                Abdul
+              </p>
+              <p className="m-0">
+                <strong className="font-semibold">Location:</strong> Coimbatore,
+                Tamil Nadu, India
+              </p>
+            </div>
           </section>
         </ScrollReveal>
       </div>
@@ -481,10 +423,17 @@ export default function Privacy() {
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
         <Link
+          href="/terms"
+          className="inline-flex items-center gap-2 text-sm sm:text-base font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+        >
+          <span>Terms &amp; Conditions</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+        <Link
           href="/refund-policy"
           className="inline-flex items-center gap-2 text-sm sm:text-base font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
         >
-          <span>Refund and replacement policy</span>
+          <span>Refund, Return &amp; Replacement Policy</span>
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
