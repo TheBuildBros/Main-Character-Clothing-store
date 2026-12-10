@@ -3,7 +3,7 @@ import type { CookieOptions, Response } from "express";
 
 export const ADMIN_COOKIE_NAME = "mc_admin_session";
 
-const ADMIN_MAX_AGE_MS = 8 * 60 * 60 * 1000;
+export const ADMIN_SESSION_MINUTES = 720;
 
 function getAdminCookieOptions(): CookieOptions {
   return {
@@ -18,12 +18,12 @@ export function setAdminSessionCookie(res: Response, openId: string) {
   const token = jwt.sign(
     { sub: openId, scope: "admin" },
     process.env.JWT_SECRET!,
-    { expiresIn: "8h" }
+    { expiresIn: ADMIN_SESSION_MINUTES * 60 }
   );
 
   res.cookie(ADMIN_COOKIE_NAME, token, {
     ...getAdminCookieOptions(),
-    maxAge: ADMIN_MAX_AGE_MS,
+    maxAge: ADMIN_SESSION_MINUTES * 60 * 1000,
   });
 }
 
