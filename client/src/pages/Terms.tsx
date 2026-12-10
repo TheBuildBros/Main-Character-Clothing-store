@@ -1,16 +1,13 @@
 import {
   ArrowRight,
-  Copyright,
+  Ban,
   CreditCard,
   FileText,
   History,
-  Landmark,
-  Mail,
   RefreshCw,
-  Scale,
+  ShieldCheck,
   Tag,
   Truck,
-  UserCheck,
 } from "lucide-react";
 import { Link } from "wouter";
 import { useMeta } from "@/lib/use-meta";
@@ -18,9 +15,9 @@ import { ScrollReveal } from "@/components/MotionPrimitives";
 
 export default function Terms() {
   useMeta({
-    title: "Terms and conditions | MainCharacterCulture",
+    title: "Terms & Conditions | Main Character Culture",
     description:
-      "The terms that apply when you shop with MainCharacterCulture, including pricing in INR, orders, and governing law in India.",
+      "Terms and conditions for shopping with Main Character Culture, including limited collections, pricing, free shipping across India, exchanges, replacements, and product warranty.",
   });
 
   return (
@@ -32,25 +29,42 @@ export default function Terms() {
         >
           HOME
         </Link>{" "}
-        <span>/</span> TERMS AND CONDITIONS
+        <span>/</span> TERMS &amp; CONDITIONS
       </div>
 
       <ScrollReveal>
         <div className="mb-10 sm:mb-12">
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-3 text-[var(--text)]">
-            Terms and conditions
+          <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-4 text-[var(--text)]">
+            Terms &amp; Conditions
           </h1>
-          <p className="text-sm text-[var(--muted)] m-0">
-            Last updated: [PLACEHOLDER: date]
-          </p>
+          <div className="flex flex-wrap gap-x-6 gap-y-1.5 text-sm text-[var(--muted)]">
+            <span>
+              <strong className="font-semibold text-[var(--text)]">
+                Legal Business Name:
+              </strong>{" "}
+              Main Character Culture
+            </span>
+            <span>
+              <strong className="font-semibold text-[var(--text)]">
+                Proprietor:
+              </strong>{" "}
+              Syed Abdullah
+            </span>
+            <span>
+              <strong className="font-semibold text-[var(--text)]">
+                Location:
+              </strong>{" "}
+              Coimbatore, Tamil Nadu, India
+            </span>
+          </div>
         </div>
       </ScrollReveal>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-        {/* 1. About this site */}
+        {/* 1. General Terms */}
         <ScrollReveal>
           <section
-            aria-labelledby="terms-about-heading"
+            aria-labelledby="terms-general-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
           >
             <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
@@ -61,69 +75,23 @@ export default function Terms() {
                 <FileText size={18} aria-hidden="true" />
               </div>
               <h2
-                id="terms-about-heading"
+                id="terms-general-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                About this site
+                1. General Terms
               </h2>
             </div>
 
-            <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              <li>
-                This website is operated by MainCharacterCulture, a business
-                based in Coimbatore, Tamil Nadu, India. Proprietor:{" "}
-                <span className="text-[var(--muted)]">
-                  [PLACEHOLDER: proprietor name]
-                </span>
-                .
-              </li>
-              <li>
-                By using this site you agree to these terms. If you do not
-                agree, please do not use the site.
-              </li>
-            </ul>
+            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              By accessing our website or purchasing products from Main
+              Character Culture, customers agree to the terms and conditions
+              mentioned in this policy.
+            </p>
           </section>
         </ScrollReveal>
 
-        {/* 2. Accounts */}
+        {/* 2. Products & Availability */}
         <ScrollReveal delay={0.03}>
-          <section
-            aria-labelledby="terms-accounts-heading"
-            className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
-          >
-            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
-              <div
-                aria-hidden="true"
-                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
-              >
-                <UserCheck size={18} aria-hidden="true" />
-              </div>
-              <h2
-                id="terms-accounts-heading"
-                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
-              >
-                Accounts
-              </h2>
-            </div>
-
-            <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              <li>
-                You must provide accurate name, email, and phone details when
-                you create an account.
-              </li>
-              <li>
-                You are responsible for keeping your login details private and
-                for activity on your account.
-              </li>
-              <li>
-                We may suspend accounts that are used for fraud or abuse.
-              </li>
-            </ul>
-          </section>
-        </ScrollReveal>
-
-        {/* 3. Products, prices and taxes */}
-        <ScrollReveal delay={0.05}>
           <section
             aria-labelledby="terms-products-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
@@ -139,74 +107,32 @@ export default function Terms() {
                 id="terms-products-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                Products, prices and taxes
-              </h2>
-            </div>
-
-            <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              <li>All prices are shown in Indian Rupees (INR).</li>
-              <li>
-                Prices include applicable taxes unless stated otherwise.{" "}
-                <span className="text-[var(--muted)]">
-                  [PLACEHOLDER: confirm GST treatment.]
-                </span>
-              </li>
-              <li>
-                Product images are for illustration. Colours may vary slightly
-                on screens.
-              </li>
-              <li>
-                We may change prices or product availability without notice. The
-                price shown at checkout is the price you pay.
-              </li>
-            </ul>
-          </section>
-        </ScrollReveal>
-
-        {/* 4. Delivery charges */}
-        <ScrollReveal delay={0.07}>
-          <section
-            aria-labelledby="terms-delivery-heading"
-            className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
-          >
-            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
-              <div
-                aria-hidden="true"
-                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
-              >
-                <Truck size={18} aria-hidden="true" />
-              </div>
-              <h2
-                id="terms-delivery-heading"
-                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
-              >
-                Delivery charges
+                2. Products &amp; Availability
               </h2>
             </div>
 
             <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
               <li>
-                Delivery is free on orders of ₹5,000 or more. A delivery charge
-                of ₹99 applies to orders below ₹5,000.
+                We specialise in premium clothing and limited-quantity
+                collections.
+              </li>
+              <li>Each design may have limited stock availability.</li>
+              <li>
+                Once an item is sold out, restocking of the same design is not
+                guaranteed.
               </li>
               <li>
-                See the{" "}
-                <Link
-                  href="/shipping-policy"
-                  className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-                >
-                  Shipping policy page
-                </Link>{" "}
-                for delivery timelines.
+                Product colours may slightly vary depending on screen settings
+                and lighting.
               </li>
             </ul>
           </section>
         </ScrollReveal>
 
-        {/* 5. Orders and payment */}
-        <ScrollReveal delay={0.09}>
+        {/* 3. Pricing & Payments */}
+        <ScrollReveal delay={0.05}>
           <section
-            aria-labelledby="terms-orders-heading"
+            aria-labelledby="terms-pricing-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
           >
             <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
@@ -217,38 +143,98 @@ export default function Terms() {
                 <CreditCard size={18} aria-hidden="true" />
               </div>
               <h2
-                id="terms-orders-heading"
+                id="terms-pricing-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                Orders and payment
+                3. Pricing &amp; Payments
               </h2>
             </div>
 
             <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              <li>Online and in-store product prices are the same.</li>
               <li>
-                Placing an order is an offer to buy. We confirm acceptance when
-                the order is placed successfully.
+                All orders must be paid for through the available payment
+                methods.
               </li>
               <li>
-                We accept payment through Razorpay (UPI, cards, net banking,
-                wallets) and Cash on Delivery where available.
+                An order is considered confirmed once payment is successfully
+                completed.
               </li>
               <li>
-                Orders may be cancelled if payment fails, stock is unavailable,
-                or the order cannot be fulfilled. You will be notified and
-                refunded in case of a payment already taken.
-              </li>
-              <li>
-                Cash on Delivery may be unavailable for some orders or areas.
+                We reserve the right to correct pricing or product listing
+                errors.
               </li>
             </ul>
           </section>
         </ScrollReveal>
 
-        {/* 6. Returns, replacements and warranty */}
+        {/* 4. Shipping & Delivery */}
+        <ScrollReveal delay={0.07}>
+          <section
+            aria-labelledby="terms-shipping-heading"
+            className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
+          >
+            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
+              <div
+                aria-hidden="true"
+                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
+              >
+                <Truck size={18} aria-hidden="true" />
+              </div>
+              <h2
+                id="terms-shipping-heading"
+                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
+              >
+                4. Shipping &amp; Delivery
+              </h2>
+            </div>
+
+            <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              <li>We provide FREE SHIPPING across India.</li>
+              <li>
+                Orders are processed after successful payment confirmation.
+              </li>
+              <li>
+                Delivery timelines may vary depending on the customer&apos;s
+                location and courier services.
+              </li>
+              <li>Customers must provide accurate delivery information.</li>
+            </ul>
+          </section>
+        </ScrollReveal>
+
+        {/* 5. Order Cancellation */}
+        <ScrollReveal delay={0.09}>
+          <section
+            aria-labelledby="terms-cancellation-heading"
+            className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
+          >
+            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
+              <div
+                aria-hidden="true"
+                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
+              >
+                <Ban size={18} aria-hidden="true" />
+              </div>
+              <h2
+                id="terms-cancellation-heading"
+                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
+              >
+                5. Order Cancellation
+              </h2>
+            </div>
+
+            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              Once payment is successful and the order is confirmed,
+              cancellations are not permitted.
+            </p>
+          </section>
+        </ScrollReveal>
+
+        {/* 6. Exchange & Replacement */}
         <ScrollReveal delay={0.11}>
           <section
-            aria-labelledby="terms-returns-heading"
+            aria-labelledby="terms-exchange-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
           >
             <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
@@ -259,124 +245,68 @@ export default function Terms() {
                 <RefreshCw size={18} aria-hidden="true" />
               </div>
               <h2
-                id="terms-returns-heading"
+                id="terms-exchange-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                Returns, replacements and warranty
+                6. Exchange &amp; Replacement
               </h2>
             </div>
 
             <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              Our replacement and warranty rules are set out on the{" "}
+              We offer exchange and replacement only, subject to our{" "}
               <Link
                 href="/refund-policy"
                 className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
               >
-                Refund, return and replacement policy page
+                Refund, Return &amp; Replacement Policy
               </Link>
-              . That page forms part of these terms.
-            </p>
-          </section>
-        </ScrollReveal>
-
-        {/* 7. Intellectual property */}
-        <ScrollReveal delay={0.13}>
-          <section
-            aria-labelledby="terms-ip-heading"
-            className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
-          >
-            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
-              <div
-                aria-hidden="true"
-                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
-              >
-                <Copyright size={18} aria-hidden="true" />
-              </div>
-              <h2
-                id="terms-ip-heading"
-                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
-              >
-                Intellectual property
-              </h2>
-            </div>
-
-            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              All content on this site, including logos, names, text, and
-              images, belongs to MainCharacterCulture. Do not copy or reuse it
-              without permission.
-            </p>
-          </section>
-        </ScrollReveal>
-
-        {/* 8. Limitation of liability */}
-        <ScrollReveal delay={0.15}>
-          <section
-            aria-labelledby="terms-liability-heading"
-            className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
-          >
-            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
-              <div
-                aria-hidden="true"
-                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
-              >
-                <Scale size={18} aria-hidden="true" />
-              </div>
-              <h2
-                id="terms-liability-heading"
-                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
-              >
-                Limitation of liability
-              </h2>
-            </div>
-
-            <ul className="m-0 list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              <li>
-                To the extent permitted by law, MainCharacterCulture is not
-                liable for indirect or consequential losses arising from use of
-                this site.
-              </li>
-              <li>
-                Nothing in these terms limits any right you have under Indian
-                consumer protection law.
-              </li>
-            </ul>
-          </section>
-        </ScrollReveal>
-
-        {/* 9. Governing law */}
-        <ScrollReveal delay={0.17}>
-          <section
-            aria-labelledby="terms-law-heading"
-            className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
-          >
-            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
-              <div
-                aria-hidden="true"
-                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
-              >
-                <Landmark size={18} aria-hidden="true" />
-              </div>
-              <h2
-                id="terms-law-heading"
-                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
-              >
-                Governing law
-              </h2>
-            </div>
-
-            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              These terms are governed by the laws of India. Disputes fall under
-              the jurisdiction of the courts in Coimbatore, Tamil Nadu,{" "}
-              <span className="text-[var(--muted)]">
-                [PLACEHOLDER: confirm jurisdiction]
-              </span>
               .
             </p>
           </section>
         </ScrollReveal>
 
-        {/* 10. Changes to these terms */}
-        <ScrollReveal delay={0.19}>
+        {/* 7. Product Warranty */}
+        <ScrollReveal delay={0.13}>
+          <section
+            aria-labelledby="terms-warranty-heading"
+            className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
+          >
+            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
+              <div
+                aria-hidden="true"
+                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
+              >
+                <ShieldCheck size={18} aria-hidden="true" />
+              </div>
+              <h2
+                id="terms-warranty-heading"
+                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
+              >
+                7. Product Warranty
+              </h2>
+            </div>
+
+            <div className="space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              <p className="m-0">
+                Selected clothing products come with a product-specific warranty
+                of 3, 6, or 12 months, as applicable.
+              </p>
+              <p className="m-0">
+                Warranty coverage and exclusions are explained in our{" "}
+                <Link
+                  href="/refund-policy"
+                  className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                >
+                  Refund, Return &amp; Replacement Policy
+                </Link>
+                .
+              </p>
+            </div>
+          </section>
+        </ScrollReveal>
+
+        {/* 8. Policy Changes */}
+        <ScrollReveal delay={0.15}>
           <section
             aria-labelledby="terms-changes-heading"
             className="glass-card p-6 sm:p-8 h-full flex flex-col gap-5"
@@ -392,67 +322,46 @@ export default function Terms() {
                 id="terms-changes-heading"
                 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
               >
-                Changes to these terms
+                8. Policy Changes
               </h2>
             </div>
 
-            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              We may update these terms. The date at the top shows when they
-              last changed.
-            </p>
-          </section>
-        </ScrollReveal>
-
-        {/* 11. Contact */}
-        <ScrollReveal delay={0.21} className="md:col-span-2">
-          <section
-            aria-labelledby="terms-contact-heading"
-            className="glass-card p-6 sm:p-8 flex flex-col gap-5"
-          >
-            <div className="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
-              <div
-                aria-hidden="true"
-                className="w-10 h-10 rounded-full bg-[#0057ff]/10 dark:bg-[#1f6bff]/15 text-[var(--blue)] dark:text-[#7fb0ff] flex items-center justify-center shrink-0"
-              >
-                <Mail size={18} aria-hidden="true" />
-              </div>
-              <h2
-                id="terms-contact-heading"
-                className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text)] m-0"
-              >
-                Contact
-              </h2>
-            </div>
-
-            <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              Questions about these terms:{" "}
-              <a
-                href="mailto:maincharacterculture@gmail.com"
-                className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline break-all rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-              >
-                maincharacterculture@gmail.com
-              </a>{" "}
-              or{" "}
-              <a
-                href="tel:+919597659446"
-                className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline whitespace-nowrap rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-              >
-                +91 95976 59446
-              </a>
-              .
-            </p>
-
-            <div>
-              <Link
-                href="/contacts"
-                className="inline-flex items-center gap-2 text-sm sm:text-base font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-              >
-                <span>See our contact details.</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+            <div className="space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
+              <p className="m-0">
+                Main Character Culture reserves the right to update these terms
+                and conditions whenever necessary.
+              </p>
+              <p className="m-0">
+                By placing an order, customers acknowledge and agree to these
+                terms.
+              </p>
             </div>
           </section>
         </ScrollReveal>
+      </div>
+
+      <div className="mt-8 sm:mt-10 pt-6 border-t border-[var(--line)] flex flex-wrap items-center gap-6">
+        <Link
+          href="/refund-policy"
+          className="inline-flex items-center gap-2 text-sm sm:text-base font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+        >
+          <span>Refund, Return &amp; Replacement Policy</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+        <Link
+          href="/privacy"
+          className="inline-flex items-center gap-2 text-sm sm:text-base font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+        >
+          <span>Privacy Policy</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+        <Link
+          href="/contacts"
+          className="inline-flex items-center gap-2 text-sm sm:text-base font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+        >
+          <span>Contact us</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </div>
     </div>
   );

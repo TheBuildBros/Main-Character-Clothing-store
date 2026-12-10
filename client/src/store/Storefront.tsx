@@ -15,6 +15,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ScrollProgressBar, ScrollReveal, StaggerGrid, StaggerItem } from "@/components/MotionPrimitives";
 import { FloatingWhatsAppButton } from "@/components/FloatingWhatsAppButton";
 import { BagDrawer } from "@/components/layout/BagDrawer";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Navbar } from "@/components/layout/Navbar";
 import { trpc } from "@/lib/trpc";
 import { shareProduct } from "@/lib/share-product";
@@ -1798,7 +1799,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   }, [location]);
 
   return (
-    <div className="relative min-h-screen flex flex-col">
+    <div className="store-layout-shell relative min-h-screen flex flex-col">
       <ScrollProgressBar />
       <Navbar />
       <main className="relative z-[1] page-enter flex-1">{children}</main>
@@ -1814,6 +1815,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
         onRemove={removeFromBag}
       />
       {isContactsPage && <FloatingWhatsAppButton />}
+      <MobileBottomNav />
     </div>
   );
 }
