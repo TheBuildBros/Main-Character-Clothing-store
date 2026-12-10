@@ -65,18 +65,12 @@ export const productSizeEnum = pgEnum("product_size", [
   "XL",
   "XXL",
   "ONE",
+  "28",
+  "30",
+  "32",
+  "34",
+  "36",
 ]);
-
-export const OFFERED_PRODUCT_SIZES = [
-  "S",
-  "M",
-  "L",
-  "XL",
-  "XXL",
-  "ONE",
-] as const;
-
-export type OfferedProductSize = (typeof OFFERED_PRODUCT_SIZES)[number];
 
 export const productTagEnum = pgEnum("product_tag", [
   "new-drop",
@@ -118,12 +112,18 @@ export const productSizes = pgTable(
     productId: integer("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
+    variantId: integer("variant_id")
+      .notNull()
+      .references(() => productVariants.id, {
+        onDelete: "cascade",
+      }),
     size: productSizeEnum("size").notNull(),
     stock: integer("stock").default(0).notNull(),
     lowStockThreshold: integer("low_stock_threshold").default(5).notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.productId, table.size] }),
+    primaryKey({ columns: [table.variantId, table.size] }),
+    index("product_sizes_product_id_idx").on(table.productId),
     check("product_sizes_stock_nonnegative", sql`${table.stock} >= 0`),
   ]
 );
@@ -214,14 +214,16 @@ export const cartItems = pgTable(
     productId: integer("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
+    color: varchar("color", { length: 60 }),
     size: productSizeEnum("size").notNull(),
     quantity: integer("quantity").notNull(),
     addedAt: timestamp("added_at").defaultNow().notNull(),
   },
   (table) => [
-    uniqueIndex("cart_items_cart_product_size_idx").on(
+    uniqueIndex("cart_items_cart_product_color_size_idx").on(
       table.cartId,
       table.productId,
+      table.color,
       table.size
     ),
     check(
@@ -458,7 +460,9 @@ export const stockMovements = pgTable(
   "stock_movements",
   {
     id: serial("id").primaryKey(),
-    productId: integer("product_id").notNull(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
     size: productSizeEnum("size").notNull(),
     change: integer("change").notNull(),
     reason: stockReasonEnum("reason").notNull(),
@@ -469,11 +473,6 @@ export const stockMovements = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
-    foreignKey({
-      columns: [table.productId, table.size],
-      foreignColumns: [productSizes.productId, productSizes.size],
-      name: "stock_movements_product_size_fk",
-    }).onDelete("cascade"),
     index("stock_movements_product_size_idx").on(table.productId, table.size),
     check("stock_movements_change_nonzero", sql`${table.change} <> 0`),
   ]
@@ -510,3 +509,25 @@ export const siteSettings = pgTable("site_settings", {
 });
 
 export type SiteSetting = typeof siteSettings.$inferSelect;
+
+export const productVariants = pgTable(
+  "product_variants",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    color: varchar("color", { length: 60 }).notNull(),
+    colorHex: varchar("color_hex", { length: 9 }),
+    position: integer("position").default(0).notNull(),
+    isPublished: boolean("is_published").default(true).notNull(),
+  },
+  (table) => [
+    uniqueIndex("product_variants_product_color_idx").on(
+      table.productId,
+      table.color
+    ),
+  ]
+);
+
+export type ProductVariant = typeof productVariants.$inferSelect;

@@ -12,32 +12,18 @@ import {
 import { formatPaise } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
 import { useMeta } from "@/lib/use-meta";
+import {
+  CATEGORY_LABELS,
+  ORDERED_ACTIVE_CATEGORIES,
+  type ActiveCategoryKey,
+} from "@shared/product-config";
 
-type CategoryValue =
-  | "jeans"
-  | "other-bottoms"
-  | "shirt"
-  | "t-shirt"
-  | "jersey"
-  | "jacket"
-  | "shacket"
-  | "accessories"
-  | "knitwear";
+type CategoryValue = ActiveCategoryKey;
 
 type StatusFilter = "all" | "published" | "draft";
 type StockFilter = "all" | "low" | "out";
 
-const CATEGORY_LABELS: Record<string, string> = {
-  jeans: "Denim",
-  "other-bottoms": "Trousers",
-  shirt: "Shirt",
-  "t-shirt": "T-shirt",
-  jersey: "Jersey",
-  jacket: "Jacket",
-  shacket: "Shacket",
-  accessories: "Accessories",
-  knitwear: "Hoodies",
-};
+const ADMIN_CATEGORY_LABELS: Record<string, string> = CATEGORY_LABELS;
 
 const TAG_LABELS: Record<string, string> = {
   "new-drop": "New drop",
@@ -52,6 +38,7 @@ interface ProductRow {
   name: string;
   category: string;
   color: string;
+  variantCount: number;
   pricePaise: number;
   totalStock: number;
   lowStock: boolean;
@@ -275,9 +262,9 @@ export default function AdminProducts() {
               className="field-input"
             >
               <option value="">All categories</option>
-              {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
+              {ORDERED_ACTIVE_CATEGORIES.map((val) => (
                 <option key={val} value={val}>
-                  {label}
+                  {CATEGORY_LABELS[val]}
                 </option>
               ))}
             </select>
@@ -360,7 +347,7 @@ export default function AdminProducts() {
                     <th className="py-3.5 px-4">Product</th>
                     <th className="py-3.5 px-4">Slug</th>
                     <th className="py-3.5 px-4">Category</th>
-                    <th className="py-3.5 px-4">Color</th>
+                    <th className="py-3.5 px-4">Colours</th>
                     <th className="py-3.5 px-4 text-right">Price</th>
                     <th className="py-3.5 px-4 text-right">Stock</th>
                     <th className="py-3.5 px-4">Status</th>
@@ -403,10 +390,27 @@ export default function AdminProducts() {
                         {row.slug}
                       </td>
                       <td className="py-3 px-4 text-xs whitespace-nowrap">
-                        {CATEGORY_LABELS[row.category] ?? row.category}
+                        {row.category === "jersey" ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span>Jersey</span>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                              Hidden category
+                            </span>
+                          </span>
+                        ) : (
+                          ADMIN_CATEGORY_LABELS[row.category] ?? row.category
+                        )}
                       </td>
                       <td className="py-3 px-4 text-xs whitespace-nowrap">
-                        {row.color}
+                        <div className="font-semibold text-foreground">
+                          {row.variantCount}{" "}
+                          {row.variantCount === 1 ? "colour" : "colours"}
+                        </div>
+                        {row.color && (
+                          <div className="text-[11px] text-muted-foreground">
+                            {row.color}
+                          </div>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-right font-semibold whitespace-nowrap">
                         {formatPaise(row.pricePaise)}

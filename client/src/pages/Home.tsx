@@ -77,7 +77,7 @@ export default function Home() {
   useMeta({
     title: "MainCharacterCulture | Clothing store in Coimbatore",
     description:
-      "Shirts, t-shirts, denim, trousers, jerseys, jackets, shackets and hoodies, made for the way you show up. Shop online or visit us in Saravanampatti, Coimbatore.",
+      "Denim, trousers, shirts, drop shoulders, jackets, shackets, hoodies and accessories, made for the way you show up. Shop online or visit us in Saravanampatti, Coimbatore.",
   });
 
   const heroRef = useRef<HTMLElement>(null);
@@ -277,7 +277,7 @@ export default function Home() {
                 </p>
               </div>
               <Link
-                href="/contact"
+                href="/contacts"
                 className="inline-flex items-center gap-2 px-6 min-h-[44px] rounded-lg border border-[#0057ff]/30 text-[#071430] dark:text-[#e6ebf4] hover:border-[var(--blue)] hover:bg-[#0057ff]/[0.06] hover:text-[var(--blue)] dark:hover:text-[#7fb0ff] font-display text-sm font-medium transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
               >
                 <span>Find a store</span>

@@ -14,28 +14,35 @@ import {
   type Product,
 } from "@/store/Storefront";
 import {
+  CATEGORY_LABELS,
+  ORDERED_ACTIVE_CATEGORIES,
+} from "@shared/product-config";
+import {
   availabilityOptions,
   categories as defaultCategories,
   colors as defaultColors,
   FilterPanel,
   PRICE_MAX,
   sizes as defaultSizes,
+  sizesForCategoryFilter,
   sortOptions,
   type AvailabilityFilter,
 } from "@/components/FilterPanel";
 import { ScrollReveal, StaggerGrid, StaggerItem } from "@/components/MotionPrimitives";
 
-const CATEGORY_BAR_LINKS = [
+const CATEGORY_BAR_LINKS: Array<{
+  label: string;
+  href: string;
+  slug: string;
+  categoryKey?: CatalogCategorySlug;
+}> = [
   { label: "All", href: "/collections", slug: "" },
-  { label: "Shirts", href: "/shop/shirts", slug: "shirts" },
-  { label: "Shackets", href: "/shop/shackets", slug: "shackets" },
-  { label: "T-Shirts", href: "/shop/t-shirts", slug: "t-shirts" },
-  { label: "Jerseys", href: "/shop/jerseys", slug: "jerseys" },
-  { label: "Denim", href: "/shop/denim", slug: "denim" },
-  { label: "Trousers", href: "/shop/trousers", slug: "trousers" },
-  { label: "Outerwear", href: "/shop/outerwear", slug: "outerwear" },
-  { label: "Hoodies", href: "/shop/hoodies", slug: "hoodies" },
-  { label: "Accessories", href: "/shop/accessories", slug: "accessories" },
+  ...ORDERED_ACTIVE_CATEGORIES.map((key) => ({
+    label: CATEGORY_LABELS[key],
+    href: `/shop/${key}`,
+    slug: key,
+    categoryKey: key as CatalogCategorySlug,
+  })),
 ];
 
 function routeSlugToCatalogCategory(slug?: string): CatalogCategorySlug | undefined {
@@ -54,10 +61,8 @@ function routeSlugToCatalogCategory(slug?: string): CatalogCategorySlug | undefi
     case "tshirts":
     case "tees":
     case "t-shirt":
+    case "drop-shoulders":
       return "t-shirt";
-    case "jerseys":
-    case "jersey":
-      return "jersey";
     case "jackets":
     case "jacket":
     case "outerwear":
@@ -66,8 +71,8 @@ function routeSlugToCatalogCategory(slug?: string): CatalogCategorySlug | undefi
     case "shackets":
       return "shacket";
     case "knitwear":
-    case "hoodies":
     case "hoodie":
+    case "hoodies":
       return "knitwear";
     case "accessories":
       return "accessories";
@@ -96,57 +101,37 @@ function routeSlugToCatalogTag(slug?: string): CatalogTagSlug | undefined {
 
 function matchCategorySlug(slug: string, product: Product): boolean {
   const s = slug.toLowerCase();
-  switch (s) {
-    case "jeans":
-    case "denim":
+  if (s === "bottoms") {
+    return (
+      product.categorySlug === "jeans" ||
+      product.categorySlug === "other-bottoms" ||
+      product.category.toLowerCase() === CATEGORY_LABELS.jeans.toLowerCase() ||
+      product.category.toLowerCase() === CATEGORY_LABELS["other-bottoms"].toLowerCase() ||
+      product.category.toLowerCase() === "bottoms"
+    );
+  }
+  const mappedKey = routeSlugToCatalogCategory(s);
+  if (mappedKey) {
+    if (mappedKey === "jeans") {
       return (
         product.categorySlug === "jeans" ||
-        product.category.toLowerCase() === "denim" ||
+        product.category.toLowerCase() === CATEGORY_LABELS.jeans.toLowerCase() ||
         (product.category.toLowerCase() === "bottoms" && /denim|jean/i.test(product.name))
       );
-    case "other-bottoms":
-    case "trousers":
+    }
+    if (mappedKey === "other-bottoms") {
       return (
         product.categorySlug === "other-bottoms" ||
-        product.category.toLowerCase() === "trousers" ||
+        product.category.toLowerCase() === CATEGORY_LABELS["other-bottoms"].toLowerCase() ||
         (product.category.toLowerCase() === "bottoms" && !/denim|jean/i.test(product.name))
       );
-    case "bottoms":
-      return (
-        product.category.toLowerCase() === "bottoms" ||
-        product.category.toLowerCase() === "denim" ||
-        product.category.toLowerCase() === "trousers"
-      );
-    case "shirts":
-      return product.category.toLowerCase() === "shirts";
-    case "t-shirts":
-    case "tshirts":
-    case "tees":
-      return product.category.toLowerCase() === "t-shirts";
-    case "jerseys":
-      return /jersey/i.test(product.name) || /jersey/i.test(product.category);
-    case "jackets":
-    case "outerwear":
-      return product.category.toLowerCase() === "outerwear";
-    case "shacket":
-    case "shackets":
-      return (
-        product.categorySlug === "shacket" ||
-        product.category.toLowerCase() === "shackets"
-      );
-    case "accessories":
-      return product.category.toLowerCase() === "accessories";
-    case "knitwear":
-    case "hoodies":
-    case "hoodie":
-      return (
-        product.categorySlug === "knitwear" ||
-        product.category.toLowerCase() === "hoodies" ||
-        product.category.toLowerCase() === "knitwear"
-      );
-    default:
-      return product.category.toLowerCase() === s;
+    }
+    return (
+      product.categorySlug === mappedKey ||
+      product.category.toLowerCase() === CATEGORY_LABELS[mappedKey].toLowerCase()
+    );
   }
+  return product.category.toLowerCase() === s;
 }
 
 function matchTagSlug(tagSlug: string, product: Product): boolean {
@@ -320,13 +305,16 @@ export default function Collections() {
   }, [products, routeTagSlug]);
 
   const availableSizes = useMemo(() => {
+    const activeCategory = routeCategorySlug || category;
+    const expectedSizes = sizesForCategoryFilter(activeCategory);
     const present = new Set<string>();
     categoryScopedProducts.forEach((p) =>
       p.sizes.forEach((s) => present.add(formatSizeLabel(s)))
     );
-    const ordered = defaultSizes.filter((s) => present.has(s));
-    return ordered.length ? ordered : defaultSizes;
-  }, [categoryScopedProducts]);
+    const baseList = activeCategory ? expectedSizes : defaultSizes;
+    const ordered = baseList.filter((s) => present.has(s));
+    return ordered.length ? ordered : expectedSizes;
+  }, [categoryScopedProducts, routeCategorySlug, category]);
 
   const availableColors = useMemo(() => {
     const map = new Map<string, string>();
@@ -428,21 +416,13 @@ export default function Collections() {
 
   const getIntroDetails = () => {
     if (routeCategorySlug) {
-      const slugLower = routeCategorySlug.toLowerCase();
-      let formatted = routeCategorySlug.replace(/-/g, " ");
-      if (slugLower === "jeans" || slugLower === "denim") {
-        formatted = "Denim";
-      } else if (slugLower === "other-bottoms" || slugLower === "trousers") {
-        formatted = "Trousers";
-      } else if (
-        slugLower === "knitwear" ||
-        slugLower === "hoodies" ||
-        slugLower === "hoodie"
-      ) {
-        formatted = "Hoodies";
-      } else {
-        formatted = formatted.charAt(0).toUpperCase() + formatted.slice(1);
-      }
+      const catalogCategory = routeSlugToCatalogCategory(routeCategorySlug);
+      const formatted = catalogCategory
+        ? CATEGORY_LABELS[catalogCategory]
+        : (() => {
+            const title = routeCategorySlug.replace(/-/g, " ");
+            return title.charAt(0).toUpperCase() + title.slice(1);
+          })();
       return {
         breadcrumbs: `HOME / SHOP / ${formatted.toUpperCase()}`,
         heading: formatted,
@@ -488,10 +468,12 @@ export default function Collections() {
 
   const intro = getIntroDetails();
 
-  const metaHeading = routeCategorySlug
-    ? CATEGORY_BAR_LINKS.find((link) => link.slug === routeCategorySlug)
-        ?.label ?? intro.heading
-    : intro.heading;
+  const metaHeading = queryCategory
+    ? CATEGORY_LABELS[queryCategory]
+    : routeCategorySlug
+      ? CATEGORY_BAR_LINKS.find((link) => link.slug === routeCategorySlug)
+          ?.label ?? intro.heading
+      : intro.heading;
 
   useMeta({
     title:
@@ -499,7 +481,7 @@ export default function Collections() {
         ? `${metaHeading} | MainCharacterCulture`
         : "Shop all pieces | MainCharacterCulture",
     description:
-      "Browse every shirt, t-shirt, denim, trouser, jersey, jacket, shacket and hoodie piece. Find the one that fits your story. Delivery across India.",
+      "Browse every denim, trouser, shirt, drop shoulder, jacket, shacket, hoodie and accessory piece. Find the one that fits your story. Delivery across India.",
   });
 
   return (
@@ -530,12 +512,7 @@ export default function Collections() {
             (!routeTagSlug || routeTagSlug.toLowerCase() === "all") &&
             !category;
           const matchesRoute =
-            Boolean(item.slug) &&
-            (routeCategorySlug?.toLowerCase() === item.slug ||
-              (item.slug === "outerwear" && routeCategorySlug?.toLowerCase() === "jackets") ||
-              (item.slug === "denim" && routeCategorySlug?.toLowerCase() === "jeans") ||
-              (item.slug === "trousers" && routeCategorySlug?.toLowerCase() === "other-bottoms") ||
-              (item.slug === "hoodies" && routeCategorySlug?.toLowerCase() === "knitwear"));
+            Boolean(item.categoryKey) && queryCategory === item.categoryKey;
           const isActive =
             isAll ||
             matchesRoute ||

@@ -9,7 +9,7 @@ export default function NotFound() {
   useMeta({
     title: "Page not found | MainCharacterCulture",
     description:
-      "This page is not here. Let's get you back to the collection. Explore shirts, t-shirts, denim, trousers, jerseys, jackets, shackets and hoodies from us.",
+      "This page is not here. Let's get you back to the collection. Explore denim, trousers, shirts, drop shoulders, jackets, shackets, hoodies and accessories from us.",
     robots: "noindex, follow",
   });
 

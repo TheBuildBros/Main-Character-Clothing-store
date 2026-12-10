@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Route, Switch, useLocation } from "wouter";
+import { Redirect, Route, Switch, useLocation } from "wouter";
 import { AdminGuard } from "./components/admin/AdminGuard";
 import { AdminLayout } from "./components/admin/AdminLayout";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -13,7 +13,6 @@ const Product = lazy(() => import("./pages/Product"));
 const Bag = lazy(() => import("./pages/Bag"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Account = lazy(() => import("./pages/Account"));
-const Contact = lazy(() => import("./pages/Contact"));
 const Contacts = lazy(() => import("./pages/Contacts"));
 const RefundPolicy = lazy(() => import("./pages/RefundPolicy"));
 const Terms = lazy(() => import("./pages/Terms"));
@@ -126,9 +125,11 @@ function Router() {
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/collections" component={Collections} />
+          <Route path="/shop/jersey">{() => <Redirect to="/collections" replace />}</Route>
+          <Route path="/shop/jerseys">{() => <Redirect to="/collections" replace />}</Route>
           <Route path="/shop/:category" component={Collections} />
           <Route path="/limited/:tag" component={Collections} />
-          <Route path="/contact" component={Contact} />
+          <Route path="/contact">{() => <Redirect to="/contacts" replace />}</Route>
           <Route path="/contacts" component={Contacts} />
           <Route path="/refund-policy" component={RefundPolicy} />
           <Route path="/terms" component={Terms} />

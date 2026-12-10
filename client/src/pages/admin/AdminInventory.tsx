@@ -11,33 +11,20 @@ import {
 import { formatIstDateTime } from "@/lib/admin-format";
 import { trpc } from "@/lib/trpc";
 import { useMeta } from "@/lib/use-meta";
+import {
+  CATEGORY_LABELS,
+  ORDERED_ACTIVE_CATEGORIES,
+  type ActiveCategoryKey,
+  type ProductSizeCode,
+} from "@shared/product-config";
 
-type CategoryValue =
-  | "jeans"
-  | "other-bottoms"
-  | "shirt"
-  | "t-shirt"
-  | "jersey"
-  | "jacket"
-  | "shacket"
-  | "accessories"
-  | "knitwear";
+type CategoryValue = ActiveCategoryKey;
 
-type SizeValue = "S" | "M" | "L" | "XL" | "XXL" | "ONE";
+type SizeValue = ProductSizeCode;
 type StockFilter = "all" | "low" | "out";
 type AdjustReason = "restock" | "manual_adjustment" | "return";
 
-const CATEGORY_LABELS: Record<string, string> = {
-  jeans: "Denim",
-  "other-bottoms": "Trousers",
-  shirt: "Shirt",
-  "t-shirt": "T-shirt",
-  jersey: "Jersey",
-  jacket: "Jacket",
-  shacket: "Shacket",
-  accessories: "Accessories",
-  knitwear: "Hoodies",
-};
+const ADMIN_CATEGORY_LABELS: Record<string, string> = CATEGORY_LABELS;
 
 const REASON_LABELS: Record<string, string> = {
   order: "Order",
@@ -54,6 +41,15 @@ interface InventorySizeRow {
   lowStockThreshold: number;
 }
 
+interface InventoryVariantRow {
+  id: number;
+  color: string;
+  colorHex: string | null;
+  totalStock: number;
+  hasLowStock: boolean;
+  sizes: InventorySizeRow[];
+}
+
 interface InventoryItem {
   id: number;
   slug: string;
@@ -64,11 +60,14 @@ interface InventoryItem {
   imageUrl: string | null;
   totalStock: number;
   hasLowStock: boolean;
+  variants: InventoryVariantRow[];
   sizes: InventorySizeRow[];
 }
 
 interface EditingState {
   productId: number;
+  variantId: number;
+  variantColor: string;
   size: SizeValue;
   currentStock: number;
   newStock: string;
@@ -179,11 +178,17 @@ export default function AdminInventory() {
     }
   };
 
-  const openEditor = (product: InventoryItem, sizeRow: InventorySizeRow) => {
+  const openEditor = (
+    product: InventoryItem,
+    variant: InventoryVariantRow,
+    sizeRow: InventorySizeRow
+  ) => {
     setActionError("");
     setActionSuccess("");
     setEditing({
       productId: product.id,
+      variantId: variant.id,
+      variantColor: variant.color,
       size: sizeRow.size,
       currentStock: sizeRow.stock,
       newStock: String(sizeRow.stock),
@@ -221,6 +226,7 @@ export default function AdminInventory() {
     try {
       await adjustMutation.mutateAsync({
         productId: editing.productId,
+        variantId: editing.variantId,
         size: editing.size,
         newStock: parsedStock,
         reason: editing.reason,
@@ -230,19 +236,36 @@ export default function AdminInventory() {
       setExtraItems((prev) =>
         prev.map((item) => {
           if (item.id !== editing.productId) return item;
-          const nextSizes = item.sizes.map((s) =>
-            s.size === editing.size ? { ...s, stock: parsedStock } : s
-          );
-          const totalStock = nextSizes.reduce((sum, s) => sum + s.stock, 0);
-          const hasLowStock = nextSizes.some(
-            (s) => s.stock > 0 && s.stock <= s.lowStockThreshold
-          );
-          return { ...item, sizes: nextSizes, totalStock, hasLowStock };
+          const nextVariants = item.variants.map((variant) => {
+            if (variant.id !== editing.variantId) return variant;
+            const nextSizes = variant.sizes.map((s) =>
+              s.size === editing.size ? { ...s, stock: parsedStock } : s
+            );
+            const vTotal = nextSizes.reduce((sum, s) => sum + s.stock, 0);
+            const vLow = nextSizes.some(
+              (s) => s.stock > 0 && s.stock <= s.lowStockThreshold
+            );
+            return {
+              ...variant,
+              sizes: nextSizes,
+              totalStock: vTotal,
+              hasLowStock: vLow,
+            };
+          });
+          const totalStock = nextVariants.reduce((sum, v) => sum + v.totalStock, 0);
+          const hasLowStock = nextVariants.some((v) => v.hasLowStock);
+          return {
+            ...item,
+            variants: nextVariants,
+            sizes: nextVariants[0]?.sizes ?? item.sizes,
+            totalStock,
+            hasLowStock,
+          };
         })
       );
 
       setActionSuccess(
-        `Updated size ${editing.size} stock to ${parsedStock}.`
+        `Updated ${editing.variantColor} · size ${editing.size} stock to ${parsedStock}.`
       );
       setEditing(null);
 
@@ -331,9 +354,9 @@ export default function AdminInventory() {
               className="field-input"
             >
               <option value="">All categories</option>
-              {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
+              {ORDERED_ACTIVE_CATEGORIES.map((val) => (
                 <option key={val} value={val}>
-                  {label}
+                  {CATEGORY_LABELS[val]}
                 </option>
               ))}
             </select>
@@ -404,7 +427,7 @@ export default function AdminInventory() {
                   <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground">
                     <th className="py-3.5 px-4">Product</th>
                     <th className="py-3.5 px-4">Status</th>
-                    <th className="py-3.5 px-4">Sizes &amp; stock</th>
+                    <th className="py-3.5 px-4">Colours &amp; sizes</th>
                     <th className="py-3.5 px-4 text-right">History</th>
                   </tr>
                 </thead>
@@ -439,9 +462,21 @@ export default function AdminInventory() {
                                 >
                                   {row.name}
                                 </Link>
-                                <p className="text-xs text-muted-foreground m-0">
-                                  {CATEGORY_LABELS[row.category] ?? row.category} ·{" "}
-                                  {row.color}
+                                <p className="text-xs text-muted-foreground m-0 flex items-center gap-1.5 flex-wrap">
+                                  {row.category === "jersey" ? (
+                                    <>
+                                      <span>Jersey</span>
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                                        Hidden category
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <span>{ADMIN_CATEGORY_LABELS[row.category] ?? row.category}</span>
+                                  )}
+                                  <span>
+                                    · {row.variants.length}{" "}
+                                    {row.variants.length === 1 ? "colour" : "colours"}
+                                  </span>
                                 </p>
                               </div>
                             </div>
@@ -469,41 +504,77 @@ export default function AdminInventory() {
                           </td>
 
                           <td className="py-3.5 px-4 align-top">
-                            {row.sizes.length === 0 ? (
+                            {row.variants.length === 0 ? (
                               <span className="text-xs text-muted-foreground">
-                                No sizes configured — edit product to add sizes.
+                                No colours configured — edit product to add colours and sizes.
                               </span>
                             ) : (
-                              <div className="flex flex-wrap gap-1.5">
-                                {row.sizes.map((s) => {
-                                  const isSelected =
-                                    isEditingRow && editing?.size === s.size;
-                                  const isOut = s.stock === 0;
-                                  const isLow =
-                                    s.stock > 0 && s.stock <= s.lowStockThreshold;
-                                  return (
-                                    <button
-                                      key={s.size}
-                                      type="button"
-                                      aria-pressed={isSelected}
-                                      aria-label={`Adjust ${row.name} size ${s.size}, current stock ${s.stock}`}
-                                      onClick={() => openEditor(row, s)}
-                                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-display font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] ${
-                                        isSelected
-                                          ? "bg-[#0057ff] text-white border border-[#0057ff]"
-                                          : isOut
-                                          ? "bg-[var(--surface-2)] text-muted-foreground border border-[var(--line)] hover:border-[#0057ff]"
-                                          : isLow
-                                          ? "bg-[#0057ff]/10 text-[#0057ff] dark:text-[#6cb8ff] border border-[#0057ff]/35 hover:bg-[#0057ff]/18"
-                                          : "bg-white/80 dark:bg-white/10 text-foreground border border-[var(--line)] hover:border-[#0057ff]"
-                                      }`}
-                                    >
-                                      <span>{s.size}</span>
-                                      <span className="opacity-75">·</span>
-                                      <span>{s.stock}</span>
-                                    </button>
-                                  );
-                                })}
+                              <div className="space-y-3">
+                                {row.variants.map((variant) => (
+                                  <div
+                                    key={variant.id}
+                                    className="space-y-1.5 pb-2.5 border-b border-[var(--line)]/40 last:border-b-0 last:pb-0"
+                                  >
+                                    <div className="flex items-center gap-2 text-xs">
+                                      <span
+                                        className="w-3 h-3 rounded-full border border-black/15 shrink-0"
+                                        style={{
+                                          backgroundColor:
+                                            variant.colorHex || "#0057ff",
+                                        }}
+                                        aria-hidden="true"
+                                      />
+                                      <span className="font-semibold text-foreground">
+                                        {variant.color}
+                                      </span>
+                                      <span className="text-[11px] text-muted-foreground">
+                                        ({variant.totalStock.toLocaleString("en-IN")})
+                                      </span>
+                                    </div>
+                                    {variant.sizes.length === 0 ? (
+                                      <span className="text-xs text-muted-foreground">
+                                        No sizes configured for this colour.
+                                      </span>
+                                    ) : (
+                                      <div className="flex flex-wrap gap-1.5">
+                                        {variant.sizes.map((s) => {
+                                          const isSelected =
+                                            isEditingRow &&
+                                            editing?.variantId === variant.id &&
+                                            editing?.size === s.size;
+                                          const isOut = s.stock === 0;
+                                          const isLow =
+                                            s.stock > 0 &&
+                                            s.stock <= s.lowStockThreshold;
+                                          return (
+                                            <button
+                                              key={s.size}
+                                              type="button"
+                                              aria-pressed={isSelected}
+                                              aria-label={`Adjust ${row.name} ${variant.color} size ${s.size}, current stock ${s.stock}`}
+                                              onClick={() =>
+                                                openEditor(row, variant, s)
+                                              }
+                                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-display font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] ${
+                                                isSelected
+                                                  ? "bg-[#0057ff] text-white border border-[#0057ff]"
+                                                  : isOut
+                                                  ? "bg-[var(--surface-2)] text-muted-foreground border border-[var(--line)] hover:border-[#0057ff]"
+                                                  : isLow
+                                                  ? "bg-[#0057ff]/10 text-[#0057ff] dark:text-[#6cb8ff] border border-[#0057ff]/35 hover:bg-[#0057ff]/18"
+                                                  : "bg-white/80 dark:bg-white/10 text-foreground border border-[var(--line)] hover:border-[#0057ff]"
+                                              }`}
+                                            >
+                                              <span>{s.size}</span>
+                                              <span className="opacity-75">·</span>
+                                              <span>{s.stock}</span>
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
                               </div>
                             )}
                           </td>
@@ -531,14 +602,14 @@ export default function AdminInventory() {
                                 noValidate
                               >
                                 <div className="sm:col-span-2">
-                                  <label
-                                    htmlFor={`inv-stock-${row.id}-${editing.size}`}
-                                    className="block text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground mb-1"
-                                  >
-                                    Size {editing.size} stock
-                                  </label>
-                                  <input
-                                    id={`inv-stock-${row.id}-${editing.size}`}
+                                    <label
+                                      htmlFor={`inv-stock-${row.id}-${editing.variantId}-${editing.size}`}
+                                      className="block text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground mb-1"
+                                    >
+                                      {editing.variantColor} · Size {editing.size}
+                                    </label>
+                                    <input
+                                      id={`inv-stock-${row.id}-${editing.variantId}-${editing.size}`}
                                     type="number"
                                     inputMode="numeric"
                                     min="0"

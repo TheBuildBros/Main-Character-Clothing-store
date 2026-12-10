@@ -12,6 +12,7 @@ import {
 } from "../drizzle/schema";
 import { adminProcedure, router } from "./_core/trpc";
 import { db } from "./db";
+import { CATEGORY_LABELS as SHARED_CATEGORY_LABELS } from "../shared/product-config";
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -30,15 +31,8 @@ const TAG_VALUES = productTagEnum.enumValues;
 const PAYMENT_METHOD_VALUES = paymentMethodEnum.enumValues;
 
 const CATEGORY_LABELS: Record<string, string> = {
-  jeans: "Denim",
-  "other-bottoms": "Trousers",
-  shirt: "Shirts",
-  "t-shirt": "T-Shirts",
+  ...SHARED_CATEGORY_LABELS,
   jersey: "Jerseys",
-  jacket: "Jackets",
-  shacket: "Shackets",
-  accessories: "Accessories",
-  knitwear: "Hoodies",
 };
 
 const analyticsFilterSchema = z.object({

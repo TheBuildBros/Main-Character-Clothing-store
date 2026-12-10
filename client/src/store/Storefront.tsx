@@ -19,6 +19,14 @@ import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Navbar } from "@/components/layout/Navbar";
 import { trpc } from "@/lib/trpc";
 import { shareProduct } from "@/lib/share-product";
+import {
+  ALL_PRODUCT_SIZES,
+  BOTTOM_SIZES,
+  CATEGORY_LABELS,
+  TOP_SIZES,
+  type ActiveCategoryKey,
+  type ProductSizeCode,
+} from "@shared/product-config";
 import { devProducts } from "./devProducts";
 
 export type ProductStockStatus = "in_stock" | "low_stock" | "sold_out";
@@ -29,22 +37,21 @@ export type ProductSizeStock = {
   status: ProductStockStatus;
 };
 
-export type CatalogCategorySlug =
-  | "jeans"
-  | "other-bottoms"
-  | "shirt"
-  | "t-shirt"
-  | "jersey"
-  | "jacket"
-  | "shacket"
-  | "accessories"
-  | "knitwear";
+export type CatalogCategorySlug = ActiveCategoryKey;
 
 export type CatalogTagSlug =
   | "new-drop"
   | "flash-sale"
   | "limited-edition"
   | "bestseller";
+
+export type ProductVariantDisplay = {
+  id: number;
+  color: string;
+  colorHex: string | null;
+  sizes: ProductSizeStock[];
+  anyInStock: boolean;
+};
 
 export type CatalogListItem = {
   slug: string;
@@ -58,6 +65,7 @@ export type CatalogListItem = {
   tags: CatalogTagSlug[];
   images: Array<{ url: string; alt: string; position: number }>;
   sizes: ProductSizeStock[];
+  variants?: ProductVariantDisplay[];
 };
 
 export type Product = {
@@ -71,6 +79,7 @@ export type Product = {
   colorHex: string;
   sizes: string[];
   sizeStocks?: ProductSizeStock[];
+  variants?: ProductVariantDisplay[];
   image: string;
   images?: Array<{ url: string; alt: string }>;
   tone: string;
@@ -86,27 +95,9 @@ export function formatSizeLabel(size: string): string {
   return size === "ONE" ? "One size" : size;
 }
 
-export function mapCatalogCategoryLabel(category: CatalogCategorySlug): string {
-  switch (category) {
-    case "jeans":
-      return "Denim";
-    case "other-bottoms":
-      return "Trousers";
-    case "shirt":
-      return "Shirts";
-    case "t-shirt":
-      return "T-shirts";
-    case "jersey":
-      return "Jerseys";
-    case "jacket":
-      return "Outerwear";
-    case "shacket":
-      return "Shackets";
-    case "knitwear":
-      return "Hoodies";
-    case "accessories":
-      return "Accessories";
-  }
+export function mapCatalogCategoryLabel(category: string): string {
+  if (category === "jersey") return "Collection";
+  return (CATEGORY_LABELS as Record<string, string>)[category] ?? "Collection";
 }
 
 export function mapCatalogTagLabel(tag?: CatalogTagSlug): string | undefined {
@@ -140,6 +131,7 @@ export function mapCatalogListItemToProduct(item: CatalogListItem): Product {
     colorHex: item.colorHex ?? "#0057ff",
     sizes: item.sizes.map((row) => row.size),
     sizeStocks: item.sizes,
+    variants: item.variants,
     image: primaryImage,
     images: item.images.map((img) => ({ url: img.url, alt: img.alt })),
     tone: "#f5f6f8",
@@ -171,18 +163,76 @@ export type CheckoutAddress = {
 };
 
 export const baseProducts: Product[] = [
-  { id: "blue-hour-shirt", name: "Blue Hour Shirt", category: "Shirts", price: 3490, color: "Electric blue", colorHex: "#0057ff", sizes: ["S", "M", "L", "XL"], image: "/images/main-character-2.webp", tone: "#e8f0ff", tag: "New arrival", description: "A crisp, oversized cotton shirt with a relaxed line and a little more point of view." },
-  { id: "after-hours-tee", name: "After Hours Tee", category: "T-shirts", price: 2190, color: "Ice white", colorHex: "#e6e9ee", sizes: ["S", "M", "L", "XL"], image: "/images/main-character-3.webp", tone: "#f2f3f4", tag: "Bestseller", description: "Heavyweight organic cotton, cut boxy and finished with a clean, considered silhouette." },
-  { id: "still-frame-bomber", name: "Still Frame Bomber", category: "Outerwear", price: 8990, color: "Ink black", colorHex: "#0b0f1a", sizes: ["S", "M", "L", "XL"], image: "/images/main-character-4.webp", tone: "#e7e9ed", tag: "Limited", description: "A softly structured bomber with silver hardware and enough room for a second layer." },
-  { id: "off-script-denim", name: "Off Script Denim", category: "Denim", price: 6290, color: "Washed blue", colorHex: "#7896c9", sizes: ["S", "M", "L", "XL"], image: "/images/denim.jpg", tone: "#eaf0f8", description: "Easy straight-leg denim with a lived-in wash and a clean, modern finish." },
-  { id: "soft-focus-knit", name: "Maneki Graphic T-Shirt", category: "T-shirts", price: 5490, compareAtPrice: 6490, color: "Cream", colorHex: "#e5dfd5", sizes: ["S", "M", "L"], image: "/images/knit.jpg", tone: "#eceff3", tag: "Sale", description: "Relaxed-fit cotton short-sleeve T-shirt featuring a cobalt blue Maneki-neko graphic print." },
-  { id: "main-character-cap", name: "Studio Mesh Cap", category: "Accessories", price: 1890, color: "Ice white", colorHex: "#f2f3f5", sizes: ["One size"], image: "/images/cap.jpg", tone: "#f2f3f5", description: "A structured white mesh cap with a curved brim and an adjustable snapback closure." },
-  { id: "daylight-layer", name: "Daylight Layer", category: "T-shirts", price: 2590, compareAtPrice: 3290, color: "Sky glow", colorHex: "#00aeff", sizes: ["S", "M", "L", "XL"], image: "/images/tee.jpg", tone: "#e8f4ff", tag: "Flash sale", description: "A lighter-weight everyday layer in a quietly vivid shade of blue." },
-  { id: "city-lights-jacket", name: "City Lights Jacket", category: "Outerwear", price: 10990, color: "Steel", colorHex: "#8a93a0", sizes: ["S", "M", "L", "XL"], image: "/images/jacket.jpg", tone: "#e8eaed", tag: "New arrival", description: "A clean, city-ready layer with a generous cut and thoughtful utility details." },
+  { id: "blue-hour-shirt", name: "Blue Hour Shirt", category: CATEGORY_LABELS.shirt, categorySlug: "shirt", price: 3490, color: "Electric blue", colorHex: "#0057ff", sizes: [...TOP_SIZES], image: "/images/main-character-2.webp", tone: "#e8f0ff", tag: "New arrival", description: "A crisp, oversized cotton shirt with a relaxed line and a little more point of view." },
+  { id: "after-hours-tee", name: "After Hours Tee", category: CATEGORY_LABELS["t-shirt"], categorySlug: "t-shirt", price: 2190, color: "Ice white", colorHex: "#e6e9ee", sizes: [...TOP_SIZES], image: "/images/main-character-3.webp", tone: "#f2f3f4", tag: "Bestseller", description: "Heavyweight organic cotton, cut boxy and finished with a clean, considered silhouette." },
+  { id: "still-frame-bomber", name: "Still Frame Bomber", category: CATEGORY_LABELS.jacket, categorySlug: "jacket", price: 8990, color: "Ink black", colorHex: "#0b0f1a", sizes: [...TOP_SIZES], image: "/images/main-character-4.webp", tone: "#e7e9ed", tag: "Limited", description: "A softly structured bomber with silver hardware and enough room for a second layer." },
+  { id: "off-script-denim", name: "Off Script Denim", category: CATEGORY_LABELS.jeans, categorySlug: "jeans", price: 6290, color: "Washed blue", colorHex: "#7896c9", sizes: [...BOTTOM_SIZES], image: "/images/denim.jpg", tone: "#eaf0f8", description: "Easy straight-leg denim with a lived-in wash and a clean, modern finish." },
+  { id: "soft-focus-knit", name: "Maneki Graphic T-Shirt", category: CATEGORY_LABELS["t-shirt"], categorySlug: "t-shirt", price: 5490, compareAtPrice: 6490, color: "Cream", colorHex: "#e5dfd5", sizes: [...TOP_SIZES], image: "/images/knit.jpg", tone: "#eceff3", tag: "Sale", description: "Relaxed-fit cotton short-sleeve T-shirt featuring a cobalt blue Maneki-neko graphic print." },
+  { id: "main-character-cap", name: "Studio Mesh Cap", category: CATEGORY_LABELS.accessories, categorySlug: "accessories", price: 1890, color: "Ice white", colorHex: "#f2f3f5", sizes: ["One size"], image: "/images/cap.jpg", tone: "#f2f3f5", description: "A structured white mesh cap with a curved brim and an adjustable snapback closure." },
+  { id: "daylight-layer", name: "Daylight Layer", category: CATEGORY_LABELS["t-shirt"], categorySlug: "t-shirt", price: 2590, compareAtPrice: 3290, color: "Sky glow", colorHex: "#00aeff", sizes: [...TOP_SIZES], image: "/images/tee.jpg", tone: "#e8f4ff", tag: "Flash sale", description: "A lighter-weight everyday layer in a quietly vivid shade of blue." },
+  { id: "city-lights-jacket", name: "City Lights Jacket", category: CATEGORY_LABELS.jacket, categorySlug: "jacket", price: 10990, color: "Steel", colorHex: "#8a93a0", sizes: [...TOP_SIZES], image: "/images/jacket.jpg", tone: "#e8eaed", tag: "New arrival", description: "A clean, city-ready layer with a generous cut and thoughtful utility details." },
 ];
 
 export const products: Product[] = import.meta.env.DEV
-  ? [...baseProducts, ...devProducts]
+  ? [
+      ...baseProducts,
+      ...devProducts
+        .filter((item) => item.category.toLowerCase() !== "jerseys")
+        .map((item) => {
+          const lower = item.category.toLowerCase();
+          if (lower === "bottoms") {
+            const isDenim = /denim|jean/i.test(item.name);
+            return {
+              ...item,
+              category: isDenim
+                ? CATEGORY_LABELS.jeans
+                : CATEGORY_LABELS["other-bottoms"],
+              categorySlug: (isDenim ? "jeans" : "other-bottoms") as CatalogCategorySlug,
+              sizes: [...BOTTOM_SIZES],
+            };
+          }
+          if (lower === "t-shirts") {
+            return {
+              ...item,
+              category: CATEGORY_LABELS["t-shirt"],
+              categorySlug: "t-shirt" as CatalogCategorySlug,
+              sizes: [...TOP_SIZES],
+            };
+          }
+          if (lower === "outerwear") {
+            return {
+              ...item,
+              category: CATEGORY_LABELS.jacket,
+              categorySlug: "jacket" as CatalogCategorySlug,
+              sizes: [...TOP_SIZES],
+            };
+          }
+          if (lower === "knitwear") {
+            return {
+              ...item,
+              category: CATEGORY_LABELS.knitwear,
+              categorySlug: "knitwear" as CatalogCategorySlug,
+              sizes: [...TOP_SIZES],
+            };
+          }
+          if (lower === "shirts") {
+            return {
+              ...item,
+              category: CATEGORY_LABELS.shirt,
+              categorySlug: "shirt" as CatalogCategorySlug,
+              sizes: [...TOP_SIZES],
+            };
+          }
+          if (lower === "accessories") {
+            return {
+              ...item,
+              category: CATEGORY_LABELS.accessories,
+              categorySlug: "accessories" as CatalogCategorySlug,
+            };
+          }
+          return item;
+        }),
+    ]
   : baseProducts;
 
 const CART_KEY = "mc-bag-v1";
@@ -204,22 +254,15 @@ export type WishlistItemDisplay = {
   sizes: ProductSizeStock[];
 };
 
-type CartSizeCode = "S" | "M" | "L" | "XL" | "XXL" | "ONE";
+type CartSizeCode = ProductSizeCode;
 
 function normalizeCartSize(size: string): CartSizeCode | null {
   const trimmed = size.trim();
   if (!trimmed) return null;
   const normalized =
     trimmed.toLowerCase() === "one size" ? "ONE" : trimmed.toUpperCase();
-  if (
-    normalized === "S" ||
-    normalized === "M" ||
-    normalized === "L" ||
-    normalized === "XL" ||
-    normalized === "XXL" ||
-    normalized === "ONE"
-  ) {
-    return normalized;
+  if ((ALL_PRODUCT_SIZES as readonly string[]).includes(normalized)) {
+    return normalized as CartSizeCode;
   }
   return null;
 }
@@ -557,6 +600,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const payloadItems = guestBag.slice(0, 50).map((line) => ({
       slug: line.productId,
       size: line.size,
+      color: line.color || undefined,
       quantity: clampQuantity(line.quantity),
     }));
 
@@ -647,7 +691,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const previous = utils.cart.get.getData(undefined);
     const currentItems = previous?.items ?? [];
     const existingItem = currentItems.find(
-      (item) => item.productId === productId && item.size === sizeCode
+      (item) =>
+        item.productId === productId &&
+        item.size === sizeCode &&
+        item.color.trim().toLowerCase() === resolvedColor.trim().toLowerCase()
     );
     const hitLimit = Boolean(existingItem && existingItem.quantity >= MAX_BAG_QUANTITY);
     const productMeta =
@@ -678,7 +725,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
 
     addItemMutation.mutate(
-      { slug: productId, size: sizeCode, quantity: safeDelta },
+      {
+        slug: productId,
+        size: sizeCode,
+        color: resolvedColor || undefined,
+        quantity: safeDelta,
+      },
       {
         onSuccess: (data) => {
           utils.cart.get.setData(undefined, data);
@@ -726,19 +778,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     const sizeCode = normalizeCartSize(size);
     if (!sizeCode) return;
+    const resolvedColor = color?.trim() || undefined;
 
     const previous = utils.cart.get.getData(undefined);
     const currentItems = previous?.items ?? [];
     utils.cart.get.setData(undefined, {
       items: currentItems.map((item) =>
-        item.productId === productId && item.size === sizeCode
+        item.productId === productId &&
+        item.size === sizeCode &&
+        (!resolvedColor ||
+          item.color.trim().toLowerCase() === resolvedColor.toLowerCase())
           ? { ...item, quantity: nextQty }
           : item
       ),
     });
 
     updateQuantityMutation.mutate(
-      { slug: productId, size: sizeCode, quantity: nextQty },
+      { slug: productId, size: sizeCode, color: resolvedColor, quantity: nextQty },
       {
         onSuccess: (data) => {
           utils.cart.get.setData(undefined, data);
@@ -772,17 +828,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     const sizeCode = normalizeCartSize(size);
     if (!sizeCode) return;
+    const resolvedColor = color?.trim() || undefined;
 
     const previous = utils.cart.get.getData(undefined);
     const currentItems = previous?.items ?? [];
     utils.cart.get.setData(undefined, {
       items: currentItems.filter(
-        (item) => !(item.productId === productId && item.size === sizeCode)
+        (item) =>
+          !(
+            item.productId === productId &&
+            item.size === sizeCode &&
+            (!resolvedColor ||
+              item.color.trim().toLowerCase() === resolvedColor.toLowerCase())
+          )
       ),
     });
 
     removeItemMutation.mutate(
-      { slug: productId, size: sizeCode },
+      { slug: productId, size: sizeCode, color: resolvedColor },
       {
         onSuccess: (data) => {
           utils.cart.get.setData(undefined, data);
@@ -1098,30 +1161,85 @@ export function ProductCard({
   const liveCatalogItem = catalogProducts.find((item) => item.id === product.id);
   const resolvedSizeStocks = product.sizeStocks ?? liveCatalogItem?.sizeStocks;
 
-  const hasNoSizes = resolvedSizeStocks
-    ? resolvedSizeStocks.length === 0
-    : product.sizes.length === 0;
-  const selectableSizes = resolvedSizeStocks
-    ? resolvedSizeStocks
-        .filter((row) => row.status !== "sold_out")
-        .map((row) => row.size)
-    : product.sizes;
-  const isAllSoldOut = Boolean(
-    resolvedSizeStocks && resolvedSizeStocks.length > 0 && selectableSizes.length === 0
+  const cardVariants = useMemo<ProductVariantDisplay[]>(() => {
+    const source = product.variants ?? liveCatalogItem?.variants;
+    if (source && source.length > 0) {
+      return source;
+    }
+    const fallbackSizes: ProductSizeStock[] =
+      resolvedSizeStocks ??
+      product.sizes.map((s) => ({
+        size: s,
+        stock: 1,
+        status: "in_stock" as const,
+      }));
+    return [
+      {
+        id: 0,
+        color: product.color,
+        colorHex: product.colorHex ?? null,
+        sizes: fallbackSizes,
+        anyInStock: fallbackSizes.some((s) => s.status !== "sold_out"),
+      },
+    ];
+  }, [
+    liveCatalogItem?.variants,
+    product.color,
+    product.colorHex,
+    product.sizes,
+    product.variants,
+    resolvedSizeStocks,
+  ]);
+
+  const firstInStockVariant =
+    cardVariants.find((v) => v.anyInStock) ?? cardVariants[0] ?? null;
+
+  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(
+    () => firstInStockVariant?.id ?? null
   );
-  const isUnavailable = hasNoSizes || isAllSoldOut;
+  const [selectedCardSize, setSelectedCardSize] = useState<string>("");
+
+  useEffect(() => {
+    setSelectedVariantId((prev) => {
+      if (prev !== null && cardVariants.some((v) => v.id === prev)) {
+        return prev;
+      }
+      return (cardVariants.find((v) => v.anyInStock) ?? cardVariants[0])?.id ?? null;
+    });
+  }, [cardVariants]);
+
+  const activeVariant =
+    cardVariants.find((v) => v.id === selectedVariantId) ?? firstInStockVariant;
+  const activeVariantSizes = activeVariant?.sizes ?? [];
+  const selectableSizes = activeVariantSizes
+    .filter((row) => row.status !== "sold_out")
+    .map((row) => row.size);
+
+  const isProductCompletelySoldOut =
+    cardVariants.length > 0 && cardVariants.every((v) => !v.anyInStock);
+  const hasNoSizes =
+    activeVariantSizes.length === 0 &&
+    cardVariants.every((v) => v.sizes.length === 0);
+  const isSelectedColorSoldOut = Boolean(
+    activeVariant && (!activeVariant.anyInStock || selectableSizes.length === 0)
+  );
+  const isUnavailable = hasNoSizes || isSelectedColorSoldOut;
   const unavailableReason = hasNoSizes
     ? "Size not available yet"
-    : isAllSoldOut
-    ? "Sold out"
+    : isSelectedColorSoldOut
+    ? "Sold out in this colour"
     : "";
+
+  const isAllSoldOut = isProductCompletelySoldOut;
 
   const savedSize =
     selectedSizes[product.id] && selectableSizes.includes(selectedSizes[product.id])
       ? selectedSizes[product.id]
       : "";
-  const resolvedSingleOrSavedSize =
-    savedSize || (selectableSizes.length === 1 ? selectableSizes[0] : "");
+  const effectiveCardSize =
+    selectedCardSize && selectableSizes.includes(selectedCardSize)
+      ? selectedCardSize
+      : savedSize || selectableSizes[0] || "";
 
   const [justAdded, setJustAdded] = useState(false);
   const [cardNotice, setCardNotice] = useState("");
@@ -1307,22 +1425,105 @@ export function ProductCard({
 
       {!hideSpecs && (
         <div
-          className="mt-auto flex flex-col pt-1"
+          className="mt-auto flex flex-col pt-1 gap-2"
           onClick={(event) => event.stopPropagation()}
         >
-          {product.color && (
-            <div className="swatch-line">
-              <span
-                className="color-swatch"
-                style={{ backgroundColor: product.colorHex }}
-                aria-hidden="true"
-              />
-              <span className="truncate">{product.color}</span>
+          {cardVariants.length > 0 && (
+            <div className="space-y-1">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label={`Colours for ${product.name}`}
+              >
+                {cardVariants.map((variant) => {
+                  const isSelected = activeVariant?.id === variant.id;
+                  const isDisabled = !variant.anyInStock;
+                  return (
+                    <button
+                      key={variant.id || variant.color}
+                      type="button"
+                      disabled={isDisabled}
+                      aria-disabled={isDisabled}
+                      aria-pressed={isSelected}
+                      aria-label={
+                        isDisabled
+                          ? `${variant.color}, Sold out`
+                          : `Select colour ${variant.color}`
+                      }
+                      title={
+                        isDisabled
+                          ? `${variant.color} (Sold out)`
+                          : variant.color
+                      }
+                      onClick={() => {
+                        if (isDisabled) return;
+                        setSelectedVariantId(variant.id);
+                        const firstSize =
+                          variant.sizes.find((s) => s.status !== "sold_out")?.size ??
+                          "";
+                        setSelectedCardSize(firstSize);
+                        setCardNotice("");
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
+                        isDisabled
+                          ? "border-[var(--line)] opacity-45 cursor-not-allowed line-through text-[var(--muted)]"
+                          : isSelected
+                          ? "border-[var(--blue)] bg-[var(--surface-2)] text-[var(--text)] cursor-pointer"
+                          : "border-[var(--line)] text-[var(--muted)] hover:border-[var(--blue)] hover:text-[var(--text)] cursor-pointer"
+                      }`}
+                    >
+                      <span
+                        className="color-swatch shrink-0"
+                        style={{ backgroundColor: variant.colorHex || "#0057ff" }}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate max-w-[92px]">{variant.color}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeVariant && activeVariantSizes.length > 0 && (
+                <div
+                  className="flex flex-wrap items-center gap-1 pt-0.5"
+                  role="group"
+                  aria-label={`Sizes for ${product.name} in ${activeVariant.color}`}
+                >
+                  {activeVariantSizes.map((row) => {
+                    const isSizeSoldOut = row.status === "sold_out";
+                    const isSizeSelected =
+                      !isSizeSoldOut && effectiveCardSize === row.size;
+                    return (
+                      <button
+                        key={row.size}
+                        type="button"
+                        disabled={isSizeSoldOut}
+                        aria-disabled={isSizeSoldOut}
+                        aria-pressed={isSizeSelected}
+                        onClick={() => {
+                          if (isSizeSoldOut) return;
+                          setSelectedCardSize(row.size);
+                          setCardNotice("");
+                        }}
+                        className={`min-w-7 h-6 px-1.5 rounded border text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
+                          isSizeSoldOut
+                            ? "border-[var(--line)] text-[var(--muted)] opacity-45 line-through cursor-not-allowed"
+                            : isSizeSelected
+                            ? "border-[var(--blue)] bg-[var(--blue)] text-white cursor-pointer"
+                            : "border-[var(--line)] text-[var(--text)] hover:border-[var(--blue)] cursor-pointer"
+                        }`}
+                      >
+                        {formatSizeLabel(row.size)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
           {isUnavailable ? (
-            <div className="mt-3">
+            <div className="mt-1">
               <button
                 type="button"
                 disabled
@@ -1343,16 +1544,17 @@ export function ProductCard({
                 className="quick-add focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
                 aria-label={`Add ${product.name} to bag`}
                 onClick={() => {
-                  if (!resolvedSingleOrSavedSize) {
+                  const chosenColor = activeVariant?.color?.trim() || "";
+                  if (!chosenColor) {
+                    setCardNotice("Please select a colour first");
+                    return;
+                  }
+                  if (!effectiveCardSize) {
                     navigate(`/product/${product.id}?focus=size`);
                     return;
                   }
-                  if (!product.color?.trim()) {
-                    setCardNotice("Choose a color");
-                    return;
-                  }
                   setCardNotice("");
-                  addToBag(product.id, resolvedSingleOrSavedSize, 1, product.color, {
+                  addToBag(product.id, effectiveCardSize, 1, chosenColor, {
                     openDrawer: true,
                   });
                   setJustAdded(true);
@@ -1379,16 +1581,16 @@ export function ProductCard({
                 className="buy-now focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
                 aria-label={`Buy ${product.name} now`}
                 onClick={() => {
-                  if (!resolvedSingleOrSavedSize && selectableSizes.length > 0) {
+                  const chosenColor = activeVariant?.color?.trim() || "";
+                  if (!chosenColor) {
+                    setCardNotice("Please select a colour first");
+                    return;
+                  }
+                  if (!effectiveCardSize) {
                     navigate(`/product/${product.id}?focus=size`);
                     return;
                   }
-                  addToBag(
-                    product.id,
-                    resolvedSingleOrSavedSize || "ONE",
-                    1,
-                    product.color
-                  );
+                  addToBag(product.id, effectiveCardSize, 1, chosenColor);
                   navigate("/address");
                 }}
               >
@@ -1477,13 +1679,10 @@ export function Footer() {
           <div>
             <Link
               href="/"
-              className="brand-logo-link footer-brand-logo inline-flex items-center gap-2.5"
+              className="brand-logo-link footer-brand-logo inline-flex items-center"
               aria-label="主人公 Home"
             >
               <span className="brand-wordmark" lang="ja">主人公</span>
-              <span className="px-2.5 py-0.5 rounded text-[11px] font-medium tracking-[0.16em] uppercase bg-white/10 border border-white/15 text-white/90">
-                Studio
-              </span>
             </Link>
             <p className="text-sm text-white/75 mt-3 font-normal">
               Wear the point of view.
@@ -1529,8 +1728,8 @@ export function Footer() {
           </div>
         </div>
         <div className="border-t border-white/15 pt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-white/65">
-          <span>© 2026 主人公 Studio</span>
-          <Link href="/contact" className="hover:text-white transition-colors">
+          <span>© 2026 主人公</span>
+          <Link href="/contacts" className="hover:text-white transition-colors">
             Contact &amp; Studio Appointments
           </Link>
         </div>
@@ -1562,8 +1761,8 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       document.title = "Wishlist — 主人公";
     } else if (clean === "/account") {
       document.title = "Account — 主人公";
-    } else if (clean === "/contact") {
-      document.title = "Contact & Studio — 主人公";
+    } else if (clean === "/contacts") {
+      document.title = "Contact us | MainCharacterCulture";
     } else if (clean === "/address") {
       document.title = "Delivery Address — 主人公";
     } else if (clean === "/confirm") {
@@ -1571,7 +1770,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
     } else if (clean === "/payments") {
       document.title = "Payment — 主人公";
     } else if (!clean.startsWith("/product/") && !clean.startsWith("/shop/") && !clean.startsWith("/limited/")) {
-      document.title = "主人公 Studio";
+      document.title = "主人公";
     }
   }, [location]);
 

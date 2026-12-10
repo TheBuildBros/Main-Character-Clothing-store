@@ -12,6 +12,7 @@ import {
   ArrowRight,
   ArrowUp,
   ImagePlus,
+  Plus,
   Star,
   Trash2,
 } from "lucide-react";
@@ -32,35 +33,27 @@ import {
 } from "@/store/policies";
 import { trpc } from "@/lib/trpc";
 import { useMeta } from "@/lib/use-meta";
+import {
+  CATEGORY_LABELS,
+  ORDERED_ACTIVE_CATEGORIES,
+  sizesForCategory,
+  type ActiveCategoryKey,
+  type ProductSizeCode,
+} from "@shared/product-config";
 
-type CategoryValue =
-  | "jeans"
-  | "other-bottoms"
-  | "shirt"
-  | "t-shirt"
-  | "jersey"
-  | "jacket"
-  | "shacket"
-  | "accessories"
-  | "knitwear";
+type ActiveCategoryValue = ActiveCategoryKey;
 
-type SizeValue = "S" | "M" | "L" | "XL" | "XXL" | "ONE";
+type CategoryValue = ActiveCategoryValue | "jersey";
+
+type SizeValue = ProductSizeCode;
 type TagValue = "new-drop" | "flash-sale" | "limited-edition" | "bestseller";
 type AllowedMime = "image/jpeg" | "image/png" | "image/webp";
 
-const CATEGORY_OPTIONS: { value: CategoryValue; label: string }[] = [
-  { value: "jeans", label: "Denim" },
-  { value: "other-bottoms", label: "Trousers" },
-  { value: "shirt", label: "Shirt" },
-  { value: "t-shirt", label: "T-shirt" },
-  { value: "jersey", label: "Jersey" },
-  { value: "jacket", label: "Jacket" },
-  { value: "shacket", label: "Shacket" },
-  { value: "accessories", label: "Accessories" },
-  { value: "knitwear", label: "Hoodies" },
-];
-
-const ALL_SIZES: SizeValue[] = ["S", "M", "L", "XL", "XXL", "ONE"];
+const CATEGORY_OPTIONS: { value: ActiveCategoryValue; label: string }[] =
+  ORDERED_ACTIVE_CATEGORIES.map((value) => ({
+    value,
+    label: CATEGORY_LABELS[value],
+  }));
 
 const TAG_OPTIONS: { value: TagValue; label: string }[] = [
   { value: "new-drop", label: "New drop" },
@@ -84,17 +77,23 @@ type SizeFormRow = {
   lowStockThreshold: string;
 };
 
+type VariantFormRow = {
+  clientKey: string;
+  id?: number;
+  color: string;
+  colorHex: string;
+  sizes: SizeFormRow[];
+};
+
 type FormState = {
   name: string;
   slug: string;
   category: CategoryValue;
-  color: string;
-  colorHex: string;
+  variants: VariantFormRow[];
   description: string;
   isPublished: boolean;
   priceRupees: string;
   compareAtPriceRupees: string;
-  sizes: SizeFormRow[];
   careText: string;
   replacementPolicy: string;
   returnPolicy: string;
@@ -116,7 +115,7 @@ const TAB_ORDER: readonly TabKey[] = [
 const TAB_LABELS: Record<TabKey, string> = {
   details: "Details",
   pricing: "Pricing",
-  stock: "Stock",
+  stock: "Colours & stock",
   images: "Images",
   policies: "Policies and care",
   tags: "Tags",
@@ -126,6 +125,7 @@ const FIELD_TO_TAB: Record<string, TabKey> = {
   name: "details",
   slug: "details",
   category: "details",
+  variants: "details",
   color: "details",
   colorHex: "details",
   description: "details",
@@ -144,12 +144,13 @@ const FIELD_TO_INPUT_ID: Record<string, string> = {
   name: "product-name",
   slug: "product-slug",
   category: "product-category",
-  color: "product-color",
-  colorHex: "product-color-hex",
+  variants: "variant-color-0",
+  color: "variant-color-0",
+  colorHex: "variant-hex-0",
   description: "product-description",
   priceRupees: "product-price",
   compareAtPriceRupees: "product-compare-price",
-  sizes: "size-stock-XS",
+  sizes: "variant-0-size-stock-S",
   careInstructions: "product-care",
   replacementPolicy: "product-replacement-policy",
   returnPolicy: "product-return-policy",
@@ -162,28 +163,69 @@ type StepValidationResult = {
   firstInvalidInputId: string | null;
 };
 
+let nextVariantClientSeq = 1;
+
+function buildSizeRowsForCategory(
+  category: CategoryValue,
+  existing?: Array<{ size: string; stock: string; lowStockThreshold: string }>
+): SizeFormRow[] {
+  const existingBySize = new Map(
+    (existing ?? []).map((row) => [row.size, row])
+  );
+  return sizesForCategory(category).map((size) => {
+    const prev = existingBySize.get(size);
+    return {
+      size,
+      stock: prev ? prev.stock : "",
+      lowStockThreshold: prev ? prev.lowStockThreshold : "5",
+    };
+  });
+}
+
+function makeEmptyVariant(category: CategoryValue): VariantFormRow {
+  return {
+    clientKey: `new-${nextVariantClientSeq++}`,
+    color: "",
+    colorHex: "",
+    sizes: buildSizeRowsForCategory(category),
+  };
+}
+
 function makeEmptyForm(): FormState {
+  const defaultCategory: ActiveCategoryValue = "t-shirt";
   return {
     name: "",
     slug: "",
-    category: "t-shirt",
-    color: "",
-    colorHex: "",
+    category: defaultCategory,
+    variants: [makeEmptyVariant(defaultCategory)],
     description: "",
     isPublished: false,
     priceRupees: "",
     compareAtPriceRupees: "",
-    sizes: ALL_SIZES.map((size) => ({
-      size,
-      stock: "",
-      lowStockThreshold: "5",
-    })),
     careText: "",
     replacementPolicy: "",
     returnPolicy: "",
     sizeGuide: "",
     tags: [],
   };
+}
+
+function summarizeVariant(variant: VariantFormRow): {
+  totalStock: number;
+  sizesInStock: string[];
+} {
+  let totalStock = 0;
+  const sizesInStock: string[] = [];
+  for (const row of variant.sizes) {
+    const trimmed = row.stock.trim();
+    if (!trimmed) continue;
+    const n = Number(trimmed);
+    if (Number.isFinite(n) && n > 0) {
+      totalStock += n;
+      sizesInStock.push(row.size);
+    }
+  }
+  return { totalStock, sizesInStock };
 }
 
 function slugifyName(name: string): string {
@@ -384,6 +426,11 @@ export default function AdminProductForm() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleteConfirmSlug, setDeleteConfirmSlug] = useState("");
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
+  const [removeVariantTarget, setRemoveVariantTarget] = useState<{
+    clientKey: string;
+    label: string;
+    isSaved: boolean;
+  } | null>(null);
 
   // Sync route changes without resetting form after in-place create -> /admin/products/:id
   useEffect(() => {
@@ -439,28 +486,69 @@ export default function AdminProductForm() {
     );
 
     if (hydratedProductIdRef.current === data.id) {
+      // Sync newly persisted variant IDs back into form without overwriting edits
+      if (data.variants.length > 0) {
+        const idByLowerColor = new Map(
+          data.variants.map((v) => [v.color.trim().toLowerCase(), v.id])
+        );
+        setForm((prev) => {
+          let changed = false;
+          const nextVariants = prev.variants.map((v) => {
+            if (v.id) return v;
+            const matchedId = idByLowerColor.get(v.color.trim().toLowerCase());
+            if (!matchedId) return v;
+            changed = true;
+            return { ...v, id: matchedId };
+          });
+          return changed ? { ...prev, variants: nextVariants } : prev;
+        });
+      }
       return;
     }
+
+    const categorySizes = sizesForCategory(data.category);
+    const hydratedVariants: VariantFormRow[] =
+      data.variants.length > 0
+        ? data.variants.map((variant) => ({
+            clientKey: `v-${variant.id}`,
+            id: variant.id,
+            color: variant.color,
+            colorHex: variant.colorHex ?? "",
+            sizes: categorySizes.map((size) => {
+              const found = variant.sizes.find((s) => s.size === size);
+              return {
+                size,
+                stock: found && found.stock !== null ? String(found.stock) : "",
+                lowStockThreshold: found ? String(found.lowStockThreshold) : "5",
+              };
+            }),
+          }))
+        : [
+            {
+              clientKey: `new-${nextVariantClientSeq++}`,
+              color: data.color,
+              colorHex: data.colorHex ?? "",
+              sizes: categorySizes.map((size) => {
+                const found = data.sizes.find((s) => s.size === size);
+                return {
+                  size,
+                  stock: found && found.stock !== null ? String(found.stock) : "",
+                  lowStockThreshold: found ? String(found.lowStockThreshold) : "5",
+                };
+              }),
+            },
+          ];
 
     const loaded: FormState = {
       name: data.name,
       slug: data.slug,
       category: data.category as CategoryValue,
-      color: data.color,
-      colorHex: data.colorHex ?? "",
+      variants: hydratedVariants,
       description: data.description ?? "",
       isPublished: data.isPublished,
       priceRupees: String(data.priceRupees),
       compareAtPriceRupees:
         data.compareAtPriceRupees != null ? String(data.compareAtPriceRupees) : "",
-      sizes: ALL_SIZES.map((size) => {
-        const found = data.sizes.find((s) => s.size === size);
-        return {
-          size,
-          stock: found && found.stock !== null ? String(found.stock) : "",
-          lowStockThreshold: found ? String(found.lowStockThreshold) : "5",
-        };
-      }),
       careText: data.careInstructions.join("\n"),
       replacementPolicy: data.replacementPolicy ?? "",
       returnPolicy: data.returnPolicy ?? "",
@@ -527,11 +615,48 @@ export default function AdminProductForm() {
       }
     };
 
+    const validateVariantsMeta = () => {
+      if (form.variants.length === 0) {
+        recordError("variants", "Add at least one colour.");
+        return;
+      }
+      const seenColors = new Set<string>();
+      for (let idx = 0; idx < form.variants.length; idx++) {
+        const v = form.variants[idx];
+        const colorTrim = v.color.trim();
+        const hexTrim = v.colorHex.trim();
+        if (colorTrim.length < 1 || colorTrim.length > 60) {
+          recordError(
+            "variants",
+            `Colour #${idx + 1} name is required (1–60 characters).`,
+            `variant-color-${idx}`
+          );
+          break;
+        }
+        const key = colorTrim.toLowerCase();
+        if (seenColors.has(key)) {
+          recordError(
+            "variants",
+            `Duplicate colour name: "${colorTrim}". Each colour must be unique.`,
+            `variant-color-${idx}`
+          );
+          break;
+        }
+        seenColors.add(key);
+        if (hexTrim && !/^#[0-9a-fA-F]{6}$/.test(hexTrim)) {
+          recordError(
+            "variants",
+            `Colour "${colorTrim}" hex must be #RRGGBB or blank.`,
+            `variant-hex-${idx}`
+          );
+          break;
+        }
+      }
+    };
+
     if (tab === "details") {
       const nameTrim = form.name.trim();
       const slugTrim = form.slug.trim().toLowerCase();
-      const colorTrim = form.color.trim();
-      const colorHexTrim = form.colorHex.trim();
 
       if (nameTrim.length < 2 || nameTrim.length > 200) {
         recordError("name", "Name must be between 2 and 200 characters.");
@@ -542,12 +667,13 @@ export default function AdminProductForm() {
           "Slug must be 2–120 characters using lowercase letters, digits, and hyphens."
         );
       }
-      if (colorTrim.length < 1 || colorTrim.length > 60) {
-        recordError("color", "Color is required (1–60 characters).");
+      if (
+        form.category === "jersey" &&
+        (!isEditing || productQuery.data?.category !== "jersey")
+      ) {
+        recordError("category", "Select an active category for this product.");
       }
-      if (colorHexTrim && !/^#[0-9a-fA-F]{6}$/.test(colorHexTrim)) {
-        recordError("colorHex", "Color hex must be #RRGGBB or blank.");
-      }
+      validateVariantsMeta();
       if (form.description.length > 2000) {
         recordError("description", "Description cannot exceed 2000 characters.");
       }
@@ -590,26 +716,31 @@ export default function AdminProductForm() {
         }
       }
     } else if (tab === "stock") {
-      for (const row of form.sizes) {
-        if (row.stock.trim() !== "") {
-          const n = Number(row.stock);
-          if (!Number.isInteger(n) || n < 0 || n > 100_000) {
+      validateVariantsMeta();
+      outer: for (let vIdx = 0; vIdx < form.variants.length; vIdx++) {
+        const variant = form.variants[vIdx];
+        const vLabel = variant.color.trim() || `Colour #${vIdx + 1}`;
+        for (const row of variant.sizes) {
+          if (row.stock.trim() !== "") {
+            const n = Number(row.stock);
+            if (!Number.isInteger(n) || n < 0 || n > 100_000) {
+              recordError(
+                "sizes",
+                `Invalid stock for ${vLabel} size ${row.size} (0–100,000 whole number).`,
+                `variant-${vIdx}-size-stock-${row.size}`
+              );
+              break outer;
+            }
+          }
+          const th = Number(row.lowStockThreshold || "5");
+          if (!Number.isInteger(th) || th < 0 || th > 1000) {
             recordError(
               "sizes",
-              `Invalid stock for size ${row.size} (0–100,000 whole number).`,
-              `size-stock-${row.size}`
+              `Invalid threshold for ${vLabel} size ${row.size} (0–1,000 whole number).`,
+              `variant-${vIdx}-size-threshold-${row.size}`
             );
-            break;
+            break outer;
           }
-        }
-        const th = Number(row.lowStockThreshold || "5");
-        if (!Number.isInteger(th) || th < 0 || th > 1000) {
-          recordError(
-            "sizes",
-            `Invalid threshold for size ${row.size} (0–1,000 whole number).`,
-            `size-threshold-${row.size}`
-          );
-          break;
         }
       }
     } else if (tab === "policies") {
@@ -689,8 +820,16 @@ export default function AdminProductForm() {
       name: form.name.trim(),
       slug: form.slug.trim().toLowerCase(),
       category: form.category,
-      color: form.color.trim(),
-      colorHex: form.colorHex.trim() || null,
+      variants: form.variants.map((variant) => ({
+        ...(variant.id ? { id: variant.id } : {}),
+        color: variant.color.trim(),
+        colorHex: variant.colorHex.trim() || null,
+        sizes: variant.sizes.map((row) => ({
+          size: row.size,
+          stock: row.stock.trim() === "" ? null : Number(row.stock),
+          lowStockThreshold: Number(row.lowStockThreshold.trim() || "5"),
+        })),
+      })),
       description: form.description.trim() || null,
       careInstructions,
       replacementPolicy: form.replacementPolicy.trim() || null,
@@ -700,11 +839,6 @@ export default function AdminProductForm() {
       compareAtPriceRupees: resolvedCompareAtPriceRupees,
       isPublished: form.isPublished,
       tags: form.tags,
-      sizes: form.sizes.map((row) => ({
-        size: row.size,
-        stock: row.stock.trim() === "" ? null : Number(row.stock),
-        lowStockThreshold: Number(row.lowStockThreshold.trim() || "5"),
-      })),
     };
   };
 
@@ -786,7 +920,10 @@ export default function AdminProductForm() {
         if (targetTab) {
           setActiveTab(targetTab);
         }
-        const targetInputId = FIELD_TO_INPUT_ID[firstServerField];
+        const targetInputId =
+          firstServerField === "sizes"
+            ? `variant-0-size-stock-${form.variants[0]?.sizes[0]?.size ?? "S"}`
+            : FIELD_TO_INPUT_ID[firstServerField];
         if (targetInputId) {
           focusField(targetInputId);
         }
@@ -1067,7 +1204,7 @@ export default function AdminProductForm() {
             Pricing
           </TabsTrigger>
           <TabsTrigger value="stock" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
-            Stock
+            Colours &amp; stock ({form.variants.length})
           </TabsTrigger>
           <TabsTrigger value="images" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
             Images ({images.length})
@@ -1164,110 +1301,56 @@ export default function AdminProductForm() {
                   <span className="text-[#1e6bff]" aria-label="Required">
                     *
                   </span>
+                  {isEditing &&
+                    productQuery.data?.category === "jersey" &&
+                    form.category === "jersey" && (
+                      <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                        Hidden category
+                      </span>
+                    )}
                 </label>
                 <select
                   id="product-category"
                   value={form.category}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const nextCategory = e.target.value as ActiveCategoryValue;
+                    clearFieldError("category");
+                    clearFieldError("sizes");
                     setForm((prev) => ({
                       ...prev,
-                      category: e.target.value as CategoryValue,
-                    }))
-                  }
+                      category: nextCategory,
+                      variants: prev.variants.map((v) => ({
+                        ...v,
+                        sizes: buildSizeRowsForCategory(nextCategory, v.sizes),
+                      })),
+                    }));
+                  }}
                   aria-invalid={Boolean(fieldErrors.category)}
                   className="field-input"
                 >
+                  {isEditing &&
+                    productQuery.data?.category === "jersey" &&
+                    form.category === "jersey" && (
+                      <option value="jersey" disabled>
+                        Jersey (hidden category)
+                      </option>
+                    )}
                   {CATEGORY_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
                   ))}
                 </select>
+                {isEditing &&
+                  productQuery.data?.category === "jersey" &&
+                  form.category === "jersey" && (
+                    <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 mb-0">
+                      This product is in a hidden category and is excluded from the storefront. Choose an active category to make it eligible again.
+                    </p>
+                  )}
                 {fieldErrors.category && (
                   <p role="alert" className="error-text">
                     {fieldErrors.category}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="product-color" className="field-label">
-                  <span>Color</span>
-                  <span className="text-[#1e6bff]" aria-label="Required">
-                    *
-                  </span>
-                </label>
-                <input
-                  id="product-color"
-                  type="text"
-                  value={form.color}
-                  onChange={(e) => {
-                    clearFieldError("color");
-                    setForm((prev) => ({ ...prev, color: e.target.value }));
-                  }}
-                  placeholder="e.g. Electric Blue, Washed Black"
-                  maxLength={60}
-                  aria-invalid={Boolean(fieldErrors.color)}
-                  aria-describedby={
-                    fieldErrors.color ? "product-color-error" : undefined
-                  }
-                  className={`field-input ${fieldErrors.color ? "field-error" : ""}`}
-                />
-                {fieldErrors.color && (
-                  <p id="product-color-error" role="alert" className="error-text">
-                    {fieldErrors.color}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="product-color-hex" className="field-label">
-                  <span>Color hex (optional)</span>
-                </label>
-                <div className="flex items-center gap-2.5">
-                  <input
-                    type="color"
-                    aria-label="Pick swatch color"
-                    value={
-                      /^#[0-9a-fA-F]{6}$/.test(form.colorHex)
-                        ? form.colorHex
-                        : "#0057ff"
-                    }
-                    onChange={(e) => {
-                      clearFieldError("colorHex");
-                      setForm((prev) => ({
-                        ...prev,
-                        colorHex: e.target.value.toUpperCase(),
-                      }));
-                    }}
-                    className="w-11 h-10 rounded-lg border border-[var(--line)] bg-transparent p-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
-                  />
-                  <input
-                    id="product-color-hex"
-                    type="text"
-                    value={form.colorHex}
-                    onChange={(e) => {
-                      clearFieldError("colorHex");
-                      setForm((prev) => ({ ...prev, colorHex: e.target.value }));
-                    }}
-                    placeholder="#0057FF"
-                    maxLength={7}
-                    aria-invalid={Boolean(fieldErrors.colorHex)}
-                    aria-describedby={
-                      fieldErrors.colorHex ? "product-color-hex-error" : undefined
-                    }
-                    className={`field-input ${
-                      fieldErrors.colorHex ? "field-error" : ""
-                    }`}
-                  />
-                </div>
-                {fieldErrors.colorHex && (
-                  <p
-                    id="product-color-hex-error"
-                    role="alert"
-                    className="error-text"
-                  >
-                    {fieldErrors.colorHex}
                   </p>
                 )}
               </div>
@@ -1293,6 +1376,209 @@ export default function AdminProductForm() {
                     Published (Live on storefront)
                   </span>
                 </label>
+              </div>
+            </div>
+
+            {/* COLOURS SECTION (Summary + Quick Colour Management) */}
+            <div className="space-y-4 pt-2 border-t border-[var(--line)]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-foreground m-0">
+                    Colours ({form.variants.length})
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5 mb-0">
+                    Add one or more colours. Manage per-size stock below or in the Colours &amp; stock tab.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearFieldError("variants");
+                    setForm((prev) => ({
+                      ...prev,
+                      variants: [
+                        ...prev.variants,
+                        makeEmptyVariant(prev.category),
+                      ],
+                    }));
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/30 bg-[#0057ff]/8 text-xs font-display font-bold uppercase tracking-wider text-[#0057ff] dark:text-[#6cb8ff] hover:bg-[#0057ff]/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  <span>Add colour</span>
+                </button>
+              </div>
+
+              {fieldErrors.variants && (
+                <p role="alert" className="form-alert error m-0">
+                  {fieldErrors.variants}
+                </p>
+              )}
+
+              <div className="space-y-3">
+                {form.variants.map((variant, vIdx) => (
+                  <div
+                    key={variant.clientKey}
+                    className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface-2)]/30 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-display font-bold uppercase tracking-wider text-muted-foreground">
+                        Colour #{vIdx + 1}
+                        {vIdx === 0 ? " (Primary)" : ""}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={form.variants.length <= 1}
+                        onClick={() =>
+                          setRemoveVariantTarget({
+                            clientKey: variant.clientKey,
+                            label: variant.color.trim() || `Colour #${vIdx + 1}`,
+                            isSaved: Boolean(variant.id),
+                          })
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider text-muted-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <Trash2 size={12} aria-hidden="true" />
+                        <span>Remove colour</span>
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label
+                          htmlFor={`variant-color-${vIdx}`}
+                          className="field-label"
+                        >
+                          <span>Colour name</span>
+                          <span className="text-[#1e6bff]" aria-label="Required">
+                            *
+                          </span>
+                        </label>
+                        <input
+                          id={`variant-color-${vIdx}`}
+                          type="text"
+                          value={variant.color}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            clearFieldError("variants");
+                            setForm((prev) => ({
+                              ...prev,
+                              variants: prev.variants.map((item) =>
+                                item.clientKey === variant.clientKey
+                                  ? { ...item, color: val }
+                                  : item
+                              ),
+                            }));
+                          }}
+                          placeholder="e.g. Electric Blue, Washed Black"
+                          maxLength={60}
+                          className="field-input"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor={`variant-hex-${vIdx}`}
+                          className="field-label"
+                        >
+                          <span>Colour hex (optional)</span>
+                        </label>
+                        <div className="flex items-center gap-2.5">
+                          <input
+                            type="color"
+                            aria-label={`Pick swatch colour for ${variant.color || `colour ${vIdx + 1}`}`}
+                            value={
+                              /^#[0-9a-fA-F]{6}$/.test(variant.colorHex)
+                                ? variant.colorHex
+                                : "#0057ff"
+                            }
+                            onChange={(e) => {
+                              const val = e.target.value.toUpperCase();
+                              clearFieldError("variants");
+                              setForm((prev) => ({
+                                ...prev,
+                                variants: prev.variants.map((item) =>
+                                  item.clientKey === variant.clientKey
+                                    ? { ...item, colorHex: val }
+                                    : item
+                                ),
+                              }));
+                            }}
+                            className="w-11 h-10 rounded-lg border border-[var(--line)] bg-transparent p-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                          />
+                          <input
+                            id={`variant-hex-${vIdx}`}
+                            type="text"
+                            value={variant.colorHex}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              clearFieldError("variants");
+                              setForm((prev) => ({
+                                ...prev,
+                                variants: prev.variants.map((item) =>
+                                  item.clientKey === variant.clientKey
+                                    ? { ...item, colorHex: val }
+                                    : item
+                                ),
+                              }));
+                            }}
+                            placeholder="#0057FF"
+                            maxLength={7}
+                            className="field-input"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Summary table */}
+              <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 font-display uppercase tracking-wider text-muted-foreground">
+                      <th className="py-2.5 px-3">Colour</th>
+                      <th className="py-2.5 px-3 text-right">Total stock</th>
+                      <th className="py-2.5 px-3">Sizes in stock</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {form.variants.map((variant, vIdx) => {
+                      const summary = summarizeVariant(variant);
+                      return (
+                        <tr
+                          key={variant.clientKey}
+                          className="border-b border-[var(--line)]/50 last:border-b-0"
+                        >
+                          <td className="py-2 px-3 font-semibold">
+                            <span className="inline-flex items-center gap-2">
+                              <span
+                                className="w-3 h-3 rounded-full border border-black/15 inline-block shrink-0"
+                                style={{
+                                  backgroundColor:
+                                    /^#[0-9a-fA-F]{6}$/.test(variant.colorHex)
+                                      ? variant.colorHex
+                                      : "#0057ff",
+                                }}
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {variant.color.trim() || `Colour #${vIdx + 1}`}
+                              </span>
+                            </span>
+                          </td>
+                          <td className="py-2 px-3 text-right font-semibold tabular-nums">
+                            {summary.totalStock.toLocaleString("en-IN")}
+                          </td>
+                          <td className="py-2 px-3 text-muted-foreground">
+                            {summary.sizesInStock.length > 0
+                              ? summary.sizesInStock.join(", ")
+                              : "None"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
 
@@ -1422,120 +1708,324 @@ export default function AdminProductForm() {
 
         {/* STOCK TAB */}
         <TabsContent value="stock">
-          <div className="glass-card p-5 sm:p-6 space-y-4">
-            <div>
-              <p className="text-sm font-semibold text-foreground m-0">
-                Inventory by size
-              </p>
-              <p className="text-xs text-muted-foreground mt-1 mb-0">
-                Empty stock means not offered (existing sizes are set to 0, never
-                deleted). Enter 0 for sold out.
-              </p>
+          <div className="glass-card p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-foreground m-0">
+                  Colours &amp; inventory by size
+                </p>
+                <p className="text-xs text-muted-foreground mt-1 mb-0">
+                  Empty stock means not offered (existing sizes are set to 0, never
+                  deleted). Enter 0 for sold out.
+                </p>
+                <p className="text-xs text-muted-foreground mt-1 mb-0">
+                  Trousers and denim use waist sizes 28 to 36. XS is no longer
+                  offered for tops.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  clearFieldError("variants");
+                  setForm((prev) => ({
+                    ...prev,
+                    variants: [
+                      ...prev.variants,
+                      makeEmptyVariant(prev.category),
+                    ],
+                  }));
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/30 bg-[#0057ff]/8 text-xs font-display font-bold uppercase tracking-wider text-[#0057ff] dark:text-[#6cb8ff] hover:bg-[#0057ff]/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              >
+                <Plus size={14} aria-hidden="true" />
+                <span>Add colour</span>
+              </button>
             </div>
 
-            {fieldErrors.sizes && (
+            {(fieldErrors.variants || fieldErrors.sizes) && (
               <p role="alert" className="form-alert error m-0">
-                {fieldErrors.sizes}
+                {fieldErrors.variants || fieldErrors.sizes}
               </p>
             )}
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
+            {/* Summary table */}
+            <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
+              <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--line)] text-xs font-display uppercase tracking-wider text-muted-foreground">
-                    <th className="py-2.5 pr-4">Size</th>
-                    <th className="py-2.5 pr-4">Stock</th>
-                    <th className="py-2.5 pr-4">Low-stock threshold</th>
-                    <th className="py-2.5">State</th>
+                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 font-display uppercase tracking-wider text-muted-foreground">
+                    <th className="py-2.5 px-3">Colour</th>
+                    <th className="py-2.5 px-3 text-right">Total stock</th>
+                    <th className="py-2.5 px-3">Sizes in stock</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {form.sizes.map((row, idx) => {
-                    const stockVal =
-                      row.stock.trim() === "" ? null : Number(row.stock);
-                    const threshVal = Number(row.lowStockThreshold || "5");
-                    const stateLabel =
-                      stockVal === null
-                        ? "Not offered"
-                        : stockVal === 0
-                        ? "Sold out"
-                        : stockVal <= threshVal
-                        ? "Low stock"
-                        : "In stock";
-
+                  {form.variants.map((variant, vIdx) => {
+                    const summary = summarizeVariant(variant);
                     return (
                       <tr
-                        key={row.size}
-                        className="border-b border-[var(--line)]/60"
+                        key={variant.clientKey}
+                        className="border-b border-[var(--line)]/50 last:border-b-0"
                       >
-                        <td className="py-2.5 pr-4 font-display font-bold">
-                          {row.size}
+                        <td className="py-2 px-3 font-semibold">
+                          <span className="inline-flex items-center gap-2">
+                            <span
+                              className="w-3 h-3 rounded-full border border-black/15 inline-block shrink-0"
+                              style={{
+                                backgroundColor:
+                                  /^#[0-9a-fA-F]{6}$/.test(variant.colorHex)
+                                    ? variant.colorHex
+                                    : "#0057ff",
+                              }}
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {variant.color.trim() || `Colour #${vIdx + 1}`}
+                            </span>
+                          </span>
                         </td>
-                        <td className="py-2.5 pr-4 max-w-[160px]">
-                          <label
-                            htmlFor={`size-stock-${row.size}`}
-                            className="sr-only"
-                          >
-                            Stock for size {row.size}
-                          </label>
-                          <input
-                            id={`size-stock-${row.size}`}
-                            type="number"
-                            inputMode="numeric"
-                            min="0"
-                            max="100000"
-                            step="1"
-                            value={row.stock}
-                            placeholder="Not offered"
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              clearFieldError("sizes");
-                              setForm((prev) => ({
-                                ...prev,
-                                sizes: prev.sizes.map((s, i) =>
-                                  i === idx ? { ...s, stock: val } : s
-                                ),
-                              }));
-                            }}
-                            className="field-input"
-                          />
+                        <td className="py-2 px-3 text-right font-semibold tabular-nums">
+                          {summary.totalStock.toLocaleString("en-IN")}
                         </td>
-                        <td className="py-2.5 pr-4 max-w-[160px]">
-                          <label
-                            htmlFor={`size-threshold-${row.size}`}
-                            className="sr-only"
-                          >
-                            Low-stock threshold for size {row.size}
-                          </label>
-                          <input
-                            id={`size-threshold-${row.size}`}
-                            type="number"
-                            inputMode="numeric"
-                            min="0"
-                            max="1000"
-                            step="1"
-                            value={row.lowStockThreshold}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              clearFieldError("sizes");
-                              setForm((prev) => ({
-                                ...prev,
-                                sizes: prev.sizes.map((s, i) =>
-                                  i === idx ? { ...s, lowStockThreshold: val } : s
-                                ),
-                              }));
-                            }}
-                            className="field-input"
-                          />
-                        </td>
-                        <td className="py-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap">
-                          {stateLabel}
+                        <td className="py-2 px-3 text-muted-foreground">
+                          {summary.sizesInStock.length > 0
+                            ? summary.sizesInStock.join(", ")
+                            : "None"}
                         </td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
+            </div>
+
+            <div className="space-y-5">
+              {form.variants.map((variant, vIdx) => (
+                <div
+                  key={variant.clientKey}
+                  className="p-4 sm:p-5 rounded-xl border border-[var(--line)] bg-[var(--surface-2)]/25 space-y-4"
+                >
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 min-w-[240px]">
+                      <div>
+                        <label
+                          htmlFor={`stock-variant-color-${vIdx}`}
+                          className="field-label"
+                        >
+                          <span>Colour #{vIdx + 1}</span>
+                          <span className="text-[#1e6bff]" aria-label="Required">
+                            *
+                          </span>
+                        </label>
+                        <input
+                          id={`stock-variant-color-${vIdx}`}
+                          type="text"
+                          value={variant.color}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            clearFieldError("variants");
+                            setForm((prev) => ({
+                              ...prev,
+                              variants: prev.variants.map((item) =>
+                                item.clientKey === variant.clientKey
+                                  ? { ...item, color: val }
+                                  : item
+                              ),
+                            }));
+                          }}
+                          placeholder="e.g. Electric Blue"
+                          maxLength={60}
+                          className="field-input"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor={`stock-variant-hex-${vIdx}`}
+                          className="field-label"
+                        >
+                          <span>Hex (optional)</span>
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            aria-label={`Pick swatch for ${variant.color || `colour ${vIdx + 1}`}`}
+                            value={
+                              /^#[0-9a-fA-F]{6}$/.test(variant.colorHex)
+                                ? variant.colorHex
+                                : "#0057ff"
+                            }
+                            onChange={(e) => {
+                              const val = e.target.value.toUpperCase();
+                              clearFieldError("variants");
+                              setForm((prev) => ({
+                                ...prev,
+                                variants: prev.variants.map((item) =>
+                                  item.clientKey === variant.clientKey
+                                    ? { ...item, colorHex: val }
+                                    : item
+                                ),
+                              }));
+                            }}
+                            className="w-11 h-10 rounded-lg border border-[var(--line)] bg-transparent p-1 cursor-pointer"
+                          />
+                          <input
+                            id={`stock-variant-hex-${vIdx}`}
+                            type="text"
+                            value={variant.colorHex}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              clearFieldError("variants");
+                              setForm((prev) => ({
+                                ...prev,
+                                variants: prev.variants.map((item) =>
+                                  item.clientKey === variant.clientKey
+                                    ? { ...item, colorHex: val }
+                                    : item
+                                ),
+                              }));
+                            }}
+                            placeholder="#0057FF"
+                            maxLength={7}
+                            className="field-input"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={form.variants.length <= 1}
+                      onClick={() =>
+                        setRemoveVariantTarget({
+                          clientKey: variant.clientKey,
+                          label: variant.color.trim() || `Colour #${vIdx + 1}`,
+                          isSaved: Boolean(variant.id),
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider text-muted-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <Trash2 size={13} aria-hidden="true" />
+                      <span>Remove colour</span>
+                    </button>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-sm">
+                      <thead>
+                        <tr className="border-b border-[var(--line)] text-xs font-display uppercase tracking-wider text-muted-foreground">
+                          <th className="py-2 pr-4">Size</th>
+                          <th className="py-2 pr-4">Stock</th>
+                          <th className="py-2 pr-4">Low-stock threshold</th>
+                          <th className="py-2">State</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {variant.sizes.map((row, sIdx) => {
+                          const stockVal =
+                            row.stock.trim() === "" ? null : Number(row.stock);
+                          const threshVal = Number(row.lowStockThreshold || "5");
+                          const stateLabel =
+                            stockVal === null
+                              ? "Not offered"
+                              : stockVal === 0
+                              ? "Sold out"
+                              : stockVal <= threshVal
+                              ? "Low stock"
+                              : "In stock";
+
+                          return (
+                            <tr
+                              key={row.size}
+                              className="border-b border-[var(--line)]/60"
+                            >
+                              <td className="py-2 pr-4 font-display font-bold">
+                                {row.size}
+                              </td>
+                              <td className="py-2 pr-4 max-w-[160px]">
+                                <label
+                                  htmlFor={`variant-${vIdx}-size-stock-${row.size}`}
+                                  className="sr-only"
+                                >
+                                  Stock for {variant.color || `colour ${vIdx + 1}`} size{" "}
+                                  {row.size}
+                                </label>
+                                <input
+                                  id={`variant-${vIdx}-size-stock-${row.size}`}
+                                  type="number"
+                                  inputMode="numeric"
+                                  min="0"
+                                  max="100000"
+                                  step="1"
+                                  value={row.stock}
+                                  placeholder="Not offered"
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    clearFieldError("sizes");
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      variants: prev.variants.map((item) =>
+                                        item.clientKey === variant.clientKey
+                                          ? {
+                                              ...item,
+                                              sizes: item.sizes.map((s, i) =>
+                                                i === sIdx ? { ...s, stock: val } : s
+                                              ),
+                                            }
+                                          : item
+                                      ),
+                                    }));
+                                  }}
+                                  className="field-input"
+                                />
+                              </td>
+                              <td className="py-2 pr-4 max-w-[160px]">
+                                <label
+                                  htmlFor={`variant-${vIdx}-size-threshold-${row.size}`}
+                                  className="sr-only"
+                                >
+                                  Low-stock threshold for{" "}
+                                  {variant.color || `colour ${vIdx + 1}`} size {row.size}
+                                </label>
+                                <input
+                                  id={`variant-${vIdx}-size-threshold-${row.size}`}
+                                  type="number"
+                                  inputMode="numeric"
+                                  min="0"
+                                  max="1000"
+                                  step="1"
+                                  value={row.lowStockThreshold}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    clearFieldError("sizes");
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      variants: prev.variants.map((item) =>
+                                        item.clientKey === variant.clientKey
+                                          ? {
+                                              ...item,
+                                              sizes: item.sizes.map((s, i) =>
+                                                i === sIdx
+                                                  ? { ...s, lowStockThreshold: val }
+                                                  : s
+                                              ),
+                                            }
+                                          : item
+                                      ),
+                                    }));
+                                  }}
+                                  className="field-input"
+                                />
+                              </td>
+                              <td className="py-2 text-xs font-medium text-muted-foreground whitespace-nowrap">
+                                {stateLabel}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </TabsContent>
@@ -1973,6 +2463,55 @@ export default function AdminProductForm() {
           </button>
         </div>
       </div>
+
+      {/* Remove Colour Confirmation Dialog */}
+      <Dialog
+        open={removeVariantTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoveVariantTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove colour?</DialogTitle>
+            <DialogDescription>
+              {removeVariantTarget?.isSaved
+                ? `Removing "${removeVariantTarget.label}" will unpublish this colour variant from the storefront when you save. Its size rows and stock history are kept and never deleted.`
+                : `Remove "${removeVariantTarget?.label}" from this product form?`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <button
+              type="button"
+              onClick={() => setRemoveVariantTarget(null)}
+              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!removeVariantTarget) return;
+                clearFieldError("variants");
+                clearFieldError("sizes");
+                setForm((prev) => {
+                  if (prev.variants.length <= 1) return prev;
+                  return {
+                    ...prev,
+                    variants: prev.variants.filter(
+                      (v) => v.clientKey !== removeVariantTarget.clientKey
+                    ),
+                  };
+                });
+                setRemoveVariantTarget(null);
+              }}
+              className="button-primary text-xs px-5 py-2"
+            >
+              {removeVariantTarget?.isSaved ? "Unpublish colour" : "Remove colour"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Image Confirmation Dialog */}
       <Dialog

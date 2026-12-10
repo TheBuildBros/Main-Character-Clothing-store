@@ -53,12 +53,14 @@ export const NavMegaMenu = memo(function NavMegaMenu({
         </div>
 
         {/* Grouped Columns */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-8 lg:gap-12">
-          {columns.map((column) => (
-            <div key={column.heading} className="space-y-4">
-              <h3 className="text-xs font-medium uppercase tracking-widest text-muted-foreground border-b border-black/10 dark:border-white/10 pb-2">
-                {column.heading}
-              </h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12">
+          {columns.map((column, colIndex) => (
+            <div key={column.id ?? column.heading ?? colIndex} className="space-y-4">
+              {column.heading && (
+                <h3 className="text-xs font-medium uppercase tracking-widest text-muted-foreground border-b border-black/10 dark:border-white/10 pb-2">
+                  {column.heading}
+                </h3>
+              )}
               <ul className="space-y-2.5">
                 {column.links.map((link) => {
                   const isActive = currentPath === link.href;
@@ -67,10 +69,14 @@ export const NavMegaMenu = memo(function NavMegaMenu({
                       <Link
                         href={link.href}
                         onClick={onClose}
-                        className={`group flex items-center justify-between text-sm font-normal tracking-wide py-1 transition-colors ${
+                        className={`group flex items-center justify-between text-sm tracking-wide py-1 transition-colors ${
+                          column.heading ? "font-normal" : "font-medium"
+                        } ${
                           isActive
                             ? "text-[#1e6bff] dark:text-[#4fa3ff]"
-                            : "text-muted-foreground hover:text-black dark:hover:text-white"
+                            : column.heading
+                              ? "text-muted-foreground hover:text-black dark:hover:text-white"
+                              : "text-foreground hover:text-[#1e6bff] dark:hover:text-[#4fa3ff]"
                         }`}
                       >
                         <span className="relative">

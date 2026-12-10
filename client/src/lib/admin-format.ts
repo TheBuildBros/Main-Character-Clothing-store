@@ -1,4 +1,5 @@
 import { formatPrice } from "@/store/Storefront";
+import { CATEGORY_LABELS } from "@shared/product-config";
 
 export function formatPaise(paise: number): string {
   return formatPrice(Math.round(paise) / 100);
@@ -85,15 +86,14 @@ export const PAYMENT_STATUS_LABELS: Record<string, string> = {
 
 export const CATEGORY_FILTER_OPTIONS = [
   { value: "", label: "All product types" },
-  { value: "jeans", label: "Denim" },
-  { value: "other-bottoms", label: "Trousers" },
-  { value: "shirt", label: "Shirts" },
-  { value: "t-shirt", label: "T-Shirts" },
-  { value: "jersey", label: "Jerseys" },
-  { value: "jacket", label: "Jackets" },
-  { value: "shacket", label: "Shackets" },
-  { value: "accessories", label: "Accessories" },
-  { value: "knitwear", label: "Hoodies" },
+  { value: "jeans", label: CATEGORY_LABELS.jeans },
+  { value: "other-bottoms", label: CATEGORY_LABELS["other-bottoms"] },
+  { value: "shirt", label: CATEGORY_LABELS.shirt },
+  { value: "t-shirt", label: CATEGORY_LABELS["t-shirt"] },
+  { value: "jacket", label: CATEGORY_LABELS.jacket },
+  { value: "shacket", label: CATEGORY_LABELS.shacket },
+  { value: "knitwear", label: CATEGORY_LABELS.knitwear },
+  { value: "accessories", label: CATEGORY_LABELS.accessories },
 ] as const;
 
 export const TAG_FILTER_OPTIONS = [
