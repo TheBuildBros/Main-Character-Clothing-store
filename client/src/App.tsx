@@ -35,7 +35,9 @@ const AdminCustomerDetail = lazy(
 );
 const AdminInventory = lazy(() => import("./pages/admin/AdminInventory"));
 const AdminCarousel = lazy(() => import("./pages/admin/AdminCarousel"));
-const AdminHomepage = lazy(() => import("./pages/admin/AdminHomepage"));
+const AdminCoinCarousel = lazy(
+  () => import("./pages/admin/AdminCoinCarousel")
+);
 const AdminActivity = lazy(() => import("./pages/admin/AdminActivity"));
 
 function StoreRouteFallback() {
@@ -94,7 +96,8 @@ function AdminRoutes() {
             <Route path="/admin/customers/:id" component={AdminCustomerDetail} />
             <Route path="/admin/inventory" component={AdminInventory} />
             <Route path="/admin/carousel" component={AdminCarousel} />
-            <Route path="/admin/homepage" component={AdminHomepage} />
+            <Route path="/admin/coin-carousel" component={AdminCoinCarousel} />
+            <Route path="/admin/homepage">{() => <Redirect to="/admin/coin-carousel" replace />}</Route>
             <Route path="/admin/activity" component={AdminActivity} />
             <Route component={NotFound} />
           </Switch>

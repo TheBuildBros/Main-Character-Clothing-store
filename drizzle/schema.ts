@@ -531,3 +531,27 @@ export const productVariants = pgTable(
 );
 
 export type ProductVariant = typeof productVariants.$inferSelect;
+
+export const coinCarouselImages = pgTable(
+  "coin_carousel_images",
+  {
+    id: serial("id").primaryKey(),
+    url: text("url").notNull(),
+    storagePath: text("storage_path").default("").notNull(),
+    alt: varchar("alt", { length: 200 })
+      .default("Main Character coin photograph")
+      .notNull(),
+    position: integer("position").default(0).notNull(),
+    isActive: boolean("is_active").default(true).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("coin_carousel_images_active_position_idx").on(
+      table.isActive,
+      table.position
+    ),
+  ]
+);
+
+export type CoinCarouselImage = typeof coinCarouselImages.$inferSelect;

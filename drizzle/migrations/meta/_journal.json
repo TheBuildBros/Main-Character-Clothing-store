@@ -106,6 +106,20 @@
       "when": 1796876507902,
       "tag": "0014_strong_pandemic",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796900721942,
+      "tag": "0015_cool_deathbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796904176573,
+      "tag": "0016_align_coin_carousel_columns",
+      "breakpoints": true
     }
   ]
 }

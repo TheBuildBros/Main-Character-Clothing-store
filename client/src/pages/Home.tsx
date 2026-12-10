@@ -15,6 +15,7 @@ const EASE_CURVE = [0.22, 1, 0.36, 1] as const;
 const DEFAULT_COIN_IMAGE_URL = "/images/main-character-1.webp";
 const DEFAULT_COIN_IMAGE_WIDTH = 3840;
 const DEFAULT_COIN_IMAGE_HEIGHT = 2160;
+const COIN_SLIDE_INTERVAL_MS = 5000;
 
 const storeGalleryPhotos = [
   {
@@ -83,19 +84,82 @@ export default function Home() {
   const heroRef = useRef<HTMLElement>(null);
   const shouldReduceMotion = useReducedMotion();
   const { catalogProducts } = useStore();
-  const coinImageQuery = trpc.adminHomepage.getCoinImage.useQuery(undefined, {
+  const coinSlidesQuery = trpc.adminCoinCarousel.getActive.useQuery(undefined, {
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const [failedCoinImageUrl, setFailedCoinImageUrl] = useState<string | null>(
-    null
+  const [failedCoinSlideIds, setFailedCoinSlideIds] = useState<Set<number>>(
+    () => new Set()
+  );
+  const [coinSlideIndex, setCoinSlideIndex] = useState(0);
+  const [isTabHidden, setIsTabHidden] = useState(() =>
+    typeof document !== "undefined" ? document.hidden : false
   );
 
-  const remoteCoinImageUrl = coinImageQuery.data?.url ?? null;
-  const coinImageSrc =
-    remoteCoinImageUrl && failedCoinImageUrl !== remoteCoinImageUrl
-      ? remoteCoinImageUrl
-      : DEFAULT_COIN_IMAGE_URL;
+  const activeCoinSlides = useMemo(() => {
+    const rows = coinSlidesQuery.data ?? [];
+    return rows.filter(
+      (slide) =>
+        typeof slide.url === "string" &&
+        slide.url.trim().length > 0 &&
+        !failedCoinSlideIds.has(slide.id)
+    );
+  }, [coinSlidesQuery.data, failedCoinSlideIds]);
+
+  const currentCoinSlideIndex =
+    shouldReduceMotion || activeCoinSlides.length <= 1
+      ? 0
+      : coinSlideIndex % activeCoinSlides.length;
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const handleVisibilityChange = () => {
+      setIsTabHidden(document.hidden);
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (activeCoinSlides.length <= 1) {
+      setCoinSlideIndex(0);
+      return;
+    }
+    setCoinSlideIndex((prev) => prev % activeCoinSlides.length);
+  }, [activeCoinSlides.length]);
+
+  useEffect(() => {
+    if (shouldReduceMotion || isTabHidden || activeCoinSlides.length <= 1) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setCoinSlideIndex((prev) => (prev + 1) % activeCoinSlides.length);
+    }, COIN_SLIDE_INTERVAL_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [activeCoinSlides.length, isTabHidden, shouldReduceMotion]);
+
+  useEffect(() => {
+    if (shouldReduceMotion || activeCoinSlides.length <= 1) return;
+    const nextIndex = (currentCoinSlideIndex + 1) % activeCoinSlides.length;
+    const nextUrl = activeCoinSlides[nextIndex]?.url;
+    if (!nextUrl || typeof window === "undefined") return;
+    const preloader = new Image();
+    preloader.decoding = "async";
+    preloader.src = nextUrl;
+  }, [activeCoinSlides, currentCoinSlideIndex, shouldReduceMotion]);
+
+  const handleCoinSlideError = (slideId: number) => {
+    setFailedCoinSlideIds((prev) => {
+      if (prev.has(slideId)) return prev;
+      const next = new Set(prev);
+      next.add(slideId);
+      return next;
+    });
+  };
 
   useEffect(() => {
     void import("@google/model-viewer");
@@ -146,18 +210,36 @@ export default function Home() {
           style={shouldReduceMotion ? undefined : { y: imageY, scale: imageScale }}
           className="absolute inset-0 w-full h-full will-change-transform"
         >
-          <img
-            src={coinImageSrc}
-            alt="主人公 — Wear the point of view"
-            width={DEFAULT_COIN_IMAGE_WIDTH}
-            height={DEFAULT_COIN_IMAGE_HEIGHT}
-            onError={() => {
-              if (coinImageSrc !== DEFAULT_COIN_IMAGE_URL) {
-                setFailedCoinImageUrl(coinImageSrc);
-              }
-            }}
-            className="w-full h-full object-cover object-[56%_22%] sm:object-[50%_28%]"
-          />
+          {activeCoinSlides.length === 0 ? (
+            <img
+              src={DEFAULT_COIN_IMAGE_URL}
+              alt="主人公 — Wear the point of view"
+              width={DEFAULT_COIN_IMAGE_WIDTH}
+              height={DEFAULT_COIN_IMAGE_HEIGHT}
+              decoding="async"
+              className="w-full h-full object-cover object-[56%_22%] sm:object-[50%_28%]"
+            />
+          ) : (
+            activeCoinSlides.map((slide, idx) => {
+              const isActive = idx === currentCoinSlideIndex;
+              return (
+                <img
+                  key={slide.id}
+                  src={slide.url}
+                  alt={slide.alt.trim() || "主人公 — Wear the point of view"}
+                  width={DEFAULT_COIN_IMAGE_WIDTH}
+                  height={DEFAULT_COIN_IMAGE_HEIGHT}
+                  decoding="async"
+                  loading={idx === 0 ? "eager" : "lazy"}
+                  aria-hidden={!isActive}
+                  onError={() => handleCoinSlideError(slide.id)}
+                  className={`coin-carousel-slide object-cover object-[56%_22%] sm:object-[50%_28%]${
+                    isActive ? " coin-carousel-slide--active" : ""
+                  }`}
+                />
+              );
+            })
+          )}
         </motion.div>
 
         {/* Subtle Electric Blue Scrim */}

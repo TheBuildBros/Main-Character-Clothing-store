@@ -2888,6 +2888,25 @@
 }
 
 /* Hero Wordmark & 3D Coin */
+.coin-carousel-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 600ms ease-in-out;
+}
+
+.coin-carousel-slide--active {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coin-carousel-slide {
+    transition: none;
+  }
+}
+
 .hero-wordmark {
   position: relative;
   display: inline-block;

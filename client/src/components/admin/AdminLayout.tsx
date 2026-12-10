@@ -4,8 +4,8 @@ import {
   ArrowLeft,
   BarChart3,
   Boxes,
+  Disc,
   History,
-  Home,
   Images,
   LogOut,
   Menu,
@@ -36,7 +36,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: "Customers", href: "/admin/customers", icon: Users },
   { label: "Inventory", href: "/admin/inventory", icon: Boxes },
   { label: "Hero Carousel", href: "/admin/carousel", icon: Images },
-  { label: "Homepage", href: "/admin/homepage", icon: Home },
+  { label: "Coin carousel", href: "/admin/coin-carousel", icon: Disc },
   { label: "Activity", href: "/admin/activity", icon: History },
 ];
 

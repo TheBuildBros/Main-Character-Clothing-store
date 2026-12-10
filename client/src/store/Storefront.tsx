@@ -1670,9 +1670,19 @@ export function ProductRail({
   );
 }
 
-export function Footer() {
+export function Footer({
+  extraBottomPadding = false,
+}: {
+  extraBottomPadding?: boolean;
+}) {
   return (
-    <footer className="relative z-[1] bg-gradient-to-br from-[#002b99] via-[#0057ff] to-[#0094ff] text-white px-4 sm:px-8 lg:px-16 pt-12 pb-8">
+    <footer
+      className={`relative z-[1] bg-gradient-to-br from-[#002b99] via-[#0057ff] to-[#0094ff] text-white px-4 sm:px-8 lg:px-16 pt-12 ${
+        extraBottomPadding
+          ? "pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-24"
+          : "pb-8"
+      }`}
+    >
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-8 pb-10">
           <div>
@@ -1739,6 +1749,8 @@ export function Footer() {
 
 export function StoreLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
+  const cleanPath = location.replace(/\/$/, "") || "/";
+  const isContactsPage = cleanPath === "/contacts";
   const {
     bag,
     bagDrawerOpen,
@@ -1790,7 +1802,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       <ScrollProgressBar />
       <Navbar />
       <main className="relative z-[1] page-enter flex-1">{children}</main>
-      <Footer />
+      <Footer extraBottomPadding={isContactsPage} />
       <BagDrawer
         isOpen={bagDrawerOpen}
         onClose={closeBagDrawer}
@@ -1801,7 +1813,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
         onUpdateQuantity={setQuantity}
         onRemove={removeFromBag}
       />
-      <FloatingWhatsAppButton />
+      {isContactsPage && <FloatingWhatsAppButton />}
     </div>
   );
 }

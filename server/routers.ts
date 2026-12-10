@@ -16,6 +16,7 @@ import { adminRouter } from "./admin";
 import { adminAnalyticsRouter } from "./admin-analytics";
 import { adminAuthRouter } from "./admin-auth";
 import { adminCarouselRouter } from "./admin-carousel";
+import { adminCoinCarouselRouter } from "./admin-coin-carousel";
 import { adminCustomersRouter } from "./admin-customers";
 import { adminHomepageRouter } from "./admin-homepage";
 import { adminInventoryRouter } from "./admin-inventory";
@@ -138,6 +139,7 @@ export const appRouter = router({
   adminAuth: adminAuthRouter,
   adminAnalytics: adminAnalyticsRouter,
   adminCarousel: adminCarouselRouter,
+  adminCoinCarousel: adminCoinCarouselRouter,
   adminHomepage: adminHomepageRouter,
   adminOrders: adminOrdersRouter,
   adminProducts: adminProductsRouter,

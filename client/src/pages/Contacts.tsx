@@ -72,7 +72,7 @@ export default function Contacts() {
         </div>
       </ScrollReveal>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 pb-12 sm:pb-6">
         {/* 1. Business details */}
         <ScrollReveal>
           <section
