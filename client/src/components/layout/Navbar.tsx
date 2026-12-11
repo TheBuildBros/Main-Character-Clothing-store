@@ -76,7 +76,7 @@ export function Navbar({ className = "", brandWordmark = "主人公 文化" }: N
               ref={searchTriggerRef}
               type="button"
               onClick={() => setIsSearchDrawerOpen(true)}
-              className="navbar-icon-btn shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-foreground/85 hover:text-[#0057ff] dark:hover:text-[#6cb8ff] hover:bg-[#0057ff]/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              className="navbar-icon-btn navbar-mobile-hide shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-foreground/85 hover:text-[#0057ff] dark:hover:text-[#6cb8ff] hover:bg-[#0057ff]/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
               aria-label="Search products"
             >
               <Search size={18} />
@@ -108,7 +108,7 @@ export function Navbar({ className = "", brandWordmark = "主人公 文化" }: N
 
             <Link
               href="/account"
-              className="navbar-icon-btn shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-foreground/85 hover:text-[#0057ff] dark:hover:text-[#6cb8ff] hover:bg-[#0057ff]/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              className="navbar-icon-btn navbar-mobile-hide shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-foreground/85 hover:text-[#0057ff] dark:hover:text-[#6cb8ff] hover:bg-[#0057ff]/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
               aria-label="Account"
             >
               <UserRound size={18} />
