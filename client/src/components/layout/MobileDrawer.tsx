@@ -27,7 +27,7 @@ interface MobileDrawerProps {
   brandWordmark?: string;
 }
 
-export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: MobileDrawerProps) {
+export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公 文化" }: MobileDrawerProps) {
   const [location, navigate] = useLocation();
   const shouldReduceMotion = useReducedMotion();
   const { count, favorites, theme, toggleTheme, catalogProducts } = useStore();
@@ -238,10 +238,18 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                 <Link
                   href="/"
                   onClick={onClose}
-                  className="brand-wordmark font-bold text-lg tracking-wider"
-                  lang="ja"
+                  className="flex flex-col items-start gap-1 min-w-0"
+                  aria-label="主人公 文化 — main character cultr"
                 >
-                  {brandWordmark}
+                  <span
+                    className="brand-wordmark brand-ja text-lg tracking-wider"
+                    lang="ja"
+                  >
+                    {brandWordmark}
+                  </span>
+                  <span className="shop-name-en block text-[9px] leading-none tracking-[0.04em] text-muted-foreground whitespace-nowrap">
+                    main character cultr
+                  </span>
                 </Link>
                 <button
                   type="button"
@@ -278,10 +286,10 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                     <Link
                       href={homeConfig.href || "/"}
                       onClick={onClose}
-                      className={`block py-2 text-sm font-medium uppercase tracking-wider transition-colors ${
+                      className={`block py-2 text-sm uppercase tracking-wider transition-colors ${
                         isNavItemActive(homeConfig, location)
-                          ? "text-[#1e6bff] dark:text-[#4fa3ff]"
-                          : "text-foreground hover:text-[#1e6bff]"
+                          ? "font-bold text-[#1e6bff] dark:text-[#4fa3ff]"
+                          : "font-semibold text-foreground hover:text-[#1e6bff]"
                       }`}
                     >
                       {homeConfig.label}
@@ -294,11 +302,11 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                   {/* Essentials Accordion */}
                   {essentialsConfig && essentialsConfig.columns && (
                     <AccordionItem value="essentials" className="border-b border-black/5 dark:border-white/5">
-                      <AccordionTrigger className="py-3 text-sm font-medium uppercase tracking-wider hover:no-underline hover:text-[#1e6bff]">
+                      <AccordionTrigger className="py-3 text-sm font-semibold uppercase tracking-wider hover:no-underline hover:text-[#1e6bff]">
                         <span
                           className={
                             isNavItemActive(essentialsConfig, location)
-                              ? "text-[#1e6bff] dark:text-[#4fa3ff]"
+                              ? "font-bold text-[#1e6bff] dark:text-[#4fa3ff]"
                               : ""
                           }
                         >
@@ -320,13 +328,11 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                                     href={link.href}
                                     onClick={onClose}
                                     className={`text-sm block py-1 transition-colors ${
-                                      column.heading ? "font-normal" : "font-medium"
-                                    } ${
                                       location === link.href
-                                        ? "text-[#1e6bff] dark:text-[#4fa3ff]"
+                                        ? "font-bold text-[#1e6bff] dark:text-[#4fa3ff]"
                                         : column.heading
-                                          ? "text-muted-foreground hover:text-foreground"
-                                          : "text-foreground hover:text-[#1e6bff]"
+                                          ? "font-semibold text-muted-foreground hover:text-foreground"
+                                          : "font-semibold text-foreground hover:text-[#1e6bff]"
                                     }`}
                                   >
                                     {link.label}
@@ -343,11 +349,11 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                   {/* Limited Accordion */}
                   {limitedConfig && limitedConfig.items && (
                     <AccordionItem value="limited" className="border-b border-black/5 dark:border-white/5">
-                      <AccordionTrigger className="py-3 text-sm font-medium uppercase tracking-wider hover:no-underline hover:text-[#1e6bff]">
+                      <AccordionTrigger className="py-3 text-sm font-semibold uppercase tracking-wider hover:no-underline hover:text-[#1e6bff]">
                         <span
                           className={
                             isNavItemActive(limitedConfig, location)
-                              ? "text-[#1e6bff] dark:text-[#4fa3ff]"
+                              ? "font-bold text-[#1e6bff] dark:text-[#4fa3ff]"
                               : ""
                           }
                         >
@@ -365,8 +371,8 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                                   item.highlight
                                     ? "font-bold text-foreground border-t border-black/10 dark:border-white/10 pt-3 mt-2"
                                     : location === item.href
-                                      ? "text-[#1e6bff] font-normal dark:text-[#4fa3ff]"
-                                      : "text-muted-foreground font-normal hover:text-foreground"
+                                      ? "text-[#1e6bff] font-bold dark:text-[#4fa3ff]"
+                                      : "text-muted-foreground font-semibold hover:text-foreground"
                                 }`}
                               >
                                 <span className="flex items-center gap-2">
@@ -403,10 +409,10 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                     <Link
                       href={contactConfig.href || "/contacts"}
                       onClick={onClose}
-                      className={`block py-2 text-sm font-medium uppercase tracking-wider transition-colors ${
+                      className={`block py-2 text-sm uppercase tracking-wider transition-colors ${
                         isNavItemActive(contactConfig, location)
-                          ? "text-[#1e6bff] dark:text-[#4fa3ff]"
-                          : "text-foreground hover:text-[#1e6bff]"
+                          ? "font-bold text-[#1e6bff] dark:text-[#4fa3ff]"
+                          : "font-semibold text-foreground hover:text-[#1e6bff]"
                       }`}
                     >
                       {contactConfig.label}
@@ -417,7 +423,7 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                 {/* 5. Filters Section (at the bottom, after Contact) */}
                 <Accordion type="multiple" className="w-full">
                   <AccordionItem value="filters" className="border-b border-black/5 dark:border-white/5">
-                    <AccordionTrigger className="py-3 text-sm font-medium uppercase tracking-wider hover:no-underline hover:text-[#1e6bff]">
+                    <AccordionTrigger className="py-3 text-sm font-semibold uppercase tracking-wider hover:no-underline hover:text-[#1e6bff]">
                       <span className="flex items-center gap-2">
                         <SlidersHorizontal size={14} />
                         <span>Filters</span>
@@ -464,7 +470,7 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                 <Link
                   href="/account"
                   onClick={onClose}
-                  className="flex items-center gap-2 text-foreground hover:text-[#1e6bff] transition-colors font-medium text-xs tracking-wider uppercase"
+                  className="flex items-center gap-2 text-foreground hover:text-[#1e6bff] transition-colors font-semibold text-xs tracking-wider uppercase"
                 >
                   <UserRound size={16} />
                   <span>Your Account</span>
@@ -473,7 +479,7 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                 <Link
                   href="/wishlist"
                   onClick={onClose}
-                  className="flex items-center gap-1.5 text-foreground hover:text-[#1e6bff] transition-colors font-medium text-xs tracking-wider uppercase"
+                  className="flex items-center gap-1.5 text-foreground hover:text-[#1e6bff] transition-colors font-semibold text-xs tracking-wider uppercase"
                 >
                   <Heart size={16} />
                   <span>Wishlist ({favorites.length})</span>
@@ -482,7 +488,7 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
                 <Link
                   href="/bag"
                   onClick={onClose}
-                  className="flex items-center gap-1.5 text-foreground hover:text-[#1e6bff] transition-colors font-medium text-xs tracking-wider uppercase"
+                  className="flex items-center gap-1.5 text-foreground hover:text-[#1e6bff] transition-colors font-semibold text-xs tracking-wider uppercase"
                 >
                   <ShoppingBag size={16} />
                   <span>Bag ({count})</span>
@@ -499,7 +505,8 @@ export function MobileDrawer({ isOpen, onClose, brandWordmark = "主人公" }: M
               </button>
 
               <p className="text-[10px] text-muted-foreground/70 pt-1">
-                © 2026 主人公. Main Character Clothing.
+                © 2026 <span className="brand-ja" lang="ja">主人公 文化</span>.{" "}
+                <span className="shop-name-en">main character cultr</span>.
               </p>
             </div>
           </motion.div>

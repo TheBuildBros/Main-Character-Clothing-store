@@ -76,7 +76,7 @@ const storeGalleryPhotos = [
 
 export default function Home() {
   useMeta({
-    title: "MainCharacterCulture | Clothing store in Coimbatore",
+    title: "main character cultr | Clothing store in Coimbatore",
     description:
       "Denim, trousers, shirts, drop shoulders, jackets, shackets, hoodies and accessories, made for the way you show up. Shop online or visit us in Saravanampatti, Coimbatore.",
   });
@@ -204,7 +204,7 @@ export default function Home() {
       <section
         ref={heroRef}
         className="relative w-full min-h-[calc(100svh-64px)] sm:min-h-[calc(100svh-72px)] overflow-hidden flex items-center justify-center bg-[#00298f] text-white"
-        aria-label="主人公"
+        aria-label="主人公 文化"
       >
         <motion.div
           style={shouldReduceMotion ? undefined : { y: imageY, scale: imageScale }}
@@ -213,7 +213,7 @@ export default function Home() {
           {activeCoinSlides.length === 0 ? (
             <img
               src={DEFAULT_COIN_IMAGE_URL}
-              alt="主人公 — Wear the point of view"
+              alt="主人公 文化 — Wear the point of view"
               width={DEFAULT_COIN_IMAGE_WIDTH}
               height={DEFAULT_COIN_IMAGE_HEIGHT}
               decoding="async"
@@ -226,7 +226,7 @@ export default function Home() {
                 <img
                   key={slide.id}
                   src={slide.url}
-                  alt={slide.alt.trim() || "主人公 — Wear the point of view"}
+                  alt={slide.alt.trim() || "主人公 文化 — Wear the point of view"}
                   width={DEFAULT_COIN_IMAGE_WIDTH}
                   height={DEFAULT_COIN_IMAGE_HEIGHT}
                   decoding="async"
@@ -289,11 +289,11 @@ export default function Home() {
             </div>
 
             <div className="flex flex-col items-center gap-2.5 sm:gap-4">
-              <h1 lang="ja" className="hero-wordmark m-0 leading-[0.92]">
-                主人公<span>。</span>
+              <h1 lang="ja" className="hero-wordmark brand-ja m-0 leading-[0.92]">
+                主人公 文化<span>。</span>
               </h1>
-              <p className="hero-subtitle font-display font-semibold leading-[1.5] uppercase text-white/95 drop-shadow-[0_2px_12px_rgba(6,24,61,0.45)]">
-                MAIN CHARACTER CULTURE
+              <p className="hero-subtitle shop-name-en font-semibold leading-[1.5] uppercase text-white/95 drop-shadow-[0_2px_12px_rgba(6,24,61,0.45)]">
+                main character cultr
               </p>
             </div>
           </motion.div>
@@ -326,7 +326,7 @@ export default function Home() {
       <section className="px-4 sm:px-8 lg:px-16 py-10 sm:py-14">
         <ScrollReveal>
           <div className="max-w-5xl mx-auto rounded-xl border border-[var(--line)] bg-[var(--surface-2)] dark:bg-[#0e131f] px-6 sm:px-12 py-12 sm:py-16 text-center">
-            <h2 className="font-display text-[30px] sm:text-5xl lg:text-[54px] font-semibold tracking-[-0.025em] leading-[1.12] text-[var(--text)] mb-8">
+            <h2 className="font-display text-[30px] sm:text-5xl lg:text-[54px] font-bold tracking-[-0.025em] leading-[1.12] text-[var(--text)] mb-8">
               Not dressed for the part.
               <br />
               <span className="text-[var(--blue)] dark:text-[#7fb0ff]">
@@ -360,7 +360,7 @@ export default function Home() {
               </div>
               <Link
                 href="/contacts"
-                className="inline-flex items-center gap-2 px-6 min-h-[44px] rounded-lg border border-[#0057ff]/30 text-[#071430] dark:text-[#e6ebf4] hover:border-[var(--blue)] hover:bg-[#0057ff]/[0.06] hover:text-[var(--blue)] dark:hover:text-[#7fb0ff] font-display text-sm font-medium transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
+                className="inline-flex items-center gap-2 px-6 min-h-[44px] rounded-lg border border-[#0057ff]/30 text-[#071430] dark:text-[#e6ebf4] hover:border-[var(--blue)] hover:bg-[#0057ff]/[0.06] hover:text-[var(--blue)] dark:hover:text-[#7fb0ff] font-display text-sm font-semibold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
               >
                 <span>Find a store</span>
                 <ArrowRight size={16} aria-hidden="true" />

@@ -49,7 +49,7 @@ interface ProductRow {
 
 export default function AdminProducts() {
   useMeta({
-    title: "Admin | MainCharacterCulture — Products",
+    title: "Admin | main character cultr — Products",
     robots: "noindex, nofollow",
   });
 
@@ -205,7 +205,7 @@ export default function AdminProducts() {
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/20 bg-white/80 dark:bg-white/10 text-xs font-display font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/20 bg-white/80 dark:bg-white/10 text-xs font-display font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
             >
               <X size={14} aria-hidden="true" />
               <span>Clear filters</span>
@@ -227,7 +227,7 @@ export default function AdminProducts() {
           <div>
             <label
               htmlFor="admin-products-search"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               Search name or slug
             </label>
@@ -251,7 +251,7 @@ export default function AdminProducts() {
           <div>
             <label
               htmlFor="admin-products-category"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               Category
             </label>
@@ -273,7 +273,7 @@ export default function AdminProducts() {
           <div>
             <label
               htmlFor="admin-products-status"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               Status
             </label>
@@ -292,7 +292,7 @@ export default function AdminProducts() {
           <div>
             <label
               htmlFor="admin-products-stock"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               Stock
             </label>
@@ -343,7 +343,7 @@ export default function AdminProducts() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground">
+                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 text-[11px] font-display font-semibold uppercase tracking-wider text-muted-foreground">
                     <th className="py-3.5 px-4">Product</th>
                     <th className="py-3.5 px-4">Slug</th>
                     <th className="py-3.5 px-4">Category</th>
@@ -393,7 +393,7 @@ export default function AdminProducts() {
                         {row.category === "jersey" ? (
                           <span className="inline-flex items-center gap-1.5">
                             <span>Jersey</span>
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-display font-semibold uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                               Hidden category
                             </span>
                           </span>
@@ -412,7 +412,7 @@ export default function AdminProducts() {
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-normal whitespace-nowrap">
                         {formatPaise(row.pricePaise)}
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -420,18 +420,18 @@ export default function AdminProducts() {
                           {row.totalStock.toLocaleString("en-IN")}
                         </div>
                         {row.totalStock === 0 ? (
-                          <span className="text-[10px] font-display font-bold uppercase tracking-wider text-muted-foreground">
+                          <span className="text-[10px] font-display font-semibold uppercase tracking-wider text-muted-foreground">
                             Out
                           </span>
                         ) : row.lowStock ? (
-                          <span className="text-[10px] font-display font-bold uppercase tracking-wider text-[#0057ff] dark:text-[#6cb8ff]">
+                          <span className="text-[10px] font-display font-semibold uppercase tracking-wider text-[#0057ff] dark:text-[#6cb8ff]">
                             Low
                           </span>
                         ) : null}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-display font-bold uppercase tracking-wider border ${
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold uppercase tracking-wider border ${
                             row.isPublished
                               ? "bg-[#0057ff]/15 text-[#0033b3] dark:text-[#7fb8ff] border-[#0057ff]/30"
                               : "bg-[var(--surface-2)] text-[var(--muted)] border-[var(--line)]"
@@ -448,7 +448,7 @@ export default function AdminProducts() {
                             row.tags.map((t) => (
                               <span
                                 key={t}
-                                className="px-2 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-[#0057ff]/8 text-[#0057ff] dark:text-[#6cb8ff] border border-[#0057ff]/15"
+                                className="px-2 py-0.5 rounded-full text-[10px] font-display font-semibold uppercase tracking-wider bg-[#0057ff]/8 text-[#0057ff] dark:text-[#6cb8ff] border border-[#0057ff]/15"
                               >
                                 {TAG_LABELS[t] ?? t}
                               </span>
@@ -461,7 +461,7 @@ export default function AdminProducts() {
                           <Link
                             href={`/admin/products/${row.id}`}
                             aria-label={`Edit ${row.name}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#0057ff]/20 text-xs font-display font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#0057ff]/20 text-xs font-display font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                           >
                             <Pencil size={13} aria-hidden="true" />
                             <span>Edit</span>
@@ -470,7 +470,7 @@ export default function AdminProducts() {
                             type="button"
                             disabled={togglingId === row.id}
                             onClick={() => handleTogglePublished(row)}
-                            className="px-2.5 py-1.5 rounded-lg border border-[#0057ff]/20 text-xs font-display font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                            className="px-2.5 py-1.5 rounded-lg border border-[#0057ff]/20 text-xs font-display font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                           >
                             {togglingId === row.id
                               ? "..."
@@ -504,7 +504,7 @@ export default function AdminProducts() {
                   type="button"
                   disabled={loadingMore}
                   onClick={handleLoadMore}
-                  className="px-5 py-2 rounded-full border border-[#0057ff]/25 bg-white/80 dark:bg-white/10 font-display text-xs font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                  className="px-5 py-2 rounded-full border border-[#0057ff]/25 bg-white/80 dark:bg-white/10 font-display text-xs font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                 >
                   {loadingMore ? "Loading..." : "Load more"}
                 </button>
@@ -541,7 +541,7 @@ export default function AdminProducts() {
           <div className="space-y-2 py-2">
             <label
               htmlFor="list-delete-confirm-slug"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground"
             >
               Product slug
             </label>
@@ -563,7 +563,7 @@ export default function AdminProducts() {
                 setDeleteTarget(null);
                 setConfirmSlug("");
               }}
-              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
             >
               Cancel
             </button>

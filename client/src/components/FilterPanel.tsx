@@ -186,7 +186,7 @@ export function FilterPanel({
               <button
                 key={opt.value}
                 type="button"
-                className={`text-[13px] font-medium px-3 py-1.5 rounded-lg border transition-colors ${
+                className={`text-[13px] font-normal px-3 py-1.5 rounded-lg border transition-colors ${
                   sort === opt.value
                     ? "bg-[var(--blue)] border-[var(--blue)] text-white"
                     : "border-[var(--line)] text-[var(--text)] hover:border-[var(--blue)]"
@@ -216,7 +216,7 @@ export function FilterPanel({
                 <button
                   key={item}
                   type="button"
-                  className={`text-[13px] font-medium px-3 py-1.5 rounded-lg border transition-colors ${
+                  className={`text-[13px] font-normal px-3 py-1.5 rounded-lg border transition-colors ${
                     category === item
                       ? "bg-[var(--blue)] border-[var(--blue)] text-white"
                       : "border-[var(--line)] text-[var(--text)] hover:border-[var(--blue)]"
@@ -240,10 +240,10 @@ export function FilterPanel({
               <button
                 key={item}
                 type="button"
-                className={`min-w-9 h-8 text-[13px] font-medium px-2.5 flex items-center justify-center rounded-lg border transition-colors ${
+                className={`min-w-9 h-8 text-[13px] px-2.5 flex items-center justify-center rounded-lg border transition-colors ${
                   size === item
-                    ? "bg-[var(--blue)] border-[var(--blue)] text-white"
-                    : "border-[var(--line)] text-[var(--text)] hover:border-[var(--blue)]"
+                    ? "font-semibold bg-[var(--blue)] border-[var(--blue)] text-white"
+                    : "font-medium border-[var(--line)] text-[var(--text)] hover:border-[var(--blue)]"
                 }`}
                 onClick={() => onSizeChange(size === item ? "" : item)}
               >
@@ -298,7 +298,7 @@ export function FilterPanel({
                 <button
                   key={opt.value}
                   type="button"
-                  className={`text-[13px] font-medium px-3 py-1.5 rounded-lg border transition-colors ${
+                  className={`text-[13px] font-normal px-3 py-1.5 rounded-lg border transition-colors ${
                     availability === opt.value
                       ? "bg-[var(--blue)] border-[var(--blue)] text-white"
                       : "border-[var(--line)] text-[var(--text)] hover:border-[var(--blue)]"

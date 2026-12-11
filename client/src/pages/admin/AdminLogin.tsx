@@ -269,7 +269,7 @@ export function AdminLoginForm({
 
 export default function AdminLogin() {
   useMeta({
-    title: "Admin | MainCharacterCulture — Sign in",
+    title: "Admin | main character cultr — Sign in",
     robots: "noindex, nofollow",
   });
 
@@ -277,9 +277,12 @@ export default function AdminLogin() {
     <main className="min-h-screen flex items-center justify-center px-4 py-12 bg-background text-foreground">
       <div className="glass-card w-full max-w-md px-6 sm:px-8 py-8 sm:py-10">
         <div className="flex flex-col items-center text-center mb-7">
-          <div className="flex items-center justify-center mb-5">
-            <span className="brand-wordmark text-lg font-extrabold" lang="ja">
-              主人公
+          <div className="flex flex-col items-center justify-center gap-1.5 mb-5">
+            <span className="brand-wordmark brand-ja text-lg" lang="ja">
+              主人公 文化
+            </span>
+            <span className="shop-name-en block text-[10px] leading-none tracking-[0.04em] text-muted-foreground whitespace-nowrap">
+              main character cultr
             </span>
           </div>
 

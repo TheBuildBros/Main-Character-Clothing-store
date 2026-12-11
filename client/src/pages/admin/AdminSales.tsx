@@ -102,7 +102,7 @@ function ChartCard({
     <section className="glass-card p-5 sm:p-6 flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-display text-base sm:text-lg font-bold tracking-tight text-foreground m-0">
+          <h3 className="font-display text-base sm:text-lg font-semibold tracking-tight text-foreground m-0">
             {title}
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5 mb-0">{subtitle}</p>
@@ -111,7 +111,7 @@ function ChartCard({
           type="button"
           aria-pressed={showTable}
           onClick={onToggleTable}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#0057ff]/20 bg-white/80 dark:bg-white/10 text-xs font-display font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] dark:hover:text-[#6cb8ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#0057ff]/20 bg-white/80 dark:bg-white/10 text-xs font-display font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] dark:hover:text-[#6cb8ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
         >
           {showTable ? (
             <>
@@ -149,7 +149,7 @@ function ChartCard({
 
 export default function AdminSales() {
   useMeta({
-    title: "Admin | MainCharacterCulture — Sales",
+    title: "Admin | main character cultr — Sales",
     robots: "noindex, nofollow",
   });
 
@@ -326,7 +326,7 @@ export default function AdminSales() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setRange(opt.value)}
-                className={`px-4 py-2 rounded-full font-display text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2 ${
+                className={`px-4 py-2 rounded-full font-display text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2 ${
                   active
                     ? "bg-[#0057ff] text-white shadow-[0_6px_18px_rgba(0,87,255,0.28)]"
                     : "bg-white/80 dark:bg-white/10 text-foreground border border-[#0057ff]/20 hover:border-[#0057ff] hover:text-[#0057ff]"
@@ -343,7 +343,7 @@ export default function AdminSales() {
             <div>
               <label
                 htmlFor="sales-from-date"
-                className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+                className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
               >
                 From date (IST)
               </label>
@@ -358,7 +358,7 @@ export default function AdminSales() {
             <div>
               <label
                 htmlFor="sales-to-date"
-                className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+                className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
               >
                 To date (IST)
               </label>
@@ -474,7 +474,7 @@ export default function AdminSales() {
               return (
                 <div key={card.label} className="glass-card p-5 flex flex-col gap-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    <span className="font-display text-xs font-medium uppercase tracking-wider text-muted-foreground">
                       {card.label}
                     </span>
                     <span className="w-9 h-9 rounded-full bg-[#0057ff]/10 text-[#0057ff] dark:text-[#6cb8ff] flex items-center justify-center">
@@ -518,7 +518,7 @@ export default function AdminSales() {
           table={
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="border-b border-[var(--line)] text-xs font-display uppercase tracking-wider text-muted-foreground">
+                <tr className="border-b border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider text-muted-foreground">
                   <th className="py-2 pr-4">Date (IST)</th>
                   <th className="py-2 text-right">Revenue</th>
                 </tr>
@@ -527,7 +527,7 @@ export default function AdminSales() {
                 {timeseries.map((row) => (
                   <tr key={row.date} className="border-b border-[var(--line)]/60">
                     <td className="py-2 pr-4">{row.date}</td>
-                    <td className="py-2 text-right font-semibold">
+                    <td className="py-2 text-right font-normal">
                       {formatPaise(row.revenuePaise)}
                     </td>
                   </tr>
@@ -574,7 +574,7 @@ export default function AdminSales() {
           table={
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="border-b border-[var(--line)] text-xs font-display uppercase tracking-wider text-muted-foreground">
+                <tr className="border-b border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider text-muted-foreground">
                   <th className="py-2 pr-4">Date (IST)</th>
                   <th className="py-2 text-right">Orders</th>
                 </tr>
@@ -583,7 +583,7 @@ export default function AdminSales() {
                 {timeseries.map((row) => (
                   <tr key={row.date} className="border-b border-[var(--line)]/60">
                     <td className="py-2 pr-4">{row.date}</td>
-                    <td className="py-2 text-right font-semibold">
+                    <td className="py-2 text-right font-normal">
                       {row.orderCount.toLocaleString("en-IN")}
                     </td>
                   </tr>
@@ -619,7 +619,7 @@ export default function AdminSales() {
           table={
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="border-b border-[var(--line)] text-xs font-display uppercase tracking-wider text-muted-foreground">
+                <tr className="border-b border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider text-muted-foreground">
                   <th className="py-2 pr-4">Product type</th>
                   <th className="py-2 pr-4 text-right">Units</th>
                   <th className="py-2 text-right">Revenue</th>
@@ -628,11 +628,11 @@ export default function AdminSales() {
               <tbody>
                 {categoryData.map((row) => (
                   <tr key={row.category} className="border-b border-[var(--line)]/60">
-                    <td className="py-2 pr-4 font-medium">{row.label}</td>
+                    <td className="py-2 pr-4 font-normal">{row.label}</td>
                     <td className="py-2 pr-4 text-right">
                       {row.units.toLocaleString("en-IN")}
                     </td>
-                    <td className="py-2 text-right font-semibold">
+                    <td className="py-2 text-right font-normal">
                       {formatPaise(row.revenuePaise)}
                     </td>
                   </tr>
@@ -679,7 +679,7 @@ export default function AdminSales() {
           table={
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="border-b border-[var(--line)] text-xs font-display uppercase tracking-wider text-muted-foreground">
+                <tr className="border-b border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider text-muted-foreground">
                   <th className="py-2 pr-4">Payment method</th>
                   <th className="py-2 pr-4 text-right">Orders</th>
                   <th className="py-2 text-right">Revenue</th>
@@ -691,11 +691,11 @@ export default function AdminSales() {
                     key={row.paymentMethod}
                     className="border-b border-[var(--line)]/60"
                   >
-                    <td className="py-2 pr-4 font-medium">{row.label}</td>
+                    <td className="py-2 pr-4 font-normal">{row.label}</td>
                     <td className="py-2 pr-4 text-right">
                       {row.orderCount.toLocaleString("en-IN")}
                     </td>
-                    <td className="py-2 text-right font-semibold">
+                    <td className="py-2 text-right font-normal">
                       {formatPaise(row.revenuePaise)}
                     </td>
                   </tr>
@@ -761,7 +761,7 @@ export default function AdminSales() {
             <tbody>
               {topProductsData.map((row) => (
                 <tr key={row.slug} className="border-b border-[var(--line)]/60">
-                  <td className="py-2 pr-4 font-medium">{row.name}</td>
+                  <td className="py-2 pr-4 font-normal">{row.name}</td>
                   <td className="py-2 pr-4 text-xs text-muted-foreground">
                     {row.slug}
                   </td>

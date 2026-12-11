@@ -55,7 +55,7 @@ const NEXT_TRANSITIONS: Record<OrderStatusValue, OrderStatusValue[]> = {
 
 export default function AdminOrderDetail() {
   useMeta({
-    title: "Admin | MainCharacterCulture — Order detail",
+    title: "Admin | main character cultr — Order detail",
     robots: "noindex, nofollow",
   });
 
@@ -263,7 +263,7 @@ export default function AdminOrderDetail() {
                   setConfirmNote("");
                   setConfirmTarget("returned");
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[#0057ff]/25 bg-white/85 dark:bg-white/10 font-display text-xs font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[#0057ff]/25 bg-white/85 dark:bg-white/10 font-display text-xs font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
               >
                 <RotateCcw size={15} aria-hidden="true" />
                 <span>Mark as returned</span>
@@ -279,7 +279,7 @@ export default function AdminOrderDetail() {
                   setConfirmNote("");
                   setConfirmTarget("cancelled");
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[#0057ff]/25 bg-white/85 dark:bg-white/10 font-display text-xs font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[#0057ff]/25 bg-white/85 dark:bg-white/10 font-display text-xs font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
               >
                 <XCircle size={15} aria-hidden="true" />
                 <span>Cancel order</span>
@@ -309,7 +309,7 @@ export default function AdminOrderDetail() {
           noValidate
         >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-base font-bold m-0">
+            <h3 className="font-display text-base font-semibold m-0">
               Shipment details
             </h3>
             <button
@@ -324,7 +324,7 @@ export default function AdminOrderDetail() {
             <div>
               <label
                 htmlFor="ship-courier-name"
-                className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+                className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
               >
                 Courier name <span className="text-[#1e6bff]">*</span>
               </label>
@@ -342,7 +342,7 @@ export default function AdminOrderDetail() {
             <div>
               <label
                 htmlFor="ship-tracking-number"
-                className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+                className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
               >
                 AWB number <span className="text-[#1e6bff]">*</span>
               </label>
@@ -361,7 +361,7 @@ export default function AdminOrderDetail() {
             <div className="sm:col-span-2">
               <label
                 htmlFor="ship-note"
-                className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+                className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
               >
                 Note (optional)
               </label>
@@ -380,7 +380,7 @@ export default function AdminOrderDetail() {
             <button
               type="button"
               onClick={() => setShowShipForm(false)}
-              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
             >
               Cancel
             </button>
@@ -401,7 +401,7 @@ export default function AdminOrderDetail() {
         <div className="lg:col-span-2 space-y-6">
           {/* Items Card */}
           <section className="glass-card p-5 sm:p-6 space-y-4">
-            <h3 className="font-display text-base font-bold tracking-tight m-0">
+            <h3 className="font-display text-base font-semibold tracking-tight m-0">
               Items ({order.items.reduce((sum, i) => sum + i.quantity, 0)})
             </h3>
             <div className="divide-y divide-[var(--line)]/60">
@@ -468,7 +468,7 @@ export default function AdminOrderDetail() {
 
           {/* Status Timeline */}
           <section className="glass-card p-5 sm:p-6 space-y-4">
-            <h3 className="font-display text-base font-bold tracking-tight m-0">
+            <h3 className="font-display text-base font-semibold tracking-tight m-0">
               Status timeline
             </h3>
             {order.statusHistory.length === 0 ? (
@@ -513,7 +513,7 @@ export default function AdminOrderDetail() {
           <section className="glass-card p-5 sm:p-6 space-y-3">
             <div className="flex items-center gap-2">
               <MapPin size={16} className="text-[#0057ff]" aria-hidden="true" />
-              <h3 className="font-display text-base font-bold tracking-tight m-0">
+              <h3 className="font-display text-base font-semibold tracking-tight m-0">
                 Shipping address
               </h3>
             </div>
@@ -562,7 +562,7 @@ export default function AdminOrderDetail() {
           <section className="glass-card p-5 sm:p-6 space-y-3">
             <div className="flex items-center gap-2">
               <CreditCard size={16} className="text-[#0057ff]" aria-hidden="true" />
-              <h3 className="font-display text-base font-bold tracking-tight m-0">
+              <h3 className="font-display text-base font-semibold tracking-tight m-0">
                 Payment
               </h3>
             </div>
@@ -627,7 +627,7 @@ export default function AdminOrderDetail() {
           <div className="space-y-2 py-2">
             <label
               htmlFor="confirm-status-note"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground"
             >
               Reason / note (optional)
             </label>
@@ -646,7 +646,7 @@ export default function AdminOrderDetail() {
             <button
               type="button"
               onClick={() => setConfirmTarget(null)}
-              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
             >
               Keep order
             </button>

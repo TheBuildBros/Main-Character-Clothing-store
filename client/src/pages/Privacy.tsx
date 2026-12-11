@@ -17,9 +17,9 @@ import { ScrollReveal } from "@/components/MotionPrimitives";
 
 export default function Privacy() {
   useMeta({
-    title: "Privacy Policy | Main Character Culture",
+    title: "Privacy Policy | main character cultr",
     description:
-      "How Main Character Culture collects, uses, stores, and protects customer information when you visit our website or purchase our products.",
+      "How main character cultr collects, uses, stores, and protects customer information when you visit our website or purchase our products.",
   });
 
   return (
@@ -36,11 +36,11 @@ export default function Privacy() {
 
       <ScrollReveal>
         <div className="mb-10 sm:mb-12">
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-3 text-[var(--text)]">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mb-3 text-[var(--text)]">
             Privacy Policy
           </h1>
           <p className="text-[15px] text-[var(--muted)] max-w-3xl leading-relaxed m-0">
-            Main Character Culture respects the privacy of our customers. This
+            main character cultr respects the privacy of our customers. This
             Privacy Policy explains how we collect, use, store and protect
             customer information when they visit our website or purchase our
             products.
@@ -150,7 +150,7 @@ export default function Privacy() {
                 providers.
               </p>
               <p className="m-0">
-                Main Character Culture does not intend to collect or store
+                main character cultr does not intend to collect or store
                 customers&apos; complete card details, UPI PINs or banking
                 passwords.
               </p>
@@ -356,7 +356,7 @@ export default function Privacy() {
             </div>
 
             <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
-              Main Character Culture reserves the right to update this Privacy
+              main character cultr reserves the right to update this Privacy
               Policy when necessary. Updated versions will be published on our
               website.
             </p>
@@ -386,7 +386,7 @@ export default function Privacy() {
 
             <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
               For privacy-related questions or concerns, customers can contact
-              Main Character Culture through the{" "}
+              main character cultr through the{" "}
               <Link
                 href="/contacts"
                 className="font-semibold text-[var(--blue)] dark:text-[#7fb0ff] hover:underline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"

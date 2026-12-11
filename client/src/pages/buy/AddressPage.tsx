@@ -174,9 +174,9 @@ function validateAddress(
 
 export default function AddressPage() {
   useMeta({
-    title: "Checkout | MainCharacterCulture",
+    title: "Checkout | main character cultr",
     description:
-      "Complete your order securely. Confirm your delivery address, review the pieces in your bag, and place your MainCharacterCulture order.",
+      "Complete your order securely. Confirm your delivery address, review the pieces in your bag, and place your main character cultr order.",
     robots: "noindex, nofollow",
   });
 
@@ -583,7 +583,7 @@ export default function AddressPage() {
           <span className="text-[13px] font-medium text-[var(--muted)]">
             Step 1 of 3
           </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1 text-[var(--text)]">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-1 text-[var(--text)]">
             Delivery address
           </h1>
         </div>
@@ -748,7 +748,7 @@ export default function AddressPage() {
           <section className="glass-card p-6 sm:p-8">
             {isSignedIn && (
               <div className="mb-5 pb-4 border-b border-[var(--line)] flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-display text-lg font-bold tracking-tight text-[var(--text)] m-0">
+                <h2 className="font-display text-lg font-semibold tracking-tight text-[var(--text)] m-0">
                   {selectedAddressId !== null
                     ? "Selected delivery address"
                     : "New delivery address"}

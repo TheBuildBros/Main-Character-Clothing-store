@@ -1464,7 +1464,7 @@ export function ProductCard({
                         setSelectedCardSize(firstSize);
                         setCardNotice("");
                       }}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-normal transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
                         isDisabled
                           ? "border-[var(--line)] opacity-45 cursor-not-allowed line-through text-[var(--muted)]"
                           : isSelected
@@ -1505,12 +1505,12 @@ export function ProductCard({
                           setSelectedCardSize(row.size);
                           setCardNotice("");
                         }}
-                        className={`min-w-7 h-6 px-1.5 rounded border text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
+                        className={`min-w-7 h-6 px-1.5 rounded border text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
                           isSizeSoldOut
-                            ? "border-[var(--line)] text-[var(--muted)] opacity-45 line-through cursor-not-allowed"
+                            ? "font-medium border-[var(--line)] text-[var(--muted)] opacity-45 line-through cursor-not-allowed"
                             : isSizeSelected
-                            ? "border-[var(--blue)] bg-[var(--blue)] text-white cursor-pointer"
-                            : "border-[var(--line)] text-[var(--text)] hover:border-[var(--blue)] cursor-pointer"
+                            ? "font-semibold border-[var(--blue)] bg-[var(--blue)] text-white cursor-pointer"
+                            : "font-medium border-[var(--line)] text-[var(--text)] hover:border-[var(--blue)] cursor-pointer"
                         }`}
                       >
                         {formatSizeLabel(row.size)}
@@ -1602,7 +1602,7 @@ export function ProductCard({
           {cardNotice && (
             <p
               role="status"
-              className="mt-1.5 text-[12px] font-medium text-[var(--muted)]"
+              className="mt-1.5 text-[12px] font-normal text-[var(--muted)]"
             >
               {cardNotice}
             </p>
@@ -1689,16 +1689,19 @@ export function Footer({
           <div>
             <Link
               href="/"
-              className="brand-logo-link footer-brand-logo inline-flex items-center"
-              aria-label="主人公 Home"
+              className="brand-logo-link footer-brand-logo inline-flex flex-col !items-start gap-1.5"
+              aria-label="主人公 文化 — main character cultr Home"
             >
-              <span className="brand-wordmark" lang="ja">主人公</span>
+              <span className="brand-wordmark brand-ja" lang="ja">主人公 文化</span>
+              <span className="shop-name-en block text-[10px] sm:text-xs leading-none tracking-[0.05em] text-white/85 whitespace-nowrap">
+                main character cultr
+              </span>
             </Link>
             <p className="text-sm text-white/75 mt-3 font-normal">
               Wear the point of view.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm font-medium text-white/85">
+          <div className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm font-normal text-white/85">
             <Link href="/collections" className="hover:text-white transition-colors">
               Shop all
             </Link>
@@ -1738,7 +1741,10 @@ export function Footer({
           </div>
         </div>
         <div className="border-t border-white/15 pt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-white/65">
-          <span>© 2026 主人公</span>
+          <span>
+            © 2026 <span className="brand-ja" lang="ja">主人公 文化</span> ·{" "}
+            <span className="shop-name-en">main character cultr</span>
+          </span>
           <Link href="/contacts" className="hover:text-white transition-colors">
             Contact &amp; Studio Appointments
           </Link>
@@ -1764,25 +1770,25 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     const clean = location.replace(/\/$/, "") || "/";
     if (clean === "/") {
-      document.title = "主人公 — Wear the point of view";
+      document.title = "main character cultr | Clothing store in Coimbatore";
     } else if (clean === "/collections") {
-      document.title = "Collections — 主人公";
+      document.title = "Collections — main character cultr";
     } else if (clean === "/bag") {
-      document.title = "Your Bag — 主人公";
+      document.title = "Your Bag — main character cultr";
     } else if (clean === "/wishlist") {
-      document.title = "Wishlist — 主人公";
+      document.title = "Wishlist — main character cultr";
     } else if (clean === "/account") {
-      document.title = "Account — 主人公";
+      document.title = "Account — main character cultr";
     } else if (clean === "/contacts") {
-      document.title = "Contact us | MainCharacterCulture";
+      document.title = "Contact us | main character cultr";
     } else if (clean === "/address") {
-      document.title = "Delivery Address — 主人公";
+      document.title = "Delivery Address — main character cultr";
     } else if (clean === "/confirm") {
-      document.title = "Confirm Order — 主人公";
+      document.title = "Confirm Order — main character cultr";
     } else if (clean === "/payments") {
-      document.title = "Payment — 主人公";
+      document.title = "Payment — main character cultr";
     } else if (!clean.startsWith("/product/") && !clean.startsWith("/shop/") && !clean.startsWith("/limited/")) {
-      document.title = "主人公";
+      document.title = "主人公 文化 — main character cultr";
     }
   }, [location]);
 

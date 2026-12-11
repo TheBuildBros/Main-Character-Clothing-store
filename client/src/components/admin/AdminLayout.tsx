@@ -84,10 +84,10 @@ function SidebarNav({
             href={item.href}
             onClick={onNavigate}
             aria-current={isActive ? "page" : undefined}
-            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display text-xs font-bold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2 ${
+            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display text-xs uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2 ${
               isActive
-                ? "bg-gradient-to-r from-[#0047ff] to-[#0095ff] text-white shadow-[0_8px_20px_rgba(0,87,255,0.28)]"
-                : "text-foreground/80 hover:text-[#0057ff] dark:hover:text-[#6cb8ff] hover:bg-[#0057ff]/8"
+                ? "font-bold bg-gradient-to-r from-[#0047ff] to-[#0095ff] text-white shadow-[0_8px_20px_rgba(0,87,255,0.28)]"
+                : "font-medium text-foreground/80 hover:text-[#0057ff] dark:hover:text-[#6cb8ff] hover:bg-[#0057ff]/8"
             }`}
           >
             <Icon size={17} aria-hidden="true" />
@@ -139,14 +139,17 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <div className="h-16 px-5 border-b border-[#0057ff]/15 flex items-center justify-between gap-2">
           <Link
             href="/admin"
-            className="flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] rounded-md"
-            aria-label="主人公 Admin home"
+            className="flex flex-col items-start gap-0.5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] rounded-md"
+            aria-label="主人公 文化 main character cultr Admin home"
           >
-            <span className="brand-wordmark text-base font-extrabold" lang="ja">
-              主人公
+            <span className="brand-wordmark brand-ja text-base" lang="ja">
+              主人公 文化
+            </span>
+            <span className="shop-name-en block text-[7.5px] leading-none tracking-[0.02em] text-muted-foreground whitespace-nowrap">
+              main character cultr
             </span>
           </Link>
-          <span className="px-2 py-0.5 rounded-full text-[9px] font-display font-bold uppercase tracking-widest bg-[#0057ff]/12 text-[#0057ff] dark:text-[#6cb8ff] border border-[#0057ff]/20">
+          <span className="px-2 py-0.5 rounded-full text-[9px] font-display font-semibold uppercase tracking-widest bg-[#0057ff]/12 text-[#0057ff] dark:text-[#6cb8ff] border border-[#0057ff]/20">
             Admin
           </span>
         </div>
@@ -158,7 +161,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <div className="p-4 border-t border-[#0057ff]/15">
           <Link
             href="/"
-            className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-wider text-muted-foreground hover:text-[#0057ff] dark:hover:text-[#6cb8ff] hover:bg-[#0057ff]/8 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+            className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-display font-medium uppercase tracking-wider text-muted-foreground hover:text-[#0057ff] dark:hover:text-[#6cb8ff] hover:bg-[#0057ff]/8 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
           >
             <ArrowLeft size={15} aria-hidden="true" />
             <span>Back to store</span>
@@ -189,10 +192,15 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 >
                   <SheetHeader className="h-16 px-5 border-b border-[#0057ff]/15 flex-row items-center justify-between space-y-0">
                     <SheetTitle className="flex items-center gap-2 text-base">
-                      <span className="brand-wordmark font-extrabold" lang="ja">
-                        主人公
+                      <span className="flex flex-col items-start gap-0.5 min-w-0">
+                        <span className="brand-wordmark brand-ja" lang="ja">
+                          主人公 文化
+                        </span>
+                        <span className="shop-name-en block text-[7.5px] leading-none tracking-[0.02em] text-muted-foreground whitespace-nowrap">
+                          main character cultr
+                        </span>
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-display font-bold uppercase tracking-widest bg-[#0057ff]/12 text-[#0057ff] dark:text-[#6cb8ff]">
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-display font-semibold uppercase tracking-widest bg-[#0057ff]/12 text-[#0057ff] dark:text-[#6cb8ff]">
                         Admin
                       </span>
                     </SheetTitle>
@@ -207,7 +215,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                     <Link
                       href="/"
                       onClick={() => setMobileNavOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-wider text-muted-foreground hover:text-[#0057ff] dark:hover:text-[#6cb8ff] hover:bg-[#0057ff]/8 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                      className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-display font-medium uppercase tracking-wider text-muted-foreground hover:text-[#0057ff] dark:hover:text-[#6cb8ff] hover:bg-[#0057ff]/8 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                     >
                       <ArrowLeft size={15} aria-hidden="true" />
                       <span>Back to store</span>
@@ -224,7 +232,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
           <div className="flex items-center gap-3 sm:gap-4 shrink-0">
             <span
-              className="hidden sm:inline-block text-xs font-semibold text-muted-foreground"
+              className="hidden sm:inline-block text-xs font-medium text-muted-foreground"
               aria-label="Signed in admin username"
             >
               {adminUsername}
@@ -233,7 +241,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               type="button"
               onClick={handleSignOut}
               disabled={logoutMutation.isPending}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/20 bg-white/80 dark:bg-white/10 font-display text-[11px] font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] dark:hover:text-[#6cb8ff] transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/20 bg-white/80 dark:bg-white/10 font-display text-[11px] font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] dark:hover:text-[#6cb8ff] transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2"
             >
               <LogOut size={14} aria-hidden="true" />
               <span>{logoutMutation.isPending ? "Signing out..." : "Sign out"}</span>

@@ -15,9 +15,9 @@ import { ScrollReveal } from "@/components/MotionPrimitives";
 
 export default function RefundPolicy() {
   useMeta({
-    title: "Refund, Return & Replacement Policy | Main Character Culture",
+    title: "Refund, Return & Replacement Policy | main character cultr",
     description:
-      "Refund, exchange, replacement, and product-specific warranty policy for Main Character Culture.",
+      "Refund, exchange, replacement, and product-specific warranty policy for main character cultr.",
   });
 
   return (
@@ -34,11 +34,11 @@ export default function RefundPolicy() {
 
       <ScrollReveal>
         <div className="mb-10 sm:mb-12">
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-3 text-[var(--text)]">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mb-3 text-[var(--text)]">
             Refund, Return &amp; Replacement Policy
           </h1>
-          <p className="text-[15px] text-[var(--muted)] max-w-2xl leading-relaxed m-0">
-            Main Character Culture
+          <p className="shop-name-en text-[15px] text-[var(--muted)] max-w-2xl leading-relaxed m-0">
+            main character cultr
           </p>
         </div>
       </ScrollReveal>
@@ -67,7 +67,7 @@ export default function RefundPolicy() {
 
             <div className="space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
               <p className="m-0">
-                Main Character Culture does not offer cash refunds or payment
+                main character cultr does not offer cash refunds or payment
                 reversals for purchased products.
               </p>
               <p className="m-0">
@@ -263,7 +263,7 @@ export default function RefundPolicy() {
 
             <div className="space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
               <p className="m-0">
-                Customers must contact Main Character Culture with their
+                Customers must contact main character cultr with their
                 purchase details and clear product photographs or videos.
               </p>
               <p className="m-0">

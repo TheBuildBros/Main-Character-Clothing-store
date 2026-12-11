@@ -34,9 +34,9 @@ function getPostAuthRedirectPath(search: string): string {
 
 export default function Account() {
   useMeta({
-    title: "Your account | MainCharacterCulture",
+    title: "Your account | main character cultr",
     description:
-      "Sign in or create an account to save your addresses, wishlist and orders. Manage your MainCharacterCulture profile and deliveries here.",
+      "Sign in or create an account to save your addresses, wishlist and orders. Manage your main character cultr profile and deliveries here.",
     robots: "noindex, nofollow",
   });
 
@@ -813,7 +813,7 @@ export default function Account() {
                     </label>
                     <button
                       type="button"
-                      className="field-hint-tag hover:text-[#1e6bff] cursor-pointer bg-transparent border-0 p-0"
+                      className="field-hint-tag !font-semibold hover:text-[#1e6bff] cursor-pointer bg-transparent border-0 p-0"
                       onClick={() => {
                         setMode("forgot");
                         setForgotStep("request");
@@ -1265,7 +1265,7 @@ export default function Account() {
                     aria-describedby={
                       shouldShowError("otp") ? "account-otp-error" : "account-otp-helper"
                     }
-                    className={`field-input h-14 text-center text-2xl font-mono font-bold tracking-[0.45em] ${
+                    className={`field-input h-14 text-center text-2xl !font-bold tracking-[0.45em] ${
                       shouldShowError("otp") ? "field-error" : ""
                     }`}
                   />
@@ -1447,7 +1447,7 @@ export default function Account() {
                     aria-describedby={
                       shouldShowError("otp") ? "account-otp-error" : undefined
                     }
-                    className={`field-input text-center text-lg tracking-[0.25em] font-mono ${
+                    className={`field-input text-center text-lg tracking-[0.25em] !font-bold ${
                       shouldShowError("otp") ? "field-error" : ""
                     }`}
                   />
@@ -1731,12 +1731,15 @@ export default function Account() {
               }}
             >
               <div className="flex items-center justify-between gap-4 mb-6">
-                <div className="flex items-center">
+                <div className="flex flex-col items-start gap-1">
                   <span
-                    className="brand-wordmark text-base font-extrabold"
+                    className="brand-wordmark brand-ja text-base"
                     lang="ja"
                   >
-                    主人公
+                    主人公 文化
+                  </span>
+                  <span className="shop-name-en block text-[9px] leading-none tracking-[0.04em] text-muted-foreground whitespace-nowrap">
+                    main character cultr
                   </span>
                 </div>
                 <button

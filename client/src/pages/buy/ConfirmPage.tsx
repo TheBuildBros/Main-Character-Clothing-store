@@ -23,9 +23,9 @@ const STANDARD_DELIVERY_CHARGE = 199;
 
 export default function ConfirmPage() {
   useMeta({
-    title: "Checkout | MainCharacterCulture",
+    title: "Checkout | main character cultr",
     description:
-      "Complete your order securely. Confirm your delivery address, review the pieces in your bag, and place your MainCharacterCulture order.",
+      "Complete your order securely. Confirm your delivery address, review the pieces in your bag, and place your main character cultr order.",
     robots: "noindex, nofollow",
   });
 
@@ -102,7 +102,7 @@ export default function ConfirmPage() {
           <span className="text-[13px] font-medium text-[var(--muted)]">
             Step 2 of 3
           </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1 text-[var(--text)]">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-1 text-[var(--text)]">
             Confirm details
           </h1>
         </div>
@@ -130,7 +130,7 @@ export default function ConfirmPage() {
                 </span>
                 <h2
                   id="confirm-step-deliver"
-                  className="font-display text-lg sm:text-xl font-bold tracking-tight text-[var(--text)] m-0"
+                  className="font-display text-lg sm:text-xl font-semibold tracking-tight text-[var(--text)] m-0"
                 >
                   Deliver to
                 </h2>
@@ -199,7 +199,7 @@ export default function ConfirmPage() {
                 </span>
                 <h2
                   id="confirm-step-items"
-                  className="font-display text-lg sm:text-xl font-bold tracking-tight text-[var(--text)] m-0"
+                  className="font-display text-lg sm:text-xl font-semibold tracking-tight text-[var(--text)] m-0"
                 >
                   Order items
                 </h2>
@@ -239,15 +239,15 @@ export default function ConfirmPage() {
                       <div className="min-w-0 flex flex-col gap-1">
                         <Link
                           href={`/product/${line.product.id}`}
-                          className="font-display text-sm sm:text-base font-bold text-[var(--text)] hover:text-[var(--blue)] transition-colors truncate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                          className="font-display text-sm sm:text-base font-semibold text-[var(--text)] hover:text-[var(--blue)] transition-colors truncate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
                         >
                           {line.product.name}
                         </Link>
-                        <p className="m-0 text-[13px] text-[var(--muted)]">
-                          Size: <span className="text-[var(--text)] font-medium">{formatSizeLabel(line.size)}</span>
+                        <p className="m-0 text-[13px] font-normal text-[var(--muted)]">
+                          Size: <span className="text-[var(--text)] font-normal">{formatSizeLabel(line.size)}</span>
                           {" · "}
                           Color:{" "}
-                          <span className="text-[var(--text)] font-medium">
+                          <span className="text-[var(--text)] font-normal">
                             {displayColor}
                           </span>
                         </p>

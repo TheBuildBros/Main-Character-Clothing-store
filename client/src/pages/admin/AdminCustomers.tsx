@@ -26,7 +26,7 @@ interface CustomerRow {
 
 export default function AdminCustomers() {
   useMeta({
-    title: "Admin | MainCharacterCulture — Customers",
+    title: "Admin | main character cultr — Customers",
     robots: "noindex, nofollow",
   });
 
@@ -118,7 +118,7 @@ export default function AdminCustomers() {
           <div className="sm:col-span-2">
             <label
               htmlFor="admin-customers-search"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               Search name, email, or phone
             </label>
@@ -152,7 +152,7 @@ export default function AdminCustomers() {
           <div>
             <label
               htmlFor="admin-customers-sort"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               Sort by
             </label>
@@ -205,7 +205,7 @@ export default function AdminCustomers() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground">
+                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 text-[11px] font-display font-semibold uppercase tracking-wider text-muted-foreground">
                     <th className="py-3.5 px-4">Name</th>
                     <th className="py-3.5 px-4">Email</th>
                     <th className="py-3.5 px-4">Phone</th>
@@ -222,7 +222,7 @@ export default function AdminCustomers() {
                       onClick={() => setLocation(`/admin/customers/${row.id}`)}
                       className="border-b border-[var(--line)]/60 hover:bg-[#0057ff]/5 transition-colors cursor-pointer"
                     >
-                      <td className="py-3.5 px-4 font-semibold whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-normal whitespace-nowrap">
                         <Link
                           href={`/admin/customers/${row.id}`}
                           onClick={(e) => e.stopPropagation()}
@@ -241,10 +241,10 @@ export default function AdminCustomers() {
                           <span className="text-muted-foreground">Not added</span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-medium whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-right font-normal whitespace-nowrap">
                         {row.orderCount.toLocaleString("en-IN")}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-semibold whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-right font-normal whitespace-nowrap">
                         {formatPaise(row.totalSpentPaise)}
                       </td>
                       <td className="py-3.5 px-4 text-xs text-muted-foreground whitespace-nowrap">
@@ -265,7 +265,7 @@ export default function AdminCustomers() {
                   type="button"
                   disabled={loadingMore}
                   onClick={handleLoadMore}
-                  className="px-5 py-2 rounded-full border border-[#0057ff]/25 bg-white/80 dark:bg-white/10 font-display text-xs font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                  className="px-5 py-2 rounded-full border border-[#0057ff]/25 bg-white/80 dark:bg-white/10 font-display text-xs font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                 >
                   {loadingMore ? "Loading..." : "Load more"}
                 </button>

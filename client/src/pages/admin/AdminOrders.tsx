@@ -44,7 +44,7 @@ const ORDER_PAYMENT_FILTER_OPTIONS: ReadonlyArray<{
 
 export default function AdminOrders() {
   useMeta({
-    title: "Admin | MainCharacterCulture — Orders",
+    title: "Admin | main character cultr — Orders",
     robots: "noindex, nofollow",
   });
 
@@ -114,7 +114,7 @@ export default function AdminOrders() {
           <button
             type="button"
             onClick={clearFilters}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/20 bg-white/80 dark:bg-white/10 text-xs font-display font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/20 bg-white/80 dark:bg-white/10 text-xs font-display font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
           >
             <X size={14} aria-hidden="true" />
             <span>Clear filters</span>
@@ -137,7 +137,7 @@ export default function AdminOrders() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setStatus(chip.value)}
-                className={`px-3.5 py-1.5 rounded-full font-display text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2 ${
+                className={`px-3.5 py-1.5 rounded-full font-display text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] focus-visible:ring-offset-2 ${
                   active
                     ? "bg-[#0057ff] text-white shadow-[0_6px_16px_rgba(0,87,255,0.26)]"
                     : "bg-white/80 dark:bg-white/10 text-foreground border border-[#0057ff]/20 hover:border-[#0057ff] hover:text-[#0057ff]"
@@ -153,7 +153,7 @@ export default function AdminOrders() {
           <div className="sm:col-span-2 lg:col-span-1">
             <label
               htmlFor="admin-orders-search"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               Order # or phone
             </label>
@@ -177,7 +177,7 @@ export default function AdminOrders() {
           <div>
             <label
               htmlFor="admin-orders-payment"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               Payment method
             </label>
@@ -200,7 +200,7 @@ export default function AdminOrders() {
           <div>
             <label
               htmlFor="admin-orders-from"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               From date (IST)
             </label>
@@ -216,7 +216,7 @@ export default function AdminOrders() {
           <div>
             <label
               htmlFor="admin-orders-to"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               To date (IST)
             </label>
@@ -264,7 +264,7 @@ export default function AdminOrders() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground">
+                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 text-[11px] font-display font-semibold uppercase tracking-wider text-muted-foreground">
                     <th className="py-3.5 px-4">Order #</th>
                     <th className="py-3.5 px-4">Customer</th>
                     <th className="py-3.5 px-4 text-right">Items</th>
@@ -285,7 +285,7 @@ export default function AdminOrders() {
                       }
                       className="border-b border-[var(--line)]/60 hover:bg-[#0057ff]/5 transition-colors cursor-pointer"
                     >
-                      <td className="py-3.5 px-4 font-display font-bold whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-display font-normal whitespace-nowrap">
                         <Link
                           href={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
                           onClick={(e) => e.stopPropagation()}
@@ -295,7 +295,7 @@ export default function AdminOrders() {
                         </Link>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-medium text-foreground">
+                        <div className="font-normal text-foreground">
                           {order.customerName || "—"}
                         </div>
                         <div className="text-xs text-muted-foreground">
@@ -305,7 +305,7 @@ export default function AdminOrders() {
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         {order.itemCount}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-semibold whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-right font-normal whitespace-nowrap">
                         {formatPaise(order.totalPaise)}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap text-xs">
@@ -314,7 +314,7 @@ export default function AdminOrders() {
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-display font-bold uppercase tracking-wider border ${getStatusBadgeClass(
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold uppercase tracking-wider border ${getStatusBadgeClass(
                             order.status
                           )}`}
                         >
@@ -344,7 +344,7 @@ export default function AdminOrders() {
                         prev.length > 1 ? prev.slice(0, -1) : prev
                       )
                     }
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#0057ff]/20 text-xs font-display font-bold uppercase tracking-wider disabled:opacity-40 hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#0057ff]/20 text-xs font-display font-semibold uppercase tracking-wider disabled:opacity-40 hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                   >
                     <ChevronLeft size={14} aria-hidden="true" />
                     <span>Previous</span>
@@ -357,7 +357,7 @@ export default function AdminOrders() {
                         setCursorStack((prev) => [...prev, nextCursor]);
                       }
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#0057ff]/20 text-xs font-display font-bold uppercase tracking-wider disabled:opacity-40 hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#0057ff]/20 text-xs font-display font-semibold uppercase tracking-wider disabled:opacity-40 hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                   >
                     <span>Next</span>
                     <ChevronRight size={14} aria-hidden="true" />

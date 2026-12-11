@@ -5,9 +5,9 @@ import { useStore } from "@/store/Storefront";
 
 export default function PaymentsPage() {
   useMeta({
-    title: "Checkout | MainCharacterCulture",
+    title: "Checkout | main character cultr",
     description:
-      "Complete your order securely. Confirm your delivery address, review the pieces in your bag, and place your MainCharacterCulture order.",
+      "Complete your order securely. Confirm your delivery address, review the pieces in your bag, and place your main character cultr order.",
     robots: "noindex, nofollow",
   });
 
@@ -36,7 +36,7 @@ export default function PaymentsPage() {
         <span className="text-[13px] font-medium text-[var(--muted)]">
           Step 3 of 3
         </span>
-        <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1 text-[var(--text)]">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-1 text-[var(--text)]">
           Payments
         </h1>
         <p className="mt-4 text-sm text-[var(--muted)] leading-relaxed">

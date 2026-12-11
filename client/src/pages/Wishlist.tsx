@@ -12,7 +12,7 @@ import { useMeta } from "@/lib/use-meta";
 
 export default function Wishlist() {
   useMeta({
-    title: "Your wishlist | MainCharacterCulture",
+    title: "Your wishlist | main character cultr",
     description:
       "The pieces you have saved for later. Return to the shirts, jeans, jackets and essentials that fit your story whenever you are ready.",
     robots: "noindex, nofollow",

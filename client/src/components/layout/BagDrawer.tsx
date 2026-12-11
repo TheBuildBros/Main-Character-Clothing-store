@@ -111,7 +111,7 @@ export function BagDrawer({
             <div className="px-5 sm:px-6 h-16 border-b border-[var(--line)] flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2.5">
                 <ShoppingBag size={18} className="text-[var(--blue)]" aria-hidden="true" />
-                <h2 className="font-display text-base font-semibold tracking-tight m-0">
+                <h2 className="font-display text-base font-bold tracking-tight m-0">
                   Your bag ({totalCount})
                 </h2>
               </div>
@@ -159,7 +159,7 @@ export function BagDrawer({
                     <ShoppingBag size={22} aria-hidden="true" />
                   </div>
                   <div className="space-y-1">
-                    <p className="font-display text-lg font-semibold m-0">
+                    <p className="font-display text-lg font-bold m-0">
                       Your bag is empty
                     </p>
                     <p className="text-sm text-[var(--muted)] max-w-xs m-0">
@@ -203,7 +203,7 @@ export function BagDrawer({
                             <Link
                               href={`/product/${line.productId}`}
                               onClick={onClose}
-                              className="font-display text-sm font-medium text-[var(--text)] hover:text-[var(--blue)] transition-colors block truncate"
+                              className="font-display text-sm font-semibold text-[var(--text)] hover:text-[var(--blue)] transition-colors block truncate"
                             >
                               {line.product.name}
                             </Link>
@@ -212,7 +212,7 @@ export function BagDrawer({
                               {line.color ? ` · ${line.color}` : ""}
                             </p>
                           </div>
-                          <span className="font-display text-sm font-semibold tabular-nums shrink-0">
+                          <span className="font-display text-sm font-bold tabular-nums shrink-0">
                             {formatRupees(line.product.price * line.quantity)}
                           </span>
                         </div>
@@ -239,7 +239,7 @@ export function BagDrawer({
                             >
                               <Minus size={12} aria-hidden="true" />
                             </button>
-                            <span className="w-7 text-center text-xs font-medium tabular-nums">
+                            <span className="w-7 text-center text-xs font-normal tabular-nums">
                               {line.quantity}
                             </span>
                             <button
@@ -284,7 +284,7 @@ export function BagDrawer({
               <div className="px-5 sm:px-6 py-4 border-t border-[var(--line)] bg-white dark:bg-[#07090f] space-y-3 shrink-0">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-[var(--muted)]">Subtotal</span>
-                  <strong className="font-display text-base font-semibold tabular-nums">
+                  <strong className="font-display text-base font-bold tabular-nums">
                     {formatRupees(subtotal)}
                   </strong>
                 </div>

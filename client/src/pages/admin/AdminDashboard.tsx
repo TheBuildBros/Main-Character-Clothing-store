@@ -5,7 +5,7 @@ import { useMeta } from "@/lib/use-meta";
 
 export default function AdminDashboard() {
   useMeta({
-    title: "Admin | MainCharacterCulture — Dashboard",
+    title: "Admin | main character cultr — Dashboard",
     robots: "noindex, nofollow",
   });
 

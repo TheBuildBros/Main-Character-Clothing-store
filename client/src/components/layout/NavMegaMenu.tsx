@@ -42,7 +42,7 @@ export const NavMegaMenu = memo(function NavMegaMenu({
           <Link
             href="/collections"
             onClick={onClose}
-            className="text-xs font-medium tracking-wider uppercase text-muted-foreground hover:text-[#1e6bff] dark:hover:text-[#4fa3ff] inline-flex items-center gap-1.5 transition-colors group"
+            className="text-xs font-semibold tracking-wider uppercase text-muted-foreground hover:text-[#1e6bff] dark:hover:text-[#4fa3ff] inline-flex items-center gap-1.5 transition-colors group"
           >
             <span>View All Pieces</span>
             <ArrowRight
@@ -70,13 +70,11 @@ export const NavMegaMenu = memo(function NavMegaMenu({
                         href={link.href}
                         onClick={onClose}
                         className={`group flex items-center justify-between text-sm tracking-wide py-1 transition-colors ${
-                          column.heading ? "font-normal" : "font-medium"
-                        } ${
                           isActive
-                            ? "text-[#1e6bff] dark:text-[#4fa3ff]"
+                            ? "font-bold text-[#1e6bff] dark:text-[#4fa3ff]"
                             : column.heading
-                              ? "text-muted-foreground hover:text-black dark:hover:text-white"
-                              : "text-foreground hover:text-[#1e6bff] dark:hover:text-[#4fa3ff]"
+                              ? "font-semibold text-muted-foreground hover:text-black dark:hover:text-white"
+                              : "font-semibold text-foreground hover:text-[#1e6bff] dark:hover:text-[#4fa3ff]"
                         }`}
                       >
                         <span className="relative">

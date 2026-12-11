@@ -201,7 +201,7 @@ function optimizeExternalImageUrl(rawUrl: string): string {
 
 export default function AdminCoinCarousel() {
   useMeta({
-    title: "Admin | MainCharacterCulture — Coin carousel",
+    title: "Admin | main character cultr — Coin carousel",
     robots: "noindex, nofollow",
   });
 
@@ -498,7 +498,7 @@ export default function AdminCoinCarousel() {
               <Upload size={17} aria-hidden="true" />
             </div>
             <div>
-              <h3 className="font-display text-base font-bold m-0">
+              <h3 className="font-display text-base font-semibold m-0">
                 Upload photographs
               </h3>
               <p className="text-xs text-muted-foreground m-0">
@@ -538,7 +538,7 @@ export default function AdminCoinCarousel() {
                 <LinkIcon size={17} aria-hidden="true" />
               </div>
               <div>
-                <h3 className="font-display text-base font-bold m-0">
+                <h3 className="font-display text-base font-semibold m-0">
                   Add photo by URL
                 </h3>
                 <p className="text-xs text-muted-foreground m-0">
@@ -595,7 +595,7 @@ export default function AdminCoinCarousel() {
       {/* Quick Pick from Product Catalog */}
       {productChoices.length > 0 && (
         <section className="glass-card p-5 sm:p-6 space-y-3">
-          <h3 className="font-display text-sm font-bold uppercase tracking-wider text-muted-foreground m-0">
+          <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground m-0">
             Quick add from product photographs
           </h3>
           <div className="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 gap-2.5">
@@ -671,7 +671,7 @@ export default function AdminCoinCarousel() {
                         slide.isActive ? "opacity-100" : "opacity-45"
                       }`}
                     />
-                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-black/60 text-white">
+                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-display font-semibold uppercase tracking-wider bg-black/60 text-white">
                       #{idx + 1} · {slide.isActive ? "Visible" : "Hidden"}
                     </span>
                   </div>

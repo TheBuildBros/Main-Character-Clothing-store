@@ -38,7 +38,7 @@ function getCurrentIstWeekday(): string {
 
 export default function Contacts() {
   useMeta({
-    title: "Contact us | MainCharacterCulture",
+    title: "Contact us | main character cultr",
     description:
       "Visit our store in Saravanampatti, Coimbatore, call or email us, and check our store hours. We are here when you need us.",
   });
@@ -59,13 +59,13 @@ export default function Contacts() {
 
       <ScrollReveal>
         <div className="mb-10 sm:mb-12">
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-3 text-[var(--text)]">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mb-3 text-[var(--text)]">
             Contact us
           </h1>
           <p className="text-[15px] text-[var(--muted)] max-w-2xl leading-relaxed m-0">
             Official store, contact, and operating details for{" "}
-            <span className="font-semibold text-[var(--text)]">
-              MainCharacterCulture
+            <span className="shop-name-en font-semibold text-[var(--text)]">
+              main character cultr
             </span>
             .
           </p>
@@ -99,8 +99,8 @@ export default function Contacts() {
                 <dt className="text-xs font-medium uppercase tracking-wider text-[var(--muted)]">
                   Legal name
                 </dt>
-                <dd className="mt-1 ml-0 text-sm sm:text-base font-semibold text-[var(--text)]">
-                  MainCharacterCulture
+                <dd className="shop-name-en mt-1 ml-0 text-sm sm:text-base font-semibold text-[var(--text)]">
+                  main character cultr
                 </dd>
               </div>
 
@@ -159,7 +159,7 @@ export default function Contacts() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Open in Google Maps (opens in a new tab)"
-                  className="button-primary inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                  className="button-primary !font-semibold inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
                 >
                   <span>Open in Google Maps</span>
                   <ExternalLink size={15} aria-hidden="true" />
@@ -268,21 +268,21 @@ export default function Contacts() {
                     <dt
                       className={`text-sm font-medium ${
                         isToday
-                          ? "font-semibold text-[var(--blue)] dark:text-[#7fb0ff]"
+                          ? "text-[var(--blue)] dark:text-[#7fb0ff]"
                           : "text-[var(--text)]"
                       }`}
                     >
                       {day}
                       {isToday && (
-                        <span className="ml-2 text-xs font-semibold uppercase tracking-wider">
+                        <span className="ml-2 text-xs font-medium uppercase tracking-wider">
                           (Today)
                         </span>
                       )}
                     </dt>
                     <dd
-                      className={`ml-0 text-sm sm:text-right ${
+                      className={`ml-0 text-sm font-normal sm:text-right ${
                         isToday
-                          ? "font-semibold text-[var(--blue)] dark:text-[#7fb0ff]"
+                          ? "text-[var(--blue)] dark:text-[#7fb0ff]"
                           : "text-[var(--muted)]"
                       }`}
                     >

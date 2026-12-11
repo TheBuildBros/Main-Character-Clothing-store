@@ -16,9 +16,9 @@ const STANDARD_SHIPPING_CHARGE = 199;
 
 export default function Bag() {
   useMeta({
-    title: "Your bag | MainCharacterCulture",
+    title: "Your bag | main character cultr",
     description:
-      "The pieces you have chosen so far. Review your sizes, check your delivery total, and move smoothly to checkout with MainCharacterCulture.",
+      "The pieces you have chosen so far. Review your sizes, check your delivery total, and move smoothly to checkout with main character cultr.",
     robots: "noindex, nofollow",
   });
 

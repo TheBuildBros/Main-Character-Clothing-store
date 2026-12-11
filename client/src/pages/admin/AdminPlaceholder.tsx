@@ -2,7 +2,7 @@ import { useMeta } from "@/lib/use-meta";
 
 export default function AdminPlaceholder({ title }: { title: string }) {
   useMeta({
-    title: `Admin | MainCharacterCulture — ${title}`,
+    title: `Admin | main character cultr — ${title}`,
     robots: "noindex, nofollow",
   });
 

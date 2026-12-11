@@ -359,8 +359,8 @@ export default function AdminProductForm() {
 
   useMeta({
     title: isNewRoute
-      ? "Admin | MainCharacterCulture — New product"
-      : "Admin | MainCharacterCulture — Edit product",
+      ? "Admin | main character cultr — New product"
+      : "Admin | main character cultr — Edit product",
     robots: "noindex, nofollow",
   });
 
@@ -1172,7 +1172,7 @@ export default function AdminProductForm() {
               setDeleteConfirmSlug("");
               setShowDeleteDialog(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[var(--line)] bg-white/80 dark:bg-white/10 font-display text-xs font-bold uppercase tracking-wider text-muted-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[var(--line)] bg-white/80 dark:bg-white/10 font-display text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
           >
             <Trash2 size={14} aria-hidden="true" />
             <span>Delete product</span>
@@ -1197,22 +1197,22 @@ export default function AdminProductForm() {
           aria-label="Product form sections"
           className="w-full justify-start overflow-x-auto h-auto flex-wrap gap-1 bg-[var(--surface-2)] p-1.5 rounded-xl border border-[var(--line)]"
         >
-          <TabsTrigger value="details" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
+          <TabsTrigger value="details" className="px-3.5 py-2 text-xs font-display font-semibold uppercase tracking-wider">
             Details
           </TabsTrigger>
-          <TabsTrigger value="pricing" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
+          <TabsTrigger value="pricing" className="px-3.5 py-2 text-xs font-display font-semibold uppercase tracking-wider">
             Pricing
           </TabsTrigger>
-          <TabsTrigger value="stock" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
+          <TabsTrigger value="stock" className="px-3.5 py-2 text-xs font-display font-semibold uppercase tracking-wider">
             Colours &amp; stock ({form.variants.length})
           </TabsTrigger>
-          <TabsTrigger value="images" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
+          <TabsTrigger value="images" className="px-3.5 py-2 text-xs font-display font-semibold uppercase tracking-wider">
             Images ({images.length})
           </TabsTrigger>
-          <TabsTrigger value="policies" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
+          <TabsTrigger value="policies" className="px-3.5 py-2 text-xs font-display font-semibold uppercase tracking-wider">
             Policies and care
           </TabsTrigger>
-          <TabsTrigger value="tags" className="px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider">
+          <TabsTrigger value="tags" className="px-3.5 py-2 text-xs font-display font-semibold uppercase tracking-wider">
             Tags
           </TabsTrigger>
         </TabsList>
@@ -1304,7 +1304,7 @@ export default function AdminProductForm() {
                   {isEditing &&
                     productQuery.data?.category === "jersey" &&
                     form.category === "jersey" && (
-                      <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                      <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-display font-semibold uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                         Hidden category
                       </span>
                     )}
@@ -1402,7 +1402,7 @@ export default function AdminProductForm() {
                       ],
                     }));
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/30 bg-[#0057ff]/8 text-xs font-display font-bold uppercase tracking-wider text-[#0057ff] dark:text-[#6cb8ff] hover:bg-[#0057ff]/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/30 bg-[#0057ff]/8 text-xs font-display font-semibold uppercase tracking-wider text-[#0057ff] dark:text-[#6cb8ff] hover:bg-[#0057ff]/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                 >
                   <Plus size={14} aria-hidden="true" />
                   <span>Add colour</span>
@@ -1422,7 +1422,7 @@ export default function AdminProductForm() {
                     className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface-2)]/30 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-display font-bold uppercase tracking-wider text-muted-foreground">
+                      <span className="text-xs font-display font-medium uppercase tracking-wider text-muted-foreground">
                         Colour #{vIdx + 1}
                         {vIdx === 0 ? " (Primary)" : ""}
                       </span>
@@ -1436,7 +1436,7 @@ export default function AdminProductForm() {
                             isSaved: Boolean(variant.id),
                           })
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider text-muted-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider text-muted-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Trash2 size={12} aria-hidden="true" />
                         <span>Remove colour</span>
@@ -1535,7 +1535,7 @@ export default function AdminProductForm() {
               <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 font-display uppercase tracking-wider text-muted-foreground">
+                    <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 font-display font-semibold uppercase tracking-wider text-muted-foreground">
                       <th className="py-2.5 px-3">Colour</th>
                       <th className="py-2.5 px-3 text-right">Total stock</th>
                       <th className="py-2.5 px-3">Sizes in stock</th>
@@ -1549,7 +1549,7 @@ export default function AdminProductForm() {
                           key={variant.clientKey}
                           className="border-b border-[var(--line)]/50 last:border-b-0"
                         >
-                          <td className="py-2 px-3 font-semibold">
+                          <td className="py-2 px-3 font-normal">
                             <span className="inline-flex items-center gap-2">
                               <span
                                 className="w-3 h-3 rounded-full border border-black/15 inline-block shrink-0"
@@ -1566,7 +1566,7 @@ export default function AdminProductForm() {
                               </span>
                             </span>
                           </td>
-                          <td className="py-2 px-3 text-right font-semibold tabular-nums">
+                          <td className="py-2 px-3 text-right font-normal tabular-nums">
                             {summary.totalStock.toLocaleString("en-IN")}
                           </td>
                           <td className="py-2 px-3 text-muted-foreground">
@@ -1735,7 +1735,7 @@ export default function AdminProductForm() {
                     ],
                   }));
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/30 bg-[#0057ff]/8 text-xs font-display font-bold uppercase tracking-wider text-[#0057ff] dark:text-[#6cb8ff] hover:bg-[#0057ff]/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/30 bg-[#0057ff]/8 text-xs font-display font-semibold uppercase tracking-wider text-[#0057ff] dark:text-[#6cb8ff] hover:bg-[#0057ff]/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
               >
                 <Plus size={14} aria-hidden="true" />
                 <span>Add colour</span>
@@ -1752,7 +1752,7 @@ export default function AdminProductForm() {
             <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 font-display uppercase tracking-wider text-muted-foreground">
+                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 font-display font-semibold uppercase tracking-wider text-muted-foreground">
                     <th className="py-2.5 px-3">Colour</th>
                     <th className="py-2.5 px-3 text-right">Total stock</th>
                     <th className="py-2.5 px-3">Sizes in stock</th>
@@ -1766,7 +1766,7 @@ export default function AdminProductForm() {
                         key={variant.clientKey}
                         className="border-b border-[var(--line)]/50 last:border-b-0"
                       >
-                        <td className="py-2 px-3 font-semibold">
+                        <td className="py-2 px-3 font-normal">
                           <span className="inline-flex items-center gap-2">
                             <span
                               className="w-3 h-3 rounded-full border border-black/15 inline-block shrink-0"
@@ -1783,7 +1783,7 @@ export default function AdminProductForm() {
                             </span>
                           </span>
                         </td>
-                        <td className="py-2 px-3 text-right font-semibold tabular-nums">
+                        <td className="py-2 px-3 text-right font-normal tabular-nums">
                           {summary.totalStock.toLocaleString("en-IN")}
                         </td>
                         <td className="py-2 px-3 text-muted-foreground">
@@ -1901,7 +1901,7 @@ export default function AdminProductForm() {
                           isSaved: Boolean(variant.id),
                         })
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider text-muted-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider text-muted-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Trash2 size={13} aria-hidden="true" />
                       <span>Remove colour</span>
@@ -1911,7 +1911,7 @@ export default function AdminProductForm() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-sm">
                       <thead>
-                        <tr className="border-b border-[var(--line)] text-xs font-display uppercase tracking-wider text-muted-foreground">
+                        <tr className="border-b border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider text-muted-foreground">
                           <th className="py-2 pr-4">Size</th>
                           <th className="py-2 pr-4">Stock</th>
                           <th className="py-2 pr-4">Low-stock threshold</th>
@@ -1937,7 +1937,7 @@ export default function AdminProductForm() {
                               key={row.size}
                               className="border-b border-[var(--line)]/60"
                             >
-                              <td className="py-2 pr-4 font-display font-bold">
+                              <td className="py-2 pr-4 font-display font-normal">
                                 {row.size}
                               </td>
                               <td className="py-2 pr-4 max-w-[160px]">
@@ -2015,7 +2015,7 @@ export default function AdminProductForm() {
                                   className="field-input"
                                 />
                               </td>
-                              <td className="py-2 text-xs font-medium text-muted-foreground whitespace-nowrap">
+                              <td className="py-2 text-xs font-normal text-muted-foreground whitespace-nowrap">
                                 {stateLabel}
                               </td>
                             </tr>
@@ -2135,7 +2135,7 @@ export default function AdminProductForm() {
                               className="w-full h-full object-cover"
                             />
                             {isMain && (
-                              <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-[#0057ff] text-white shadow">
+                              <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-display font-semibold uppercase tracking-wider bg-[#0057ff] text-white shadow">
                                 Main
                               </span>
                             )}
@@ -2145,7 +2145,7 @@ export default function AdminProductForm() {
                             <div>
                               <label
                                 htmlFor={`image-alt-${img.id}`}
-                                className="block text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground mb-1"
+                                className="block text-[11px] font-display font-medium uppercase tracking-wider text-muted-foreground mb-1"
                               >
                                 Alt text
                               </label>
@@ -2167,7 +2167,7 @@ export default function AdminProductForm() {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => void handleSaveAlt(img.id)}
-                                  className="px-2.5 py-1.5 rounded-lg border border-[#0057ff]/25 text-[11px] font-display font-bold uppercase tracking-wider hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                                  className="px-2.5 py-1.5 rounded-lg border border-[#0057ff]/25 text-[11px] font-display font-semibold uppercase tracking-wider hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                                 >
                                   Save
                                 </button>
@@ -2180,7 +2180,7 @@ export default function AdminProductForm() {
                                 disabled={busy || idx === 0}
                                 onClick={() => move(idx - 1)}
                                 aria-label={`Move image ${idx + 1} up`}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--line)] text-[11px] font-display font-bold uppercase tracking-wider hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--line)] text-[11px] font-display font-semibold uppercase tracking-wider hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                               >
                                 <ArrowUp size={12} aria-hidden="true" />
                                 <span>Move up</span>
@@ -2191,7 +2191,7 @@ export default function AdminProductForm() {
                                 disabled={busy || idx === images.length - 1}
                                 onClick={() => move(idx + 1)}
                                 aria-label={`Move image ${idx + 1} down`}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--line)] text-[11px] font-display font-bold uppercase tracking-wider hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--line)] text-[11px] font-display font-semibold uppercase tracking-wider hover:border-[#0057ff] hover:text-[#0057ff] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                               >
                                 <ArrowDown size={12} aria-hidden="true" />
                                 <span>Move down</span>
@@ -2202,7 +2202,7 @@ export default function AdminProductForm() {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => move(0)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#0057ff]/25 text-[11px] font-display font-bold uppercase tracking-wider text-[#0057ff] hover:bg-[#0057ff]/10 cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#0057ff]/25 text-[11px] font-display font-semibold uppercase tracking-wider text-[#0057ff] hover:bg-[#0057ff]/10 cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                                 >
                                   <Star size={12} aria-hidden="true" />
                                   <span>Set as main</span>
@@ -2408,7 +2408,7 @@ export default function AdminProductForm() {
                 onClick={handleBackStep}
                 disabled={isSaving}
                 aria-label={`Back to ${TAB_LABELS[prevTab].toLowerCase()}`}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[var(--line)] bg-white/80 dark:bg-white/10 font-display text-xs font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[var(--line)] bg-white/80 dark:bg-white/10 font-display text-xs font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
               >
                 <ArrowLeft size={14} aria-hidden="true" />
                 <span>Back</span>
@@ -2450,7 +2450,7 @@ export default function AdminProductForm() {
           <button
             type="button"
             onClick={navigateBack}
-            className="px-4 py-2 rounded-full border border-[var(--line)] bg-white/80 dark:bg-white/10 font-display text-xs font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+            className="px-4 py-2 rounded-full border border-[var(--line)] bg-white/80 dark:bg-white/10 font-display text-xs font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
           >
             Cancel
           </button>
@@ -2484,7 +2484,7 @@ export default function AdminProductForm() {
             <button
               type="button"
               onClick={() => setRemoveVariantTarget(null)}
-              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
             >
               Cancel
             </button>
@@ -2531,7 +2531,7 @@ export default function AdminProductForm() {
             <button
               type="button"
               onClick={() => setDeleteImageTarget(null)}
-              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
             >
               Cancel
             </button>
@@ -2569,7 +2569,7 @@ export default function AdminProductForm() {
           <div className="space-y-2 py-2">
             <label
               htmlFor="form-delete-confirm-slug"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground"
             >
               Confirm slug
             </label>
@@ -2587,7 +2587,7 @@ export default function AdminProductForm() {
             <button
               type="button"
               onClick={() => setShowDeleteDialog(false)}
-              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
             >
               Cancel
             </button>
@@ -2621,7 +2621,7 @@ export default function AdminProductForm() {
             <button
               type="button"
               onClick={() => setShowLeaveDialog(false)}
-              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+              className="px-4 py-2 rounded-full border border-[var(--line)] text-xs font-display font-semibold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
             >
               Stay on page
             </button>

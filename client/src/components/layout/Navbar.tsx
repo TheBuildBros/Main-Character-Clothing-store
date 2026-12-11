@@ -19,7 +19,7 @@ interface NavbarProps {
   brandWordmark?: string;
 }
 
-export function Navbar({ className = "", brandWordmark = "主人公" }: NavbarProps) {
+export function Navbar({ className = "", brandWordmark = "主人公 文化" }: NavbarProps) {
   const { count, favorites, theme, toggleTheme, openBagDrawer } = useStore();
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -53,14 +53,17 @@ export function Navbar({ className = "", brandWordmark = "主人公" }: NavbarPr
           <div className="navbar-brand-wrap flex items-center justify-start sm:justify-center min-w-0">
             <Link
               href="/"
-              className="brand-logo-link group flex items-center gap-2 min-w-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] rounded-full px-2 py-1"
-              aria-label="主人公 ホーム"
+              className="brand-logo-link group flex flex-col items-center gap-0.5 min-w-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] rounded-full px-2 py-1"
+              aria-label="主人公 文化 — main character cultr"
             >
               <span
-                className="brand-wordmark font-extrabold text-base md:text-lg tracking-widest uppercase transition-transform group-hover:scale-[1.03]"
+                className="brand-wordmark brand-ja text-base md:text-lg tracking-widest uppercase transition-transform group-hover:scale-[1.03]"
                 lang="ja"
               >
                 {brandWordmark}
+              </span>
+              <span className="shop-name-en navbar-shop-name text-foreground/80">
+                main character cultr
               </span>
             </Link>
           </div>
@@ -121,7 +124,7 @@ export function Navbar({ className = "", brandWordmark = "主人公" }: NavbarPr
                 <ShoppingBag size={16} />
                 <span className="bag-count">{count}</span>
               </div>
-              <span className="hidden lg:inline text-[13px] font-medium ml-0.5">
+              <span className="hidden lg:inline text-[13px] font-semibold ml-0.5">
                 Bag
               </span>
             </button>

@@ -77,7 +77,7 @@ interface EditingState {
 
 export default function AdminInventory() {
   useMeta({
-    title: "Admin | MainCharacterCulture — Inventory",
+    title: "Admin | main character cultr — Inventory",
     robots: "noindex, nofollow",
   });
 
@@ -305,7 +305,7 @@ export default function AdminInventory() {
           <button
             type="button"
             onClick={clearFilters}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/20 bg-white/80 dark:bg-white/10 text-xs font-display font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#0057ff]/20 bg-white/80 dark:bg-white/10 text-xs font-display font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
           >
             <X size={14} aria-hidden="true" />
             <span>Clear filters</span>
@@ -319,7 +319,7 @@ export default function AdminInventory() {
           <div>
             <label
               htmlFor="admin-inventory-search"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               Search product
             </label>
@@ -343,7 +343,7 @@ export default function AdminInventory() {
           <div>
             <label
               htmlFor="admin-inventory-category"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               Category
             </label>
@@ -365,7 +365,7 @@ export default function AdminInventory() {
           <div>
             <label
               htmlFor="admin-inventory-stock"
-              className="block text-xs font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5"
+              className="block text-xs font-display font-medium uppercase tracking-wider text-muted-foreground mb-1.5"
             >
               Stock status
             </label>
@@ -424,7 +424,7 @@ export default function AdminInventory() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground">
+                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 text-[11px] font-display font-semibold uppercase tracking-wider text-muted-foreground">
                     <th className="py-3.5 px-4">Product</th>
                     <th className="py-3.5 px-4">Status</th>
                     <th className="py-3.5 px-4">Colours &amp; sizes</th>
@@ -466,7 +466,7 @@ export default function AdminInventory() {
                                   {row.category === "jersey" ? (
                                     <>
                                       <span>Jersey</span>
-                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-display font-semibold uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                                         Hidden category
                                       </span>
                                     </>
@@ -488,15 +488,15 @@ export default function AdminInventory() {
                             </div>
                             <div className="mt-1 flex flex-wrap gap-1">
                               {row.totalStock === 0 ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-[var(--surface-2)] text-muted-foreground border border-[var(--line)]">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-display font-semibold uppercase tracking-wider bg-[var(--surface-2)] text-muted-foreground border border-[var(--line)]">
                                   Out of stock
                                 </span>
                               ) : row.hasLowStock ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-[#0057ff]/12 text-[#0057ff] dark:text-[#6cb8ff] border border-[#0057ff]/25">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-display font-semibold uppercase tracking-wider bg-[#0057ff]/12 text-[#0057ff] dark:text-[#6cb8ff] border border-[#0057ff]/25">
                                   Low stock
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-[#00aeff]/10 text-[#0033b3] dark:text-[#7fb8ff] border border-[#0057ff]/20">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-display font-semibold uppercase tracking-wider bg-[#00aeff]/10 text-[#0033b3] dark:text-[#7fb8ff] border border-[#0057ff]/20">
                                   In stock
                                 </span>
                               )}
@@ -555,7 +555,7 @@ export default function AdminInventory() {
                                               onClick={() =>
                                                 openEditor(row, variant, s)
                                               }
-                                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-display font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] ${
+                                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-display font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff] ${
                                                 isSelected
                                                   ? "bg-[#0057ff] text-white border border-[#0057ff]"
                                                   : isOut
@@ -585,7 +585,7 @@ export default function AdminInventory() {
                               onClick={() =>
                                 setHistoryTarget({ id: row.id, name: row.name })
                               }
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0057ff]/20 text-xs font-display font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0057ff]/20 text-xs font-display font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                             >
                               <History size={13} aria-hidden="true" />
                               <span>History</span>
@@ -604,7 +604,7 @@ export default function AdminInventory() {
                                 <div className="sm:col-span-2">
                                     <label
                                       htmlFor={`inv-stock-${row.id}-${editing.variantId}-${editing.size}`}
-                                      className="block text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground mb-1"
+                                      className="block text-[11px] font-display font-medium uppercase tracking-wider text-muted-foreground mb-1"
                                     >
                                       {editing.variantColor} · Size {editing.size}
                                     </label>
@@ -630,7 +630,7 @@ export default function AdminInventory() {
                                 <div className="sm:col-span-3">
                                   <label
                                     htmlFor={`inv-reason-${row.id}-${editing.size}`}
-                                    className="block text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground mb-1"
+                                    className="block text-[11px] font-display font-medium uppercase tracking-wider text-muted-foreground mb-1"
                                   >
                                     Reason
                                   </label>
@@ -661,7 +661,7 @@ export default function AdminInventory() {
                                 <div className="sm:col-span-4">
                                   <label
                                     htmlFor={`inv-note-${row.id}-${editing.size}`}
-                                    className="block text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground mb-1"
+                                    className="block text-[11px] font-display font-medium uppercase tracking-wider text-muted-foreground mb-1"
                                   >
                                     Note <span className="text-[#1e6bff]">*</span>
                                   </label>
@@ -690,7 +690,7 @@ export default function AdminInventory() {
                                       setEditing(null);
                                       setActionError("");
                                     }}
-                                    className="px-3.5 py-2 rounded-full border border-[var(--line)] bg-white/80 dark:bg-white/10 text-xs font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                                    className="px-3.5 py-2 rounded-full border border-[var(--line)] bg-white/80 dark:bg-white/10 text-xs font-display font-semibold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                                   >
                                     Cancel
                                   </button>
@@ -719,7 +719,7 @@ export default function AdminInventory() {
                   type="button"
                   disabled={loadingMore}
                   onClick={handleLoadMore}
-                  className="px-5 py-2 rounded-full border border-[#0057ff]/25 bg-white/80 dark:bg-white/10 font-display text-xs font-bold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+                  className="px-5 py-2 rounded-full border border-[#0057ff]/25 bg-white/80 dark:bg-white/10 font-display text-xs font-semibold uppercase tracking-wider text-foreground hover:border-[#0057ff] hover:text-[#0057ff] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
                 >
                   {loadingMore ? "Loading..." : "Load more"}
                 </button>

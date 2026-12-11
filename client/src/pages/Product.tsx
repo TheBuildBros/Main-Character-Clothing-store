@@ -51,20 +51,20 @@ function buildProductDescription(
   }
   if (clean.length > 0 && clean.length < 120) {
     const base = clean.replace(/[.!?]*$/, ".");
-    const shortSuffix = `${base} Choose your size at MainCharacterCulture.`;
+    const shortSuffix = `${base} Choose your size at main character cultr.`;
     if (shortSuffix.length >= 120 && shortSuffix.length <= 155) {
       return shortSuffix;
     }
-    const mediumSuffix = `${base} Choose your size and add it to your bag at MainCharacterCulture.`;
+    const mediumSuffix = `${base} Choose your size and add it to your bag at main character cultr.`;
     if (mediumSuffix.length >= 120 && mediumSuffix.length <= 155) {
       return mediumSuffix;
     }
   }
-  const primary = `${name} from MainCharacterCulture. Choose your size and add it to your bag, or share it with someone who would wear it.`;
+  const primary = `${name} from main character cultr. Choose your size and add it to your bag, or share it with someone who would wear it.`;
   if (primary.length <= 155) {
     return primary;
   }
-  const compact = `${name} from MainCharacterCulture. Choose your size and add it to your bag, or share it with someone.`;
+  const compact = `${name} from main character cultr. Choose your size and add it to your bag, or share it with someone.`;
   if (compact.length <= 155) {
     return compact;
   }
@@ -209,15 +209,15 @@ export default function Product() {
 
   useMeta({
     title: product?.name
-      ? `${product.name} | MainCharacterCulture`
+      ? `${product.name} | main character cultr`
       : productQuery.isError
-      ? "Product not found | MainCharacterCulture"
-      : "Product | MainCharacterCulture",
+      ? "Product not found | main character cultr"
+      : "Product | main character cultr",
     description: product?.name
       ? buildProductDescription(product.name, product.description)
       : productQuery.isError
-      ? "This piece is no longer here. Return to the MainCharacterCulture collection to explore denim, trousers, shirts, drop shoulders, jackets, shackets, hoodies and accessories."
-      : "Explore this piece from MainCharacterCulture. Choose your size, view the details, and add it to your bag when it fits your story.",
+      ? "This piece is no longer here. Return to the main character cultr collection to explore denim, trousers, shirts, drop shoulders, jackets, shackets, hoodies and accessories."
+      : "Explore this piece from main character cultr. Choose your size, view the details, and add it to your bag when it fits your story.",
     robots: productQuery.isError ? "noindex, follow" : "index, follow",
     ogImage: product?.images[0]?.url ?? product?.imageUrl ?? undefined,
   });
@@ -657,7 +657,7 @@ export default function Product() {
           {hasNoSizes ? (
             <p
               role="status"
-              className="select-size-note !text-[var(--blue)] font-medium"
+              className="select-size-note !text-[var(--blue)] font-normal"
             >
               Size not available yet
             </p>
@@ -735,7 +735,7 @@ export default function Product() {
               id="product-action-reason"
               role="status"
               aria-live="polite"
-              className="select-size-note !text-[var(--blue)] font-medium"
+              className="select-size-note !text-[var(--blue)] font-normal"
             >
               {isUnavailable ? unavailableReason : actionNotice}
             </p>
@@ -884,7 +884,7 @@ export default function Product() {
           <div className="mt-5">
             <a
               href={`https://wa.me/919597659446?text=${encodeURIComponent(
-                `Hi Main Character, I have a question about "${product.name}" (${formatPrice(
+                `Hi main character cultr, I have a question about "${product.name}" (${formatPrice(
                   priceRupees
                 )}${size ? `, Size ${formatSizeLabel(size)}` : ""}).${
                   typeof window !== "undefined" ? ` ${window.location.href}` : ""

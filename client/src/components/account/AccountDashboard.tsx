@@ -181,7 +181,7 @@ export default function AccountDashboard({
                   {initial}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h1 className="font-display text-2xl font-semibold tracking-tight leading-tight text-[var(--text)] truncate">
+                  <h1 className="font-display text-2xl font-bold tracking-tight leading-tight text-[var(--text)] truncate">
                     Hi, {firstName}
                   </h1>
                   <p className="mt-0.5 text-[13px] text-[var(--muted)] truncate">
@@ -302,7 +302,7 @@ export default function AccountDashboard({
                     Profile
                   </h2>
                   <p className="mt-1 text-xs text-[var(--muted)] m-0">
-                    Your personal details on file with Main Character.
+                    Your personal details on file with main character cultr.
                   </p>
                 </div>
               </div>

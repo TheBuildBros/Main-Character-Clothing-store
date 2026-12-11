@@ -15,9 +15,9 @@ import { ScrollReveal } from "@/components/MotionPrimitives";
 
 export default function Terms() {
   useMeta({
-    title: "Terms & Conditions | Main Character Culture",
+    title: "Terms & Conditions | main character cultr",
     description:
-      "Terms and conditions for shopping with Main Character Culture, including limited collections, pricing, free shipping across India, exchanges, replacements, and product warranty.",
+      "Terms and conditions for shopping with main character cultr, including limited collections, pricing, free shipping across India, exchanges, replacements, and product warranty.",
   });
 
   return (
@@ -34,7 +34,7 @@ export default function Terms() {
 
       <ScrollReveal>
         <div className="mb-10 sm:mb-12">
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-4 text-[var(--text)]">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mb-4 text-[var(--text)]">
             Terms &amp; Conditions
           </h1>
           <div className="flex flex-wrap gap-x-6 gap-y-1.5 text-sm text-[var(--muted)]">
@@ -42,7 +42,7 @@ export default function Terms() {
               <strong className="font-semibold text-[var(--text)]">
                 Legal Business Name:
               </strong>{" "}
-              Main Character Culture
+              <span className="shop-name-en">main character cultr</span>
             </span>
             <span>
               <strong className="font-semibold text-[var(--text)]">
@@ -328,7 +328,7 @@ export default function Terms() {
 
             <div className="space-y-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text)]">
               <p className="m-0">
-                Main Character Culture reserves the right to update these terms
+                main character cultr reserves the right to update these terms
                 and conditions whenever necessary.
               </p>
               <p className="m-0">

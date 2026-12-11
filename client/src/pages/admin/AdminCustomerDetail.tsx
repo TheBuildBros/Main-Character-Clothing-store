@@ -20,7 +20,7 @@ import { useMeta } from "@/lib/use-meta";
 
 export default function AdminCustomerDetail() {
   useMeta({
-    title: "Admin | MainCharacterCulture — Customer",
+    title: "Admin | main character cultr — Customer",
     robots: "noindex, nofollow",
   });
 
@@ -134,7 +134,7 @@ export default function AdminCustomerDetail() {
           return (
             <div key={card.label} className="glass-card p-5 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-display text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="font-display text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   {card.label}
                 </span>
                 <span className="w-9 h-9 rounded-full bg-[#0057ff]/10 text-[#0057ff] dark:text-[#6cb8ff] flex items-center justify-center">
@@ -156,7 +156,7 @@ export default function AdminCustomerDetail() {
           <section className="glass-card p-5 sm:p-6 space-y-3">
             <div className="flex items-center gap-2">
               <UserRound size={16} className="text-[#0057ff]" aria-hidden="true" />
-              <h3 className="font-display text-base font-bold tracking-tight m-0">
+              <h3 className="font-display text-base font-semibold tracking-tight m-0">
                 Profile
               </h3>
             </div>
@@ -203,7 +203,7 @@ export default function AdminCustomerDetail() {
           <section className="glass-card p-5 sm:p-6 space-y-3">
             <div className="flex items-center gap-2">
               <MapPin size={16} className="text-[#0057ff]" aria-hidden="true" />
-              <h3 className="font-display text-base font-bold tracking-tight m-0">
+              <h3 className="font-display text-base font-semibold tracking-tight m-0">
                 Saved addresses ({addresses.length})
               </h3>
             </div>
@@ -227,7 +227,7 @@ export default function AdminCustomerDetail() {
                         {addr.addressType}
                       </span>
                       {addr.isDefault && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider bg-[#0057ff]/12 text-[#0057ff] dark:text-[#6cb8ff]">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-display font-semibold uppercase tracking-wider bg-[#0057ff]/12 text-[#0057ff] dark:text-[#6cb8ff]">
                           Default
                         </span>
                       )}
@@ -255,7 +255,7 @@ export default function AdminCustomerDetail() {
         {/* Orders List */}
         <section className="lg:col-span-2 glass-card overflow-hidden self-start">
           <div className="p-5 sm:p-6 border-b border-[var(--line)]">
-            <h3 className="font-display text-base font-bold tracking-tight m-0">
+            <h3 className="font-display text-base font-semibold tracking-tight m-0">
               Recent orders ({orders.length})
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5 mb-0">
@@ -273,7 +273,7 @@ export default function AdminCustomerDetail() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground">
+                  <tr className="border-b border-[var(--line)] bg-[var(--surface-2)]/60 text-[11px] font-display font-semibold uppercase tracking-wider text-muted-foreground">
                     <th className="py-3 px-4">Order #</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Payment</th>
@@ -287,7 +287,7 @@ export default function AdminCustomerDetail() {
                       key={order.orderNumber}
                       className="border-b border-[var(--line)]/60 hover:bg-[#0057ff]/5 transition-colors"
                     >
-                      <td className="py-3 px-4 font-display font-bold whitespace-nowrap">
+                      <td className="py-3 px-4 font-display font-normal whitespace-nowrap">
                         <Link
                           href={`/admin/orders/${encodeURIComponent(
                             order.orderNumber
@@ -299,7 +299,7 @@ export default function AdminCustomerDetail() {
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-display font-bold uppercase tracking-wider border ${getStatusBadgeClass(
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold uppercase tracking-wider border ${getStatusBadgeClass(
                             order.status
                           )}`}
                         >
@@ -310,7 +310,7 @@ export default function AdminCustomerDetail() {
                         {PAYMENT_METHOD_LABELS[order.paymentMethod] ??
                           order.paymentMethod}
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-normal whitespace-nowrap">
                         {formatPaise(order.totalPaise)}
                       </td>
                       <td className="py-3 px-4 text-xs text-muted-foreground whitespace-nowrap">

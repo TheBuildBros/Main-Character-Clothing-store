@@ -16,9 +16,9 @@ import { ScrollReveal } from "@/components/MotionPrimitives";
 
 export default function ShippingPolicy() {
   useMeta({
-    title: "Shipping policy | MainCharacterCulture",
+    title: "Shipping policy | main character cultr",
     description:
-      "Free delivery on orders of ₹5,000 or more, ₹99 below that, dispatch times, and how to track your order across India with MainCharacterCulture.",
+      "Free delivery on orders of ₹5,000 or more, ₹99 below that, dispatch times, and how to track your order across India with main character cultr.",
   });
 
   return (
@@ -35,7 +35,7 @@ export default function ShippingPolicy() {
 
       <ScrollReveal>
         <div className="mb-10 sm:mb-12">
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-3 text-[var(--text)]">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mb-3 text-[var(--text)]">
             Shipping policy
           </h1>
           <p className="text-sm text-[var(--muted)] m-0">

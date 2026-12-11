@@ -1,10 +1,20 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@500;700;800&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @custom-variant dark (&:is([data-theme="dark"] *));
 
+@font-face {
+  font-family: "StretchPro";
+  src: url("/fonts/StretchPro.otf") format("opentype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme inline {
-  --font-sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --color-background: var(--page);
   --color-foreground: var(--text);
   --color-card: var(--page);
@@ -25,9 +35,9 @@
 }
 
 :root {
-  --font-display: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: 'Inter', 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-jp: 'Noto Sans JP', 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-display: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-jp: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   /* Refined Editorial Blue & Neutral System */
   --ink: #071430;
@@ -100,6 +110,8 @@
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 84px;
+    font-family: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-weight: 400;
   }
 
   body {
@@ -108,7 +120,8 @@
     background-color: var(--page);
     background-image: none;
     color: var(--text);
-    font-family: var(--font-body);
+    font-family: "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-weight: 400;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     text-transform: uppercase;
     transition: background-color 0.25s ease, color 0.25s ease;
@@ -129,11 +142,13 @@
   input,
   textarea {
     text-transform: none;
+    font-weight: 400;
   }
 
   input::placeholder,
   textarea::placeholder {
     text-transform: uppercase;
+    font-weight: 400;
   }
 
   button,
@@ -251,7 +266,7 @@
   display: inline-block;
   font-family: var(--font-display);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
@@ -290,9 +305,29 @@
   color: var(--text);
   font-family: var(--font-jp);
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.1em;
   line-height: 1;
+  white-space: nowrap;
+}
+
+.brand-ja,
+.brand-wordmark.brand-ja,
+.hero-wordmark.brand-ja {
+  font-family: "Dela Gothic One", "DelaGothic One", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  font-weight: 400;
+}
+
+.shop-name-en {
+  font-family: "StretchPro", "Arial Narrow", sans-serif-condensed, sans-serif;
+}
+
+.navbar-shop-name {
+  display: block;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
   white-space: nowrap;
 }
 
@@ -300,7 +335,7 @@
   .navbar-inner {
     padding-left: 12px;
     padding-right: 12px;
-    gap: 8px;
+    gap: 4px;
   }
 
   .navbar-menu-btn {
@@ -320,8 +355,17 @@
     white-space: nowrap;
   }
 
+  .navbar-inner .brand-wordmark.brand-ja {
+    font-size: 13px;
+  }
+
+  .navbar-inner .navbar-shop-name {
+    font-size: 5.2px;
+    letter-spacing: 0;
+  }
+
   .navbar-actions {
-    gap: 8px;
+    gap: 4px;
     min-width: 0;
   }
 
@@ -430,7 +474,7 @@
 .section-heading h2,
 .bag-recommend h2 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: clamp(28px, 3.2vw, 40px);
   letter-spacing: -0.025em;
   line-height: 1.12;
@@ -448,7 +492,7 @@
   color: var(--text);
   font-family: var(--font-display);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.01em;
   cursor: pointer;
   transition: color 0.2s ease, transform 0.2s ease;
@@ -698,7 +742,7 @@
   gap: 6px;
   font-family: var(--font-display);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: 0.01em;
   transition: background-color 0.2s ease, transform 0.15s ease;
   cursor: pointer;
@@ -740,7 +784,7 @@
   white-space: nowrap;
   font-family: var(--font-display);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: 0.01em;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
   cursor: pointer;
@@ -852,6 +896,7 @@
   overflow: hidden;
   color: var(--muted);
   font-size: 11px;
+  font-weight: 400;
   line-height: 1.5;
 }
 
@@ -874,7 +919,7 @@
   overflow: hidden;
   font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.35;
   color: var(--text);
@@ -889,7 +934,7 @@
 .product-info strong {
   font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text);
   white-space: nowrap;
@@ -922,6 +967,7 @@
   padding: 10px 0 2px;
   color: var(--muted);
   font-size: 13px;
+  font-weight: 400;
 }
 
 .color-swatch {
@@ -953,7 +999,7 @@
   color: #ffffff;
   font-family: var(--font-display);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: 0.01em;
   cursor: pointer;
   transition: background-color 0.2s ease, transform 0.15s ease;
@@ -1006,7 +1052,7 @@
 .account-panel h2,
 .detail-copy h1 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.03em;
 }
 
@@ -1046,7 +1092,7 @@
   color: #071430;
   font-family: var(--font-display);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.3;
   white-space: nowrap;
   cursor: pointer;
@@ -1199,12 +1245,20 @@
   background: var(--page);
   color: var(--text);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
   transition: all 0.18s ease;
+}
+
+.size-chip {
+  font-weight: 500;
+}
+
+.size-chip.selected {
+  font-weight: 600;
 }
 
 :root[data-theme="dark"] .filter-chip,
@@ -1360,12 +1414,13 @@
 .empty-results h2 {
   font-family: var(--font-display);
   font-size: 26px;
-  font-weight: 600;
+  font-weight: 700;
   margin: 12px 0;
 }
 
 .empty-results p {
   font-size: 14px;
+  font-weight: 400;
   color: var(--muted);
   margin: 0 0 24px;
 }
@@ -1507,13 +1562,14 @@
 .bag-item-name {
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
   margin: 4px 0;
   color: var(--text);
 }
 
 .bag-item-meta {
   font-size: 13px;
+  font-weight: 400;
   color: var(--muted);
 }
 
@@ -1579,7 +1635,7 @@
 .bag-line-price {
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text);
   padding-top: 4px;
@@ -1614,11 +1670,18 @@
 
 .summary-row {
   color: var(--muted);
+  font-weight: 400;
 }
 
-.summary-row strong,
+.summary-row strong {
+  color: var(--text);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
 .summary-total strong {
   color: var(--text);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1628,7 +1691,7 @@
   padding-top: 16px;
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .tax-note {
@@ -1712,7 +1775,7 @@
 
 .empty-bag h1 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: clamp(28px, 4.5vw, 44px);
   line-height: 1.1;
   margin: 12px 0;
@@ -1843,7 +1906,7 @@
 
 .detail-copy h1 {
   font-size: clamp(28px, 3.6vw, 44px);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.1;
   margin: 8px 0 12px;
 }
@@ -1851,13 +1914,14 @@
 .detail-price {
   font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 
 .detail-description {
   font-size: 15px;
+  font-weight: 400;
   line-height: 1.7;
   color: var(--muted);
   margin: 18px 0 22px;
@@ -1876,7 +1940,7 @@
   border-bottom: 1px solid var(--line);
   font-family: var(--font-display);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text);
 }
 
@@ -1947,6 +2011,7 @@
   background: var(--blue);
   border-color: var(--blue);
   color: #ffffff;
+  font-weight: 700;
 }
 
 .size-selectors button.size-option-btn {
@@ -1980,7 +2045,7 @@
   font-family: var(--font-body);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--muted);
 }
 
@@ -2105,7 +2170,7 @@
   color: var(--text);
   font-family: var(--font-display);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.4;
   text-align: left;
   text-decoration: none;
@@ -2139,6 +2204,7 @@
   overflow: hidden;
   color: var(--muted);
   font-size: 14px;
+  font-weight: 400;
   line-height: 1.65;
 }
 
@@ -2438,7 +2504,7 @@
   bottom: -24px;
   font-family: var(--font-display);
   font-size: clamp(120px, 18vw, 240px);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.06em;
   line-height: 0.8;
   color: rgba(255, 255, 255, 0.12);
@@ -2459,7 +2525,7 @@
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: #cfe6ff;
-  font-weight: 700;
+  font-weight: 500;
   display: block;
   margin-bottom: 12px;
 }
@@ -2580,7 +2646,7 @@
 
 .auth-tab-btn.selected {
   color: var(--blue);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .auth-tab-btn.selected:after {
@@ -2638,6 +2704,7 @@
   background: rgba(255, 255, 255, 0.72);
   color: var(--text);
   font-size: 13px;
+  font-weight: 400;
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -2652,6 +2719,7 @@
   color: var(--muted);
   opacity: 0.65;
   font-size: 12px;
+  font-weight: 400;
 }
 
 .field-input:focus {
@@ -2858,7 +2926,7 @@
 
 .meet-collection-link {
   color: var(--blue);
-  font-weight: 700;
+  font-weight: 600;
   margin-left: 4px;
 }
 
@@ -2912,11 +2980,21 @@
   display: inline-block;
   font-family: var(--font-jp);
   font-size: clamp(52px, 12.8vw, 164px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 0.92;
   letter-spacing: -0.04em;
   color: #ffffff;
   text-shadow: 0 14px 44px rgba(0, 34, 128, 0.45);
+}
+
+.hero-wordmark.brand-ja {
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .hero-wordmark.brand-ja {
+    font-size: clamp(36px, 9.8vw, 54px);
+  }
 }
 
 .hero-wordmark span {
@@ -3073,16 +3151,16 @@
 }
 
 /* Hero & Flagship: flat near-black surface with subtle <=12% blue radial highlight behind hero text */
-:root[data-theme="dark"] section[aria-label="主人公"] {
+:root[data-theme="dark"] section[aria-label="主人公 文化"] {
   background-color: #0b0f18;
   background-image: none;
 }
 
-:root[data-theme="dark"] section[aria-label="主人公"] > div[aria-hidden="true"] {
+:root[data-theme="dark"] section[aria-label="主人公 文化"] > div[aria-hidden="true"] {
   background: rgba(5, 7, 12, 0.62);
 }
 
-:root[data-theme="dark"] section[aria-label="主人公"] > .relative.z-10 {
+:root[data-theme="dark"] section[aria-label="主人公 文化"] > .relative.z-10 {
   background: radial-gradient(
     circle at 50% 48%,
     rgba(31, 107, 255, 0.12) 0%,
@@ -3090,7 +3168,7 @@
   );
 }
 
-:root[data-theme="dark"] section[aria-label="主人公"] p {
+:root[data-theme="dark"] section[aria-label="主人公 文化"] p {
   color: #ffffff;
 }
 
@@ -3298,7 +3376,7 @@
   .store-gallery-item:hover img {
     transform: none !important;
   }
-  :root[data-theme="dark"] section[aria-label="主人公"] > .relative.z-10,
+  :root[data-theme="dark"] section[aria-label="主人公 文化"] > .relative.z-10,
   :root[data-theme="dark"] .account-aside {
     background-image: none !important;
   }
@@ -3348,7 +3426,7 @@
   color: var(--muted);
   font-family: var(--font-display);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.1;
   cursor: pointer;
   text-decoration: none;
@@ -3361,7 +3439,7 @@
 }
 
 .mobile-bottom-nav__item--active {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .mobile-bottom-nav__item:focus-visible {

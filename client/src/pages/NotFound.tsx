@@ -7,7 +7,7 @@ const NOT_FOUND_PATH = "/404";
 
 export default function NotFound() {
   useMeta({
-    title: "Page not found | MainCharacterCulture",
+    title: "Page not found | main character cultr",
     description:
       "This page is not here. Let's get you back to the collection. Explore denim, trousers, shirts, drop shoulders, jackets, shackets, hoodies and accessories from us.",
     robots: "noindex, follow",
@@ -25,7 +25,7 @@ export default function NotFound() {
         <div className="w-14 h-14 mx-auto rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--text)] flex items-center justify-center">
           <Compass size={26} />
         </div>
-        <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight">
+        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight">
           Page not found
         </h1>
         <p className="text-[15px] text-[var(--muted)] max-w-md mx-auto leading-relaxed">

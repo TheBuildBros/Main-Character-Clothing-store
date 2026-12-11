@@ -478,8 +478,8 @@ export default function Collections() {
   useMeta({
     title:
       routeCategorySlug || routeTagSlug
-        ? `${metaHeading} | MainCharacterCulture`
-        : "Shop all pieces | MainCharacterCulture",
+        ? `${metaHeading} | main character cultr`
+        : "Shop all pieces | main character cultr",
     description:
       "Browse every denim, trouser, shirt, drop shoulder, jacket, shacket, hoodie and accessory piece. Find the one that fits your story. Delivery across India.",
   });

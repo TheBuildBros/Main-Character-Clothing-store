@@ -1,6 +1,6 @@
 const STORE_WHATSAPP_NUMBER = "919597659446";
 const DEFAULT_MESSAGE =
-  "Hi Main Character, I would like to know more about your collection.";
+  "Hi main character cultr, I would like to know more about your collection.";
 
 const WHATSAPP_URL = `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${encodeURIComponent(
   DEFAULT_MESSAGE
