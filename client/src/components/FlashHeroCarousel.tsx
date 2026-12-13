@@ -6,7 +6,8 @@ import {
   useState,
   type TransitionEvent,
 } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { Link } from "wouter";
 import { useReducedMotion } from "framer-motion";
 import { trpc } from "@/lib/trpc";
 
@@ -123,6 +124,7 @@ export function FlashHeroCarousel() {
   const [isTabHidden, setIsTabHidden] = useState(() =>
     typeof document !== "undefined" ? document.hidden : false
   );
+  const [isPaused, setIsPaused] = useState(false);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const firstImgRef = useRef<HTMLImageElement | null>(null);
   const touchStartX = useRef<number | null>(null);
@@ -244,13 +246,23 @@ export function FlashHeroCarousel() {
     });
   }, [hasMultiple, slides.length]);
 
+  const goToSlide = useCallback(
+    (slideIdx: number) => {
+      if (!hasMultiple) return;
+      const clamped = Math.max(0, Math.min(slides.length - 1, slideIdx));
+      setIsTransitioning(true);
+      setTrackIndex(clamped + 1);
+    },
+    [hasMultiple, slides.length]
+  );
+
   useEffect(() => {
-    if (shouldReduceMotion || !hasMultiple || isTabHidden) return;
+    if (shouldReduceMotion || !hasMultiple || isTabHidden || isPaused) return;
     const timer = window.setTimeout(() => {
       goNext();
     }, 3800);
     return () => window.clearTimeout(timer);
-  }, [shouldReduceMotion, hasMultiple, isTabHidden, trackIndex, goNext]);
+  }, [shouldReduceMotion, hasMultiple, isTabHidden, isPaused, trackIndex, goNext]);
 
   useEffect(() => {
     if (!hasMultiple || !shouldReduceMotion) return;
@@ -279,8 +291,8 @@ export function FlashHeroCarousel() {
 
   if (isLoadingList) {
     return (
-      <section aria-label="Product photographs" className="w-full py-2">
-        <div className="relative w-full h-[68vh] min-h-[480px] sm:h-[85vh] lg:h-[92vh] max-h-[1000px] overflow-hidden bg-[var(--surface-2)] animate-pulse" />
+      <section aria-label="Featured lookbook" className="home-hero-section">
+        <div className="home-hero-frame animate-pulse" />
       </section>
     );
   }
@@ -288,13 +300,24 @@ export function FlashHeroCarousel() {
   if (slides.length === 0) return null;
 
   const firstVisibleIdx = hasMultiple ? 1 : 0;
+  const activeLogicalIndex = !hasMultiple
+    ? 0
+    : trackIndex <= 0
+      ? slides.length - 1
+      : trackIndex >= slides.length + 1
+        ? 0
+        : trackIndex - 1;
+
+  const formatSlideNum = (n: number) => String(n + 1).padStart(2, "0");
 
   return (
     <section
-      aria-label="Product photographs"
-      tabIndex={0}
-      className="w-full py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+      aria-roledescription="carousel"
+      aria-label="Featured lookbook"
+      className="home-hero-section"
       onKeyDown={(e) => {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === "A" || tag === "BUTTON" || tag === "INPUT") return;
         if (e.key === "ArrowLeft") goPrev();
         if (e.key === "ArrowRight") goNext();
       }}
@@ -312,96 +335,173 @@ export function FlashHeroCarousel() {
         }
       }}
     >
-      <div className="relative w-full overflow-hidden bg-[var(--surface-2)]">
-        <div className="relative w-full h-[68vh] min-h-[480px] sm:h-[85vh] lg:h-[92vh] max-h-[1000px] overflow-hidden">
-          {!firstSlideLoaded && (
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-[var(--surface-2)] animate-pulse z-0"
-            />
-          )}
+      <div className="home-hero-frame">
+        {!firstSlideLoaded && (
           <div
-            ref={trackRef}
-            onTransitionEnd={handleTransitionEnd}
-            className="relative z-[1] flex h-full w-full will-change-transform"
-            style={{
-              transform: `translate3d(-${trackIndex * 100}%, 0, 0)`,
-              transition:
-                isTransitioning && !shouldReduceMotion
-                  ? "transform 750ms cubic-bezier(0.22, 1, 0.36, 1)"
-                  : "none",
-            }}
-          >
-            {extendedSlides.map((slide, idx) => {
-              const isInitialSlide = idx === firstVisibleIdx;
-              const isImmediateNeighbor = Math.abs(idx - trackIndex) <= 1;
-              const shouldLoadSrc =
-                isInitialSlide ||
-                (firstSlideLoaded &&
-                  (isImmediateNeighbor || preloadedUrls.has(slide.url)));
+            aria-hidden="true"
+            className="absolute inset-0 bg-[var(--surface-2)] animate-pulse z-0"
+          />
+        )}
+        <div
+          ref={trackRef}
+          onTransitionEnd={handleTransitionEnd}
+          className="relative z-[1] flex h-full w-full will-change-transform"
+          style={{
+            transform: `translate3d(-${trackIndex * 100}%, 0, 0)`,
+            transition:
+              isTransitioning && !shouldReduceMotion
+                ? "transform 750ms cubic-bezier(0.22, 1, 0.36, 1)"
+                : "none",
+          }}
+        >
+          {extendedSlides.map((slide, idx) => {
+            const isInitialSlide = idx === firstVisibleIdx;
+            const isImmediateNeighbor = Math.abs(idx - trackIndex) <= 1;
+            const shouldLoadSrc =
+              isInitialSlide ||
+              (firstSlideLoaded &&
+                (isImmediateNeighbor || preloadedUrls.has(slide.url)));
 
-              return (
-                <div
-                  key={`${slide.id}-${idx}`}
-                  className="relative h-full w-full shrink-0 grow-0 basis-full"
-                >
-                  {shouldLoadSrc ? (
-                    <img
-                      ref={isInitialSlide ? firstImgRef : undefined}
-                      src={slide.url}
-                      alt={slide.alt}
-                      loading={
-                        isInitialSlide || isImmediateNeighbor ? "eager" : "lazy"
-                      }
-                      decoding="async"
-                      fetchPriority={
-                        isInitialSlide
-                          ? "high"
-                          : isImmediateNeighbor
-                            ? "auto"
-                            : "low"
-                      }
-                      draggable={false}
-                      onLoad={() => {
-                        if (isInitialSlide) setFirstSlideLoaded(true);
-                      }}
-                      onError={() => {
-                        if (isInitialSlide) setFirstSlideLoaded(true);
-                      }}
-                      className="w-full h-full object-cover object-center select-none"
-                    />
-                  ) : (
-                    <div
-                      aria-hidden="true"
-                      className="w-full h-full bg-[var(--surface-2)]"
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
+            return (
+              <div
+                key={`${slide.id}-${idx}`}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={
+                  hasMultiple
+                    ? `${(((idx - 1) % slides.length) + slides.length) % slides.length + 1} of ${slides.length}`
+                    : "1 of 1"
+                }
+                aria-hidden={idx !== trackIndex}
+                className="relative h-full w-full shrink-0 grow-0 basis-full"
+              >
+                {shouldLoadSrc ? (
+                  <img
+                    ref={isInitialSlide ? firstImgRef : undefined}
+                    src={slide.url}
+                    alt={slide.alt}
+                    loading={
+                      isInitialSlide || isImmediateNeighbor ? "eager" : "lazy"
+                    }
+                    decoding="async"
+                    fetchPriority={
+                      isInitialSlide
+                        ? "high"
+                        : isImmediateNeighbor
+                          ? "auto"
+                          : "low"
+                    }
+                    draggable={false}
+                    onLoad={() => {
+                      if (isInitialSlide) setFirstSlideLoaded(true);
+                    }}
+                    onError={() => {
+                      if (isInitialSlide) setFirstSlideLoaded(true);
+                    }}
+                    className="w-full h-full object-cover object-center select-none"
+                  />
+                ) : (
+                  <div
+                    aria-hidden="true"
+                    className="w-full h-full bg-[var(--surface-2)]"
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bottom Scrim & Reference-Style Shop Now CTA */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/55 via-black/20 to-transparent z-[2]"
+        />
+
+        <div className="absolute inset-x-0 bottom-4 sm:bottom-6 z-[3] px-4 sm:px-6 flex flex-col items-center gap-3">
+          <Link
+            href="/collections"
+            className="home-hero-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0057ff]"
+          >
+            SHOP NOW
+          </Link>
 
           {hasMultiple && (
-            <>
-              <button
-                type="button"
-                onClick={goPrev}
-                aria-label="Previous photograph"
-                className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/75 hover:bg-white text-[#071430] backdrop-blur-md border border-white/60 shadow-lg flex items-center justify-center transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
-              >
-                <ChevronLeft size={20} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={goNext}
-                aria-label="Next photograph"
-                className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/75 hover:bg-white text-[#071430] backdrop-blur-md border border-white/60 shadow-lg flex items-center justify-center transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
-              >
-                <ChevronRight size={20} aria-hidden="true" />
-              </button>
-            </>
+            <div className="w-full max-w-md flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5" role="group" aria-label="Choose slide">
+                {slides.map((slide, idx) => {
+                  const isActive = idx === activeLogicalIndex;
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      onClick={() => goToSlide(idx)}
+                      aria-label={`Go to slide ${idx + 1} of ${slides.length}`}
+                      aria-current={isActive ? "true" : undefined}
+                      className={`home-hero-dot${isActive ? " is-active" : ""}`}
+                    />
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 text-white">
+                <span className="text-[11px] font-semibold tracking-wider tabular-nums text-white/90">
+                  {formatSlideNum(activeLogicalIndex)} — {formatSlideNum(slides.length - 1)}
+                </span>
+                {!shouldReduceMotion && (
+                  <button
+                    type="button"
+                    onClick={() => setIsPaused((p) => !p)}
+                    aria-label={isPaused ? "Play slideshow" : "Pause slideshow"}
+                    className="home-hero-ctrl-btn"
+                  >
+                    {isPaused ? (
+                      <Play size={13} aria-hidden="true" />
+                    ) : (
+                      <Pause size={13} aria-hidden="true" />
+                    )}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  aria-label="Previous photograph"
+                  className="home-hero-ctrl-btn"
+                >
+                  <ChevronLeft size={15} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  aria-label="Next photograph"
+                  className="home-hero-ctrl-btn"
+                >
+                  <ChevronRight size={15} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           )}
         </div>
+
+        {hasMultiple && (
+          <>
+            <button
+              type="button"
+              onClick={goPrev}
+              aria-label="Previous photograph"
+              className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-[3] w-10 h-10 rounded-full bg-white/85 hover:bg-white text-[#111111] shadow-md items-center justify-center transition-transform hover:scale-105 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+            >
+              <ChevronLeft size={19} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={goNext}
+              aria-label="Next photograph"
+              className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-[3] w-10 h-10 rounded-full bg-white/85 hover:bg-white text-[#111111] shadow-md items-center justify-center transition-transform hover:scale-105 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057ff]"
+            >
+              <ChevronRight size={19} aria-hidden="true" />
+            </button>
+          </>
+        )}
       </div>
     </section>
   );

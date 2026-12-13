@@ -10,7 +10,7 @@ import {
   type SetStateAction,
 } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowRight, Check, Heart, Share2 } from "lucide-react";
+import { ArrowRight, ArrowUp, Check, Heart, Mail, Phone, Share2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ScrollProgressBar, ScrollReveal, StaggerGrid, StaggerItem } from "@/components/MotionPrimitives";
 import { FloatingWhatsAppButton } from "@/components/FloatingWhatsAppButton";
@@ -378,6 +378,8 @@ type StoreContextValue = {
   setSelectedSize: (id: string, size: string) => void;
   catalogProducts: Product[];
   catalogLoading: boolean;
+  catalogError: boolean;
+  refetchCatalog: () => void;
   count: number;
   theme: "light" | "dark";
   toggleTheme: () => void;
@@ -1088,6 +1090,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setSelectedSize,
       catalogProducts,
       catalogLoading: catalogQuery.isPending,
+      catalogError: catalogQuery.isError,
+      refetchCatalog: () => {
+        void catalogQuery.refetch();
+      },
       count,
       theme,
       toggleTheme: () => setTheme((current) => (current === "light" ? "dark" : "light")),
@@ -1103,6 +1109,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       checkoutAddress,
       catalogProducts,
       catalogQuery.isPending,
+      catalogQuery.isError,
+      catalogQuery.refetch,
       count,
       theme,
       favorites,
@@ -1676,78 +1684,158 @@ export function Footer({
 }: {
   extraBottomPadding?: boolean;
 }) {
+  const scrollToTop = () => {
+    if (typeof window === "undefined") return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  };
+
   return (
     <footer
-      className={`relative z-[1] bg-gradient-to-br from-[#002b99] via-[#0057ff] to-[#0094ff] text-white px-4 sm:px-8 lg:px-16 pt-12 ${
+      className={`site-footer-electric normal-case relative z-[1] w-full bg-[#0057ff] text-white px-4 sm:px-8 lg:px-16 pt-12 sm:pt-14 ${
         extraBottomPadding
           ? "pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-24"
           : "pb-8"
       }`}
     >
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-8 pb-10">
-          <div>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10">
+          {/* Brand & Direct Contact */}
+          <div className="md:col-span-5 space-y-4">
             <Link
               href="/"
               className="brand-logo-link footer-brand-logo inline-flex flex-col !items-start gap-1.5"
               aria-label="主人公 文化 — main character cultr Home"
             >
-              <span className="brand-wordmark brand-ja" lang="ja">主人公 文化</span>
-              <span className="shop-name-en block text-[10px] sm:text-xs leading-none tracking-[0.05em] text-white/85 whitespace-nowrap">
+              <span className="brand-wordmark brand-ja text-white" lang="ja">
+                主人公 文化
+              </span>
+              <span className="shop-name-en block text-[10px] sm:text-xs leading-none tracking-[0.05em] text-white/95 whitespace-nowrap">
                 main character cultr
               </span>
             </Link>
-            <p className="text-sm text-white/75 mt-3 font-normal">
-              Wear the point of view.
+            <p className="text-sm text-white/90 max-w-sm leading-relaxed m-0 font-normal">
+              Wear the point of view. Considered silhouettes, heavyweight fabrics, and everyday essentials from Coimbatore.
             </p>
+            <div className="flex flex-col gap-2 pt-1 text-sm text-white">
+              <a
+                href="mailto:maincharacterculture@gmail.com"
+                className="inline-flex items-center gap-2 text-white hover:opacity-80 underline-offset-4 hover:underline w-fit transition-opacity"
+              >
+                <Mail size={15} aria-hidden="true" className="shrink-0 text-white" />
+                <span>maincharacterculture@gmail.com</span>
+              </a>
+              <a
+                href="tel:+919597659446"
+                className="inline-flex items-center gap-2 text-white hover:opacity-80 underline-offset-4 hover:underline w-fit transition-opacity"
+              >
+                <Phone size={15} aria-hidden="true" className="shrink-0 text-white" />
+                <span>+91 95976 59446</span>
+              </a>
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm font-normal text-white/85">
-            <Link href="/collections" className="hover:text-white transition-colors">
-              Shop all
-            </Link>
-            <Link href="/account" className="hover:text-white transition-colors">
-              Account
-            </Link>
-            <Link href="/wishlist" className="hover:text-white transition-colors">
-              Wishlist
-            </Link>
-            <Link href="/contacts" className="hover:text-white transition-colors">
-              Contact
-            </Link>
-            <Link
-              href="/refund-policy"
-              className="hover:text-white transition-colors"
-            >
-              Refund and replacement policy
-            </Link>
-            <Link
-              href="/terms"
-              className="hover:text-white transition-colors"
-            >
-              Terms and conditions
-            </Link>
-            <Link
-              href="/privacy"
-              className="hover:text-white transition-colors"
-            >
-              Privacy policy
-            </Link>
-            <Link
-              href="/shipping-policy"
-              className="hover:text-white transition-colors"
-            >
-              Shipping policy
-            </Link>
+
+          {/* Shop Navigation */}
+          <div className="md:col-span-2 space-y-3">
+            <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-white m-0">
+              Shop
+            </h3>
+            <ul className="m-0 p-0 list-none space-y-2.5 text-sm font-normal text-white/95">
+              <li>
+                <Link href="/" className="text-white hover:opacity-80 hover:underline underline-offset-4 transition-opacity">
+                  Home
+                </Link>
+              </li>
+              <li>
+                <Link href="/collections" className="text-white hover:opacity-80 hover:underline underline-offset-4 transition-opacity">
+                  Shop all
+                </Link>
+              </li>
+              <li>
+                <Link href="/account" className="text-white hover:opacity-80 hover:underline underline-offset-4 transition-opacity">
+                  Account
+                </Link>
+              </li>
+              <li>
+                <Link href="/wishlist" className="text-white hover:opacity-80 hover:underline underline-offset-4 transition-opacity">
+                  Wishlist
+                </Link>
+              </li>
+              <li>
+                <Link href="/contacts" className="text-white hover:opacity-80 hover:underline underline-offset-4 transition-opacity">
+                  Contact
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Info & Legal */}
+          <div className="md:col-span-3 space-y-3">
+            <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-white m-0">
+              Info &amp; Legal
+            </h3>
+            <ul className="m-0 p-0 list-none space-y-2.5 text-sm font-normal text-white/95">
+              <li>
+                <Link href="/shipping-policy" className="text-white hover:opacity-80 hover:underline underline-offset-4 transition-opacity">
+                  Shipping policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/refund-policy" className="text-white hover:opacity-80 hover:underline underline-offset-4 transition-opacity">
+                  Refund and replacement policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="text-white hover:opacity-80 hover:underline underline-offset-4 transition-opacity">
+                  Privacy policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="text-white hover:opacity-80 hover:underline underline-offset-4 transition-opacity">
+                  Terms and conditions
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Connect */}
+          <div className="md:col-span-2 space-y-3">
+            <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-white m-0">
+              Connect
+            </h3>
+            <ul className="m-0 p-0 list-none space-y-2.5 text-sm font-normal text-white/95">
+              <li>
+                <a
+                  href="https://wa.me/919597659446"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-white hover:opacity-80 hover:underline underline-offset-4 transition-opacity"
+                >
+                  WhatsApp
+                </a>
+              </li>
+              <li>
+                <Link href="/contacts" className="text-white hover:opacity-80 hover:underline underline-offset-4 transition-opacity">
+                  Coimbatore Studio
+                </Link>
+              </li>
+            </ul>
           </div>
         </div>
-        <div className="border-t border-white/15 pt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-white/65">
+
+        <div className="border-t border-white/25 pt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-white/90">
           <span>
             © 2026 <span className="brand-ja" lang="ja">主人公 文化</span> ·{" "}
             <span className="shop-name-en">main character cultr</span>
           </span>
-          <Link href="/contacts" className="hover:text-white transition-colors">
-            Contact &amp; Studio Appointments
-          </Link>
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:opacity-80 bg-transparent border-0 p-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded transition-opacity"
+          >
+            <span>Back to top</span>
+            <ArrowUp size={14} aria-hidden="true" className="text-white" />
+          </button>
         </div>
       </div>
     </footer>

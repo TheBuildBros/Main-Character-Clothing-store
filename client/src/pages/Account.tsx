@@ -43,7 +43,10 @@ export default function Account() {
   const [, setLocation] = useLocation();
   const search = useSearch();
   const utils = trpc.useUtils();
-  const meQuery = trpc.auth.me.useQuery();
+  const meQuery = trpc.auth.me.useQuery(undefined, {
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
   const user = meQuery.data;
 
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
@@ -616,6 +619,46 @@ export default function Account() {
             <p className="text-xs text-[var(--muted)] mt-1 mb-0">
               Just a moment while we load your account.
             </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (meQuery.isError) {
+    return (
+      <div className="min-h-[calc(100vh-120px)] flex items-center justify-center bg-[var(--surface)] px-4 py-16">
+        <div
+          role="alert"
+          className="w-full max-w-sm rounded-md border border-[var(--line)] bg-[var(--page)] p-8 flex flex-col items-center text-center gap-4"
+        >
+          <div>
+            <p className="text-sm font-semibold text-[var(--text)] m-0">
+              Could not verify your session
+            </p>
+            <p className="text-xs text-[var(--muted)] mt-1.5 mb-0">
+              {getCleanErrorMessage(
+                meQuery.error,
+                "Please check your connection and try again."
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                void meQuery.refetch();
+              }}
+              className="button-primary px-5 min-h-[38px] text-xs"
+            >
+              Try again
+            </button>
+            <Link
+              href="/"
+              className="text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] underline underline-offset-4"
+            >
+              Return home
+            </Link>
           </div>
         </div>
       </div>
